@@ -397,15 +397,18 @@ export function createSapan(root, onExit) {
   cv.addEventListener('pointercancel', function (e) { if (e.pointerId === pid) { pid = null; aim = null; } });
 
 
-  var pauseBtn = document.createElement('button'), menu = document.createElement('div');
+  var pauseBtn = document.createElement('label'), menu = document.createElement('div');
   pauseBtn.className = 'pause'; pauseBtn.setAttribute('aria-label', 'Duraklat');
   menu.className = 'menu';
-  menu.innerHTML = '<div><h2>Duraklatıldı</h2><button data-a="go">Devam et</button><button data-a="new">Baştan başla</button><button data-a="snd"></button><button data-a="exit">Ana menü</button></div>';
+  var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
+  pauseBtn.innerHTML = hx;
+  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="new"><span>Baştan başla</span>' + hx + '</label><label data-a="snd"><span></span>' + hx + '</label><label data-a="exit"><span>Ana menü</span>' + hx + '</label></div>';
   root.appendChild(pauseBtn); root.appendChild(menu);
-  var snd = menu.querySelector('[data-a=snd]');
+  var snd = menu.querySelector('[data-a=snd] span');
   function setPause(v) { paused = v; aim = null; pid = null; snd.textContent = soundOn ? 'Ses: açık' : 'Ses: kapalı'; menu.classList.toggle('on', v); }
   pauseBtn.onclick = function () { setPause(true); };
   menu.onclick = function (e) {
+    if (e.target.tagName === 'INPUT') return; // anahtarın ikinci tıklaması
     var a = e.target.getAttribute('data-a'); if (!a) return;
     if (a === 'snd') { soundOn = !soundOn; store('sapan-sound', soundOn); setPause(true); tone(523, 0.15, 0.1); return; }
     if (a === 'exit') { onExit(); return; }

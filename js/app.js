@@ -20,7 +20,7 @@ function frame(t){
  var n=Math.round(clamp(pos));
  if(n!==cur){if(cur>=0)buzz(6);cur=n;document.documentElement.style.background=document.body.style.background=GAMES[n].bg;[].forEach.call($('dots').children,function(e,i){e.className=i===n?'on':''})}
  if(!open)requestAnimationFrame(frame)}
-rail.onpointerdown=function(e){if(busy||drag)return;rail.setPointerCapture(e.pointerId);
+rail.onpointerdown=function(e){if(busy||drag||e.target.closest('label'))return;rail.setPointerCapture(e.pointerId);
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,p:pos,lx:e.clientX,lt:e.timeStamp,v:0,moved:false};vel=0};
 rail.onpointermove=function(e){if(!drag||e.pointerId!==drag.id)return;var w=cards[0].offsetWidth+18,dx=e.clientX-drag.x;
  if(Math.abs(dx)>8||Math.abs(e.clientY-drag.y)>8)drag.moved=true;
@@ -53,3 +53,5 @@ document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:f
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 scores();requestAnimationFrame(frame);
 addEventListener('scroll',function(){scrollTo(0,0)});
+// iOS dokunuş titreşimi yalnızca gerçek dokunuşla çalışır
+$('play').onclick=function(e){if(e.target.tagName==='INPUT')return;if(cur===0)launch();else target=0};
