@@ -6,7 +6,7 @@ var $=function(i){return document.getElementById(i)},rail=$('rail'),layer=$('lay
 var cards=[].slice.call(rail.children);GAMES.forEach(function(){$('dots').appendChild(document.createElement('i'))});
 function scores(){var b=0,l=1;try{b=+localStorage.getItem('sapan-best')||0;var s=JSON.parse(localStorage.getItem('sapan-save'));if(s)l=s.l}catch(e){}$('best').textContent=b;$('lvl').textContent=l}
 function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
-var pos=0,vel=0,target=0,drag=null,press=0,pressV=0,cur=-1,open=false,busy=false,last=0,N=GAMES.length;
+var dragged=false,pos=0,vel=0,target=0,drag=null,press=0,pressV=0,cur=-1,open=false,busy=false,last=0,N=GAMES.length;
 try{pos=target=Math.min(N-1,+sessionStorage.getItem('dd-i')||0)}catch(e){}
 function clamp(v){return Math.max(0,Math.min(N-1,v))}
 function frame(t){
@@ -20,16 +20,17 @@ function frame(t){
  var n=Math.round(clamp(pos));
  if(n!==cur){if(cur>=0)buzz(6);cur=n;document.documentElement.style.background=document.body.style.background=GAMES[n].bg;[].forEach.call($('dots').children,function(e,i){e.className=i===n?'on':''})}
  if(!open)requestAnimationFrame(frame)}
-rail.onpointerdown=function(e){if(busy||drag||e.target.closest('label'))return;rail.setPointerCapture(e.pointerId);
+rail.onpointerdown=function(e){if(busy||drag)return;dragged=false;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,p:pos,lx:e.clientX,lt:e.timeStamp,v:0,moved:false};vel=0};
 rail.onpointermove=function(e){if(!drag||e.pointerId!==drag.id)return;var w=cards[0].offsetWidth+18,dx=e.clientX-drag.x;
- if(Math.abs(dx)>8||Math.abs(e.clientY-drag.y)>8)drag.moved=true;
+ if(Math.abs(dx)>8||Math.abs(e.clientY-drag.y)>8){if(!drag.moved)rail.setPointerCapture(e.pointerId);drag.moved=true}
  var p=drag.p-dx/w;if(p<0)p*=.3;if(p>N-1)p=N-1+(p-N+1)*.3;pos=p;
  var dt=(e.timeStamp-drag.lt)/1000;if(dt>0){drag.v=drag.v*.4+(-(e.clientX-drag.lx)/w/dt)*.6;drag.lx=e.clientX;drag.lt=e.timeStamp}};
-function release(e){if(!drag||e.pointerId!==drag.id)return;var d=drag;drag=null;
+function release(e){if(!drag||e.pointerId!==drag.id)return;var d=drag;drag=null;dragged=d.moved;
  if(d.moved){vel=e.timeStamp-d.lt>90?0:d.v;var s=Math.round(d.p);target=clamp(Math.max(s-1,Math.min(s+1,Math.round(pos+vel*.18))));return}
  if(e.type==='pointercancel')return;
  var hit=cards.findIndex(function(c){var r=c.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom});
+ if(hit===0)return; // Sapan kartını gerçek tıklama açar (titreşim)
  if(hit===cur)launch();else if(hit>=0)target=hit}
 rail.onpointerup=rail.onpointercancel=release;
 var wheelAt=0;addEventListener('wheel',function(e){if(open||Date.now()-wheelAt<350)return;var d=e.deltaX||e.deltaY;if(Math.abs(d)>10){wheelAt=Date.now();target=clamp(target+Math.sign(d))}});
@@ -54,4 +55,4 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator
 scores();requestAnimationFrame(frame);
 addEventListener('scroll',function(){scrollTo(0,0)});
 // iOS dokunuş titreşimi yalnızca gerçek dokunuşla çalışır
-$('play').onclick=function(e){if(e.target.tagName==='INPUT')return;if(cur===0)launch();else target=0};
+$('play').onclick=function(e){if(e.target.tagName==='INPUT'||dragged)return;if(cur===0)launch();else target=0};

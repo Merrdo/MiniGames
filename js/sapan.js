@@ -87,8 +87,9 @@ export function createSapan(root, onExit) {
   }
   function restore() {
     var d = load('sapan-save');
-    if (!d || !d.p || !d.p.length || d.a <= 0) return false;
+    if (!d || !d.p || d.a <= 0) return false;
     level = d.l; ammo = d.a; score = shown = d.s;
+    if (!d.p.length) { build(); save(); return true; }
     pegs = d.p.map(function (p) { return { x: p[0], y: p[1], type: p[2], hp: p[3], col: p[4], r: 15, pop: 1, cool: 0 }; });
     msg = 'bölüm ' + level; msgT = 1.2; paintTheme();
     return true;
@@ -226,7 +227,7 @@ export function createSapan(root, onExit) {
     } else state = 'aim';
     if (score > best) { best = score; newBest = true; store('sapan-best', best); }
     if (state !== 'win') save();
-    else store('sapan-save', null);
+    else store('sapan-save', { l: level + 1, a: Math.min(9, ammo + 4), s: score, p: [] });
   }
 
   /* ---------- Güncelleme ---------- */
@@ -246,7 +247,7 @@ export function createSapan(root, onExit) {
       if (fuses[i].t <= 0) blast(fuses.splice(i, 1)[0]);
     }
     if (state === 'fly' && !balls.length && !fuses.length) endShot();
-    if (state === 'win' && stateT > 1.7) { level++; ammo = Math.min(9, ammo + 4); build(); save(); }
+        if (state === 'win' && stateT > 1.7) { level++; ammo = Math.min(9, ammo + 4); build(); save(); }
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
@@ -418,7 +419,7 @@ export function createSapan(root, onExit) {
   menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="new"><span>Baştan başla</span>' + hx + '</label><label data-a="snd"><span></span>' + hx + '</label><label data-a="exit"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = hx;
-  retry.onclick = function (e) { if (e.target.tagName !== 'INPUT') { retry.style.display = 'none'; newGame(); } };
+  retry.onclick = function (e) { if (e.target.tagName !== 'INPUT') { retry.style.display = 'none';newGame(); } };
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('[data-a=snd] span');
   function setPause(v) { paused = v; aim = null; pid = null; snd.textContent = soundOn ? 'Ses: açık' : 'Ses: kapalı'; menu.classList.toggle('on', v); }
