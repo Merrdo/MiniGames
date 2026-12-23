@@ -110,15 +110,19 @@ export function createSapan(root, onExit) {
       o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) {}
   }
-  var tapper = document.createElement('label'), lastBuzz = 0;
-  tapper.innerHTML = '<input type="checkbox" switch>'; tapper.style.display = 'none';
+  var want = false, until = 0;
   function buzz(ms) {
     if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} return; }
-    // iOS 18 - 26.4: gizli anahtar; 26.5 ve üstü script tıklamasını yok sayar
-    var now = performance.now(); if (now - lastBuzz < 60) return; lastBuzz = now;
-    if (!tapper.isConnected) document.body.appendChild(tapper);
-    tapper.click();
+    want = true; // iOS: parmak kalktıktan sonraki döngü çalar
   }
+  // iOS 18.4 - 26.4: script tıklaması yalnızca dokunuştan sonraki ~1 sn içinde titrer
+  function tick_() {
+    if (!want) return; want = false;
+    var l = document.createElement('label'); l.style.display = 'none';
+    l.innerHTML = '<input type="checkbox" switch>';
+    document.head.appendChild(l); l.click(); l.remove();
+  }
+  function pump() { tick_(); if (!dead && performance.now() < until) requestAnimationFrame(pump); }
 
   /* ---------- Fizik ---------- */
   function velocity() { // çekme vektöründen hız
@@ -140,7 +144,7 @@ export function createSapan(root, onExit) {
     if (p.dead) return;
     p.cool = 0.12;
     if (--p.hp > 0) { p.pop = 0.5; tone(160, 0.09, 0.08, 'square'); return; }
-    p.dead = true; tapper.remove(); if (ro) ro.disconnect();
+    p.dead = true; if (ro) ro.disconnect();
     combo++; comboT = 1;
     score += 10 * Math.min(combo, 20);
     pops.push({ x: p.x, y: p.y, t: 0, v: 10 * Math.min(combo, 20) });
@@ -402,6 +406,7 @@ export function createSapan(root, onExit) {
     if (n !== tick) { if (n > tick) { tone(180 + n * 45, 0.04, 0.04); buzz(n === 5 ? 14 : 4); } tick = n; }
   });
   cv.addEventListener('pointerup', function (e) { if (e.pointerId === pid) { pid = null; fire(); } });
+  cv.addEventListener('touchend', function () { until = performance.now() + 1000; pump(); });
   cv.addEventListener('pointercancel', function (e) { if (e.pointerId === pid) { pid = null; aim = null; } });
 
 
