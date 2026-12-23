@@ -9,22 +9,20 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:var(--full-h,100%);overflow:hidden;background:#1F34AC;color:#FFF6E4;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{transition:background .5s}
-h1{position:absolute;top:max(8vh,calc(env(safe-area-inset-top) + 12px));left:28px;font-size:34px;font-weight:800}
+h1{position:absolute;top:calc(var(--full-h,100vh)*.09);left:28px;font-size:34px;font-weight:800}
 #rail{position:absolute;inset:0;touch-action:none;perspective:1100px;cursor:grab}
-.card{position:absolute;left:50%;top:54%;width:min(74vw,320px);height:min(62vh,460px);margin:calc(min(62vh,460px)/-2) 0 0 calc(min(74vw,320px)/-2);border-radius:34px;background:var(--c);box-shadow:0 26px 50px #0006;display:flex;flex-direction:column;padding:24px;overflow:hidden;will-change:transform}
+.card{position:absolute;left:50%;top:54%;width:min(74vw,320px);height:min(calc(var(--full-h,100vh)*.56),460px);margin:calc(min(calc(var(--full-h,100vh)*.56),460px)/-2) 0 0 calc(min(74vw,320px)/-2);border-radius:34px;background:var(--c);box-shadow:0 26px 50px #0006;display:flex;flex-direction:column;padding:24px;overflow:hidden;will-change:transform}
 .art{flex:1;position:relative;will-change:transform}
 .art i{position:absolute;display:block}
 h2{font-size:36px}p{opacity:.85;margin:4px 0 16px}
 .go{display:flex;justify-content:space-between;align-items:center;font-weight:700}
 .go b{background:#FFF6E4;color:#14142B;padding:12px 26px;border-radius:30px}
-#dots{position:absolute;bottom:max(5vh,20px);width:100%;display:flex;justify-content:center;gap:8px;pointer-events:none}
+#dots{position:absolute;top:calc(var(--full-h,100vh)*.9);width:100%;display:flex;justify-content:center;gap:8px;pointer-events:none}
 #dots i{width:8px;height:8px;border-radius:8px;background:#FFF6E4;opacity:.35;transition:.35s cubic-bezier(.3,1.6,.5,1)}
 #dots i.on{width:28px;opacity:1}
-#layer{position:fixed;top:0;left:0;width:100%;height:var(--full-h,100%);visibility:hidden;z-index:5}
+#layer{position:absolute;top:0;left:0;width:100%;height:var(--full-h,100%);visibility:hidden;z-index:5}
 iframe{width:100%;height:100%;border:0;display:block}
 #cover{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:800;pointer-events:none;transition:opacity .3s}
-#back{position:absolute;left:14px;bottom:max(14px,env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:#14142Bcc;color:#FFF6E4;font-size:28px;line-height:40px;transition:transform .2s}
-#back:active{transform:scale(.85)}
 #host{position:absolute;inset:0;overflow:hidden}canvas{display:block;touch-action:none}
 .pause{position:absolute;width:44px;height:44px;border-radius:50%;border:1px solid #fff4;background:#fff2;color:#FFF6E4;font:800 15px inherit;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .menu{position:absolute;inset:0;display:grid;place-items:center;background:#0b0d1a99;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:.25s}
@@ -34,7 +32,7 @@ iframe{width:100%;height:100%;border:0;display:block}
 .menu button{border:0;border-radius:18px;padding:15px;background:#fff2;color:#FFF6E4;font:700 17px ui-rounded,system-ui,sans-serif}
 .menu button:first-of-type{background:#FFF6E4;color:#14142B}
 .pause:active,.menu button:active{transform:scale(.94)}
-html,body{position:fixed;left:0;top:0;overflow:hidden}
+html,body{position:static;min-height:100%;overflow:hidden;overscroll-behavior:none}
 #rail{overflow:hidden;perspective:none}
 .card{box-shadow:0 10px 0 #0003,0 20px 30px #0003;padding:22px;border:3px solid #FFF6E422}
 .card+.card{transform:translateX(calc(100% + 18px)) scale(.86)}
@@ -48,7 +46,13 @@ p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-h
 .menu>div{background:#FFF6E4;color:#14142B;padding:24px;border-radius:30px;box-shadow:8px 10px 0 #14142B66}
 .menu h2{font-size:28px;margin-bottom:6px}
 .menu button{background:#14142B14;color:#14142B}.menu button:first-of-type{background:#14142B;color:#FFF6E4}
-</style></head><body>
+</style><script>
+/* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
+function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+document.documentElement.style.setProperty('--full-h',Math.max(innerHeight,document.documentElement.clientHeight,s)+'px')}
+full();addEventListener('resize',full);addEventListener('pageshow',full);
+addEventListener('orientationchange',function(){setTimeout(full,250)});
+</script></head><body>
 <h1>Minigames</h1><div id="rail"><div class="card" style="--c:#2B46D9"><div class="art"><svg viewBox="0 0 240 250"><circle cx="33" cy="32" r="13" fill="#1F34AC"/><circle cx="30" cy="28" r="13" fill="#FFC93C"/><circle cx="69" cy="32" r="13" fill="#1F34AC"/><circle cx="66" cy="28" r="13" fill="#FFC93C"/><circle cx="105" cy="32" r="13" fill="#1F34AC"/><circle cx="102" cy="28" r="13" fill="#FFC93C"/><circle cx="141" cy="32" r="13" fill="#1F34AC"/><circle cx="138" cy="28" r="13" fill="#FFC93C"/><circle cx="177" cy="32" r="13" fill="#1F34AC"/><circle cx="174" cy="28" r="13" fill="#FFC93C"/><circle cx="213" cy="32" r="13" fill="#1F34AC"/><circle cx="210" cy="28" r="13" fill="#FFC93C"/><circle cx="51" cy="66" r="13" fill="#1F34AC"/><circle cx="48" cy="62" r="13" fill="#FFC93C"/><circle cx="87" cy="66" r="13" fill="#1F34AC"/><circle cx="84" cy="62" r="13" fill="#FFC93C"/><circle cx="123" cy="66" r="13" fill="#1F34AC"/><circle cx="120" cy="62" r="13" fill="#FFF6E4"/><circle cx="159" cy="66" r="13" fill="#1F34AC"/><circle cx="156" cy="62" r="13" fill="#FFC93C"/><circle cx="195" cy="66" r="13" fill="#1F34AC"/><circle cx="192" cy="62" r="13" fill="#FFC93C"/><circle cx="33" cy="100" r="13" fill="#1F34AC"/><circle cx="30" cy="96" r="13" fill="#FF6B57"/><circle cx="69" cy="100" r="13" fill="#1F34AC"/><circle cx="66" cy="96" r="13" fill="#14142B"/><circle cx="105" cy="100" r="13" fill="#1F34AC"/><circle cx="102" cy="96" r="13" fill="#FF6B57"/><circle cx="141" cy="100" r="13" fill="#1F34AC"/><circle cx="138" cy="96" r="13" fill="#FF6B57"/><circle cx="177" cy="100" r="13" fill="#1F34AC"/><circle cx="174" cy="96" r="13" fill="#14142B"/><circle cx="213" cy="100" r="13" fill="#1F34AC"/><circle cx="210" cy="96" r="13" fill="#FF6B57"/><circle cx="66" cy="96" r="4" fill="#FFC93C"/><circle cx="174" cy="96" r="4" fill="#FFC93C"/><circle cx="120" cy="57" r="2.6" fill="#14142B"/><circle cx="125" cy="66" r="2.6" fill="#14142B"/><circle cx="115" cy="66" r="2.6" fill="#14142B"/><circle cx="133" cy="178" r="3" fill="#FFF6E4"/><circle cx="143" cy="162" r="3" fill="#FFF6E4"/><circle cx="152" cy="148" r="3" fill="#FFF6E4"/><circle cx="160" cy="136" r="3" fill="#FFF6E4"/><path d="M92 196L120 210L148 196" fill="none" stroke="#14142B" stroke-width="4"/><circle cx="92" cy="196" r="7" fill="#FFF6E4"/><circle cx="148" cy="196" r="7" fill="#FFF6E4"/><circle cx="120" cy="208" r="11" fill="#FFF6E4"/><path d="M140 234Q170 262 200 234" fill="none" stroke="#FFF6E4" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="238" r="4" fill="#FFF6E4"/><circle cx="32" cy="238" r="4" fill="#FFF6E4"/><circle cx="44" cy="238" r="4" fill="#FFF6E4"/><circle cx="56" cy="238" r="4" fill="#FFF6E4"/><circle cx="68" cy="238" r="4" fill="#FFF6E4"/><circle cx="80" cy="238" r="4" fill="#FFF6E4"/></svg></div><h2>Sapan</h2><p>Çek, nişan al, hedefleri patlat.</p><div class="go"><span>En iyi<strong id="best">0</strong></span><span>Bölüm<strong id="lvl">1</strong></span><b>Oyna</b></div></div><div class="card" style="--c:#2A2F45"><div class="art"><svg viewBox="0 0 240 250"><rect x="30" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="30" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><g fill="#FFF6E4" opacity=".55"><circle cx="72" cy="77" r="17"/><path d="M168 59l20 34h-40z"/><path d="M64 156h16v10h10v16H80v10H64v-10H54v-16h10z"/><rect x="152" y="157" width="32" height="32" rx="8"/></g></svg></div><h2>Yakında</h2><p>Yeni oyunlar hazırlanıyor.</p><div class="go"><span>Durum<strong>Geliştiriliyor</strong></span></div></div></div><div id="dots"></div>
 <div id="layer"><div id="host"></div><div id="cover"></div></div>
 <script type="module" src="js/app.js"></script></body></html>

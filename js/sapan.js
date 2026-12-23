@@ -30,7 +30,7 @@ export function createSapan(root, onExit) {
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    WH = Math.max(640, Math.min(800, H / W * WW));
+    WH = Math.max(640, Math.min(900, H / W * WW));
     K = Math.min(W / WW, H / WH);
     OX = (W - WW * K) / 2; OY = (H - WH * K) / 2;
     sky = null; pauseBtn.style.top = (OY + 74 * K - 22) + 'px'; pauseBtn.style.right = (OX + 14) + 'px';
@@ -76,7 +76,7 @@ export function createSapan(root, onExit) {
   function theme() { return THEMES[(level - 1) % THEMES.length]; }
   function paintTheme() {
     var c = theme()[0];
-    stage.style.background = c;
+    document.documentElement.style.background = document.body.style.background = stage.style.background = c;
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
@@ -132,7 +132,7 @@ export function createSapan(root, onExit) {
     if (p.dead) return;
     p.cool = 0.12;
     if (--p.hp > 0) { p.pop = 0.5; tone(160, 0.09, 0.08, 'square'); return; }
-    p.dead = true;
+    p.dead = true; if (ro) ro.disconnect();
     combo++; comboT = 1;
     score += 10 * Math.min(combo, 20);
     pops.push({ x: p.x, y: p.y, t: 0, v: 10 * Math.min(combo, 20) });
@@ -429,6 +429,8 @@ export function createSapan(root, onExit) {
   requestAnimationFrame(frame);
 
   draw();
+  var ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
+  if (ro) ro.observe(stage);
   return { destroy: function () {
     dead = true;
     if (state === "win") { level++; ammo = Math.min(9, ammo + 4); build(); save(); }
