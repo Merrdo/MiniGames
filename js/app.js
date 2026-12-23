@@ -40,7 +40,7 @@ function inset(r){return 'inset('+r.top+'px '+(innerWidth-r.right)+'px '+Math.ma
 var FULL='inset(0px 0px 0px 0px round 0px)';
 function anim(a,b,done){var d=matchMedia('(prefers-reduced-motion: reduce)').matches?1:340;
  layer.animate([{clipPath:a},{clipPath:b}],{duration:d,easing:'cubic-bezier(.22,1,.3,1)',fill:'both'}).onfinish=done}
-function launch(){if(busy||open||GAMES[cur].id==='soon'){buzz(30);vel+=2.5;return}busy=open=true;buzz(14);var g=GAMES[cur];
+function launch(){if(busy||open||GAMES[cur].id==='soon'){buzz(30);return}busy=open=true;buzz(14);var g=GAMES[cur];
  from=inset(cards[cur].getBoundingClientRect());cover.textContent='';cover.style.background=g.c;cover.style.opacity=1;
  layer.style.visibility='visible';game=createSapan($('host'),function(){history.back()});
  history.pushState({g:1},'');try{sessionStorage.setItem('dd-i',cur)}catch(e){}
