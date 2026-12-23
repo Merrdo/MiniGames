@@ -110,7 +110,15 @@ export function createSapan(root, onExit) {
       o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) {}
   }
-  function buzz(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+  var tapper = document.createElement('label'), lastBuzz = 0;
+  tapper.innerHTML = '<input type="checkbox" switch>'; tapper.style.display = 'none';
+  function buzz(ms) {
+    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} return; }
+    // iOS 18 - 26.4: gizli anahtar; 26.5 ve üstü script tıklamasını yok sayar
+    var now = performance.now(); if (now - lastBuzz < 60) return; lastBuzz = now;
+    if (!tapper.isConnected) document.body.appendChild(tapper);
+    tapper.click();
+  }
 
   /* ---------- Fizik ---------- */
   function velocity() { // çekme vektöründen hız
@@ -132,7 +140,7 @@ export function createSapan(root, onExit) {
     if (p.dead) return;
     p.cool = 0.12;
     if (--p.hp > 0) { p.pop = 0.5; tone(160, 0.09, 0.08, 'square'); return; }
-    p.dead = true; if (ro) ro.disconnect();
+    p.dead = true; tapper.remove(); if (ro) ro.disconnect();
     combo++; comboT = 1;
     score += 10 * Math.min(combo, 20);
     pops.push({ x: p.x, y: p.y, t: 0, v: 10 * Math.min(combo, 20) });
@@ -403,7 +411,10 @@ export function createSapan(root, onExit) {
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
   menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="new"><span>Baştan başla</span>' + hx + '</label><label data-a="snd"><span></span>' + hx + '</label><label data-a="exit"><span>Ana menü</span>' + hx + '</label></div>';
-  root.appendChild(pauseBtn); root.appendChild(menu);
+  var retry = document.createElement('label');
+  retry.className = 'retry'; retry.innerHTML = hx;
+  retry.onclick = function (e) { if (e.target.tagName !== 'INPUT') { retry.style.display = 'none'; newGame(); } };
+  root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('[data-a=snd] span');
   function setPause(v) { paused = v; aim = null; pid = null; snd.textContent = soundOn ? 'Ses: açık' : 'Ses: kapalı'; menu.classList.toggle('on', v); }
   pauseBtn.onclick = function () { setPause(true); };
@@ -422,6 +433,7 @@ export function createSapan(root, onExit) {
     if (dead) return;
     var dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
     if (!paused) update(dt);
+    retry.style.display = state === 'over' && stateT > 0.8 && !paused ? 'block' : 'none';
     draw();
     requestAnimationFrame(frame);
   }
