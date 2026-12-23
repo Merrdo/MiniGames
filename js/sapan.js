@@ -68,7 +68,7 @@ export function createSapan(root, onExit) {
     give('b', 3);
     give('s', level > 1 ? 2 : 1);
     if (level > 2) give('h', Math.min(8, level * 2 - 4));
-    pegs.forEach(function (p, i) { p.delay = 0.25 + i * 0.018; });
+    pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; pops = []; combo = 0;
     msg = 'bölüm ' + level; msgT = 1.4; state = 'aim'; stateT = 0;
     paintTheme();
@@ -76,7 +76,7 @@ export function createSapan(root, onExit) {
   function theme() { return THEMES[(level - 1) % THEMES.length]; }
   function paintTheme() {
     var c = theme()[0];
-    document.documentElement.style.background = document.body.style.background = stage.style.background = c;
+    stage.style.background = c;
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
@@ -158,7 +158,7 @@ export function createSapan(root, onExit) {
       if (p.dead) continue;
       var dx = b.x - p.x, dy = b.y - p.y, min = p.r + BR, d2 = dx * dx + dy * dy;
       if (d2 >= min * min) continue;
-      if (p.hp > 1 || p.hit) { // sert hedef: seker
+      if (p.type === 'h') { // sert hedef: seker
         var d = Math.sqrt(d2) || 0.01, nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
         b.x = p.x + nx * min; b.y = p.y + ny * min;
         if (vn < 0) { b.vx -= 1.9 * vn * nx; b.vy -= 1.9 * vn * ny; }
@@ -221,11 +221,8 @@ export function createSapan(root, onExit) {
   var acc = 0;
   function update(dt) {
     clock += dt; stateT += dt;
-    // Son hedefe yaklaşırken ağır çekim
-    var slow = 1, left = pegs.filter(function (p) { return !p.dead; });
-    if (left.length === 1 && balls.some(function (b) { return Math.hypot(b.x - left[0].x, b.y - left[0].y) < 70; })) slow = 0.32;
     if (state === 'fly') {
-      acc += dt * slow;
+      acc += dt;
       while (acc >= STEP) { step(STEP); acc -= STEP; }
       balls.forEach(function (b) {
         b.trail.push(b.x, b.y); if (b.trail.length > 24) b.trail.splice(0, 2);
@@ -239,8 +236,7 @@ export function createSapan(root, onExit) {
     if (state === 'fly' && !balls.length && !fuses.length) endShot();
     if (state === 'win' && stateT > 1.7) { level++; ammo = Math.min(9, ammo + 4); build(); save(); }
     pegs.forEach(function (p) { p.cool -= dt;
-      if (p.delay > 0) { p.delay -= dt; return; }
-      p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
+            p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
     bits = bits.filter(function (q) { return q.t < 0.6; });
     rings.forEach(function (q) { q.t += dt; });
@@ -269,22 +265,20 @@ export function createSapan(root, onExit) {
     } else if (p.type === 's') { // üçe bölen
       disc(p.x, p.y, r, PAPER);
       for (var i = 0; i < 3; i++) { var a = i / 3 * TAU + clock * 1.6; disc(p.x + Math.cos(a) * r * 0.45, p.y + Math.sin(a) * r * 0.45, r * 0.22, INK); }
+    } else if (p.type === 'h') {
+      disc(p.x, p.y, r + 2, INK); disc(p.x, p.y, r - 1, PAPER); disc(p.x, p.y, r - 5, '#8D93AD');
+      g.strokeStyle = INK; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath();
+      if (p.hp > 1) { g.moveTo(p.x - 4, p.y - 4); g.lineTo(p.x + 4, p.y + 4); g.moveTo(p.x + 4, p.y - 4); g.lineTo(p.x - 4, p.y + 4); }
+      else { g.moveTo(p.x - 2, p.y - r + 2); g.lineTo(p.x + 3, p.y - 3); g.lineTo(p.x - 3, p.y + 3); g.lineTo(p.x + 2, p.y + r - 2); } // çatlak
+      g.stroke();
     } else {
       disc(p.x, p.y, r, t[p.col]);
-      disc(p.x - r * 0.32, p.y - r * 0.36, r * 0.24, 'rgba(255,255,255,.55)');
-      if (p.hp > 1) { g.strokeStyle = PAPER; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y, Math.max(0, r - 4), 0, TAU); g.stroke(); }
     }
   }
   function draw() {
     var t = theme(), i;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!sky || sky.c !== t[0]) {
-      var gr = g.createRadialGradient(W / 2, H * 0.3, 20, W / 2, H * 0.45, H * 0.8);
-      gr.addColorStop(0, t[0]); gr.addColorStop(1, t[1]); sky = { c: t[0], g: gr };
-    }
-    g.fillStyle = sky.g; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,.07)';
-    for (i = 0; i < 18; i++) { g.beginPath(); g.arc((i * 97 + Math.sin(clock * 0.3 + i) * 20) % W, H - (clock * (6 + i % 5 * 3) + i * 131) % H, 2 + i % 4, 0, TAU); g.fill(); }
+    g.fillStyle = t[0]; g.fillRect(0, 0, W, H);
     var sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
     g.setTransform(dpr * K, 0, 0, dpr * K, dpr * (OX + sx * K), dpr * (OY + sy * K));
     if (OX > 1) { g.fillStyle = t[1]; g.fillRect(-6, 0, 6, WH); g.fillRect(WW, 0, 6, WH); }
@@ -404,7 +398,7 @@ export function createSapan(root, onExit) {
 
 
   var pauseBtn = document.createElement('button'), menu = document.createElement('div');
-  pauseBtn.className = 'pause'; pauseBtn.textContent = 'II'; pauseBtn.setAttribute('aria-label', 'Duraklat');
+  pauseBtn.className = 'pause'; pauseBtn.setAttribute('aria-label', 'Duraklat');
   menu.className = 'menu';
   menu.innerHTML = '<div><h2>Duraklatıldı</h2><button data-a="go">Devam et</button><button data-a="new">Baştan başla</button><button data-a="snd"></button><button data-a="exit">Ana menü</button></div>';
   root.appendChild(pauseBtn); root.appendChild(menu);
@@ -434,6 +428,7 @@ export function createSapan(root, onExit) {
   if (!restore()) newGame();
   requestAnimationFrame(frame);
 
+  draw();
   return { destroy: function () {
     dead = true;
     if (state === "win") { level++; ammo = Math.min(9, ammo + 4); build(); save(); }

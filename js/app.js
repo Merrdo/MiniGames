@@ -1,19 +1,14 @@
 import { createSapan } from './sapan.js';
 
 
-var GAMES=[
- {id:'sapan',n:'Sapan',d:'Çek, nişan al, hedefleri patlat.',c:'#2B46D9',bg:'#1F34AC',best:'En iyi ',
-  art:[[12,58,70,'#FFC93C'],[46,18,52,'#FF6B57'],[68,48,40,'#FFC93C'],[38,74,28,'#FFF6E4']].map(function(a){return '<i style="left:'+a[0]+'%;top:'+a[1]+'%;width:'+a[2]+'px;height:'+a[2]+'px;border-radius:50%;background:'+a[3]+'"></i>'}).join('')},
- {id:'soon',n:'Yakında',d:'Yeni oyun hazırlanıyor.',c:'#2A2F45',bg:'#151929',art:'<i style="left:38%;top:20%;font:800 150px system-ui;opacity:.25">?</i>'}
-];
+var GAMES=[{id:'sapan',n:'Sapan',c:'#2B46D9',bg:'#1F34AC'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
  var alone=navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
  document.documentElement.style.setProperty('--full-h',(alone?Math.max(innerHeight,s):innerHeight)+'px')}
 full();addEventListener('resize',full);
 var $=function(i){return document.getElementById(i)},rail=$('rail'),layer=$('layer'),cover=$('cover');
-var cards=GAMES.map(function(g){var e=document.createElement('div');e.className='card';e.style.setProperty('--c',g.c);
- e.innerHTML='<div class="art">'+g.art+'</div><h2>'+g.n+'</h2><p>'+g.d+'</p><div class="go"><span></span>'+(g.id==='soon'?'':'<b>Oyna</b>')+'</div>';rail.appendChild(e);$('dots').appendChild(document.createElement('i'));return e});
-function scores(){GAMES.forEach(function(g,i){var v=null;try{v=localStorage.getItem(g.id+'-best')}catch(e){}cards[i].querySelector('span').textContent=+v?g.best+v:g.id==='soon'?'':'Henüz skor yok'})}
+var cards=[].slice.call(rail.children);GAMES.forEach(function(){$('dots').appendChild(document.createElement('i'))});
+function scores(){var b=0,l=1;try{b=+localStorage.getItem('sapan-best')||0;var s=JSON.parse(localStorage.getItem('sapan-save'));if(s)l=s.l}catch(e){}$('best').textContent=b;$('lvl').textContent=l}
 function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
 var pos=0,vel=0,target=0,drag=null,press=0,pressV=0,cur=-1,open=false,busy=false,last=0,N=GAMES.length;
 try{pos=target=Math.min(N-1,+sessionStorage.getItem('dd-i')||0)}catch(e){}
@@ -24,8 +19,8 @@ function frame(t){
  pressV+=(((drag&&!drag.moved?1:0)-press)*420-pressV*24)*dt;press+=pressV*dt;
  var w=cards[0].offsetWidth+18,tilt=Math.max(-1,Math.min(1,vel/6));
  cards.forEach(function(c,i){var d=i-pos,a=Math.min(1,Math.abs(d)),s=1-a*.14-(i===cur?press*.045:0);
-  c.style.transform='translate3d('+d*w+'px,'+a*18+'px,'+(-a*60)+'px) rotateY('+(-d*16-tilt*6)+'deg) rotate('+d*2+'deg) scale('+s+')';
-  c.style.opacity=1-a*.3;c.firstChild.style.transform='translateX('+(d*-60-tilt*12)+'px)'});
+  c.style.transform='translate3d('+d*w+'px,'+a*16+'px,0) rotate('+(d*3-tilt*1.5)+'deg) scale('+s+')';
+  c.style.opacity=1-a*.3});
  var n=Math.round(clamp(pos));
  if(n!==cur){if(cur>=0)buzz(6);cur=n;document.body.style.background=GAMES[n].bg;[].forEach.call($('dots').children,function(e,i){e.className=i===n?'on':''})}
  if(!open)requestAnimationFrame(frame)}
@@ -47,13 +42,13 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&open&&!busy)history.
 var from,game;
 function inset(r){return 'inset('+r.top+'px '+(innerWidth-r.right)+'px '+Math.max(0,layer.offsetHeight-r.bottom)+'px '+r.left+'px round 34px)'}
 var FULL='inset(0px 0px 0px 0px round 0px)';
-function anim(a,b,done){var d=matchMedia('(prefers-reduced-motion: reduce)').matches?1:520;
+function anim(a,b,done){var d=matchMedia('(prefers-reduced-motion: reduce)').matches?1:340;
  layer.animate([{clipPath:a},{clipPath:b}],{duration:d,easing:'cubic-bezier(.22,1,.3,1)',fill:'both'}).onfinish=done}
 function launch(){if(busy||open||GAMES[cur].id==='soon'){buzz(30);vel+=2.5;return}busy=open=true;buzz(14);var g=GAMES[cur];
- from=inset(cards[cur].getBoundingClientRect());cover.textContent=g.n;cover.style.background=g.c;cover.style.opacity=1;
+ from=inset(cards[cur].getBoundingClientRect());cover.textContent='';cover.style.background=g.c;cover.style.opacity=1;
  layer.style.visibility='visible';game=createSapan($('host'),function(){history.back()});
  history.pushState({g:1},'');try{sessionStorage.setItem('dd-i',cur)}catch(e){}
- cover.style.transition='opacity .45s .15s';requestAnimationFrame(function(){cover.style.opacity=0});
+ cover.style.transition='opacity .16s';requestAnimationFrame(function(){cover.style.opacity=0});
  anim(from,FULL,function(){busy=false})}
 addEventListener('popstate',function(){if(!open)return;busy=true;cover.style.transition='opacity .25s';cover.style.opacity=1;
  anim(FULL,from,function(){game.destroy();scores();document.body.style.background=GAMES[cur].bg;layer.style.visibility='hidden';open=busy=false;last=0;requestAnimationFrame(frame);
@@ -61,3 +56,4 @@ addEventListener('popstate',function(){if(!open)return;busy=true;cover.style.tra
 document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 scores();requestAnimationFrame(frame);
+addEventListener('scroll',function(){scrollTo(0,0)});

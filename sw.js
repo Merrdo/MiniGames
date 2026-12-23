@@ -1,4 +1,4 @@
-const CACHE = 'dd-v7'; // dosyaları değiştirince sürümü artır
+const CACHE = 'dd-v8'; // dosyaları değiştirince sürümü artır
 const ASSETS = [
   './', './index.html', './manifest.json', './js/app.js', './js/sapan.js',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -6,7 +6,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -17,16 +17,8 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Önce ağ, olmazsa önbellek: güncellemeler eski dosyaya takılmaz
+// Önce önbellek: anında açılır. Dosya değiştirince yukarıdaki sürümü artır.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
-  );
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request)));
 });
