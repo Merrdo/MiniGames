@@ -20,7 +20,7 @@ export function createSapan(root, onExit, start, onHome) {
   var pegs = [], balls = [], bits = [], rings = [], fuses = [];
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
   var soundOn = !!load('sapan-sound'), combo = 0, comboT = 0, shake = 0, clock = 0;
-  var state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0;
+  var born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0;
 
   /* ---------- Yerleşim ---------- */
   var stage = root, dead = false, paused = false, pops = [], sky = null, tick = 0;
@@ -94,7 +94,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (d.hard) pegs = special(level, mid);
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; pops = []; combo = 0;
-    msg = 'bölüm ' + level; msgT = 1.4; state = 'aim'; stateT = 0;
+    msg = 'bölüm ' + level; msgT = 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
   function theme() { return plan(level).hard ? HARD : THEMES[(level - 1) % THEMES.length]; }
@@ -314,12 +314,12 @@ export function createSapan(root, onExit, start, onHome) {
     return list;
   }
   var sliding = false;
-  function slide(change) { // eski bölüm sola çekilir, yenisi sağdan gelir
+  function slide(change) { // eskisi solar, zemin renk değiştirir, yenisi aşağıdan dizilir
     if (sliding) return; sliding = true;
-    var out = cv.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-60px) scale(.96)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    var out = cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
     out.onfinish = function () {
-      if (dead) return; change(); draw(); out.cancel();
-      cv.animate([{ opacity: 0, transform: 'translateX(60px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = function () { sliding = false; };
+      if (dead) return; stage.style.transition = 'background .3s'; change(); draw(); out.cancel();
+      cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' }).onfinish = function () { sliding = false; };
     };
   }
   function targets() { return pegs.filter(function (p) { return !p.dead && p.type !== 'b' && p.type !== 's'; }).length; }
@@ -367,9 +367,19 @@ export function createSapan(root, onExit, start, onHome) {
   var QUAKE = 0.7; // dökülmeden önceki titreme süresi
   function ease(a, b) { return Math.max(0, Math.min(1, (stateT - a) / b)); }
   function back(k) { return 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); }
-  function loose(x, y, paint) { // kayıpta parça yerinden oynar ve düşer
-    if (state !== 'over') { paint(); return; }
-    var seed = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 437.5) % 1;
+  function rise(x, y, seed, paint) { // yeni bölüm: aşağıdan titreyerek çıkıp yerine dizilir
+    var t = clock - born - (y / WH) * 0.35 - seed * 0.12; // üsttekiler önce yerleşir
+    if (t >= 0.9) { paint(); return; }
+    if (t <= 0) return;
+    var k = Math.min(1, t / 0.65), up = 1 + 1.9 * Math.pow(k - 1, 3) + 0.9 * Math.pow(k - 1, 2);
+    var amp = 4.5 * (1 - t / 0.9);
+    g.save();
+    g.translate(x + Math.sin(t * 58 + seed * 40) * amp, y + (1 - up) * (WH - y + 90) + Math.cos(t * 47 + seed * 70) * amp * 0.5);
+    g.rotate((seed - 0.5) * 0.9 * (1 - k)); g.translate(-x, -y); paint(); g.restore();
+  }
+  function loose(x, y, paint, key) { // bölüm girişinde yükselir, kayıpta düşer
+    var seed = Math.abs(Math.sin((key === undefined ? x : key) * 12.9 + y * 78.2) * 437.5) % 1;
+    if (state !== 'over') { rise(x, y, seed, paint); return; }
     var f = stateT - QUAKE - (1 - y / WH) * 0.35 - seed * 0.16; // alttakiler önce düşer
     var amp = ease(0, QUAKE) * 3.5, dx, dy, a = 0;
     if (f < 0) { dx = Math.sin(stateT * 61 + seed * 40) * amp; dy = Math.cos(stateT * 53 + seed * 70) * amp * 0.6; }
@@ -428,7 +438,7 @@ export function createSapan(root, onExit, start, onHome) {
       g.fillStyle = INK; round(cx - 36, cy - 2, 72, 22, 11); g.fill();
       g.fillStyle = PAPER; round(cx - 36, cy - 6, 72, 22, 11); g.fill();
       text('+1', cx, cy + 6, 14, INK);
-    });
+    }, WW / 2);
 
     /* toplar */
     balls.forEach(function (b) {
@@ -451,7 +461,7 @@ export function createSapan(root, onExit, start, onHome) {
       g.lineWidth = 4; g.strokeStyle = INK; g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.quadraticCurveTo(WW / 2, by, WW / 2 + 24, ly); g.stroke(); }
     if (state !== 'aim') { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
     });
-    if (state === 'aim') {
+    if (state === 'aim') loose(WW / 2, ly, function () {
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }
       g.lineWidth = 4; g.strokeStyle = INK;
       g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.lineTo(px, py); g.lineTo(WW / 2 + 24, ly); g.stroke();
@@ -465,7 +475,7 @@ export function createSapan(root, onExit, start, onHome) {
           if (i % 12 === 0) { disc(b.x, b.y, 4 - n * 0.2, PAPER); n++; }
         }
       } else if (shots === 0 && !aim) text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
-    }
+    });
 
     /* üst bilgi */
     var hy = 74;
@@ -476,7 +486,7 @@ export function createSapan(root, onExit, start, onHome) {
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
     text(targets() + ' hedef', 20, hy + 13, 12, PAPER, 'left', 600);
-    for (i = 0; i < Math.min(ammo, 12); i++) disc(20 + i * 15, launchY() + 30, 5.5, PAPER);
+    for (i = 0; i < Math.min(ammo, 12); i++) (function (x, y) { loose(x, y, function () { disc(x, y, 5.5, PAPER); }); })(20 + i * 15, launchY() + 30);
 
     if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
     else if (msgT > 0 && (shots > 0 || state !== 'aim') && state !== 'over' && state !== 'win') {
@@ -507,7 +517,7 @@ export function createSapan(root, onExit, start, onHome) {
   cv.addEventListener('pointerdown', function (e) {
     var p = pos(e);
     if (paused) return;
-    if (state !== 'aim' || pid !== null) return;
+    if (state !== 'aim' || pid !== null || clock - born < 1) return;
     pid = e.pointerId;
     try { cv.setPointerCapture(pid); } catch (err) {}
     msgT = 0; aim = { sx: p.x, sy: p.y, x: p.x, y: p.y };
