@@ -150,6 +150,16 @@ export function createSapan(root, onExit, start, onHome) {
       poly(at([[36, -86], [8, -18], [44, -18], [-24, 86], [20, -8], [-4, -8], [26, -86]]), '#F2A900'); // gölgeli yüz
       g.restore();
     }
+    // elektrik akımı: kenar boyunca akan sarı atımlar; her kıvılcımla çoğalır ve hızlanır
+    var n = 2 + 6 - sparksLeft(), len = bolt.map(function (q, i) { var r = bolt[(i + 1) % bolt.length]; return Math.hypot(r[0] - q[0], r[1] - q[1]); });
+    var total = len.reduce(function (a, b) { return a + b; }, 0);
+    for (var i = 0; i < n; i++) for (var k = 4; k >= 0; k--) { // k: kuyruk
+      var d = ((clock * (90 + 190 * charge) + i * total / n - k * 8) % total + total) % total, e = 0;
+      while (d > len[e]) d -= len[e++];
+      var a = bolt[e], b = bolt[(e + 1) % bolt.length], x = a[0] + (b[0] - a[0]) * d / len[e], y = a[1] + (b[1] - a[1]) * d / len[e];
+      if (!k) disc(x, y, 7, INK);
+      g.globalAlpha = 1 - k * 0.18; disc(x, y, 5 - k * 0.7, '#FFD21F'); g.globalAlpha = 1;
+    }
   }
   function shaped(points) { // özel şekil: serbest koordinatlar (270 birim yüksek), ekrana göre ortalanır
     var y0 = shapeTop();
