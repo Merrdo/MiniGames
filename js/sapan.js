@@ -172,8 +172,8 @@ export function createSapan(root, onExit, start, onHome) {
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 2 } : {
-      v: 2, l: level, a: ammo + incoming, s: score, x: bought,
+    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 3 } : {
+      v: 3, l: level, a: ammo + incoming, s: score, x: bought,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), bs: boss ? boss.state() : undefined
     });
   }
@@ -181,7 +181,7 @@ export function createSapan(root, onExit, start, onHome) {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0;
-    if (d.v !== 2 && LEVELS[level]) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
+    if (d.v !== 3 && LEVELS[level]) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
       var keep = { a: ammo, s: score, x: bought }; build(); boss.restore(d.bs);
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
@@ -431,7 +431,7 @@ export function createSapan(root, onExit, start, onHome) {
       st[level] = Math.max(st[level] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
       store('sapan-stars', st);
       store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
-      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 2 });
+      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 3 });
     }
   }
 
