@@ -1,4 +1,4 @@
-export function createSapan(root, onExit) {
+export function createSapan(root, onExit, start) {
 
   var TAU = Math.PI * 2, WW = 360, GRAV = 620, BR = 9, STEP = 1 / 240;
   var FONT = 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif';
@@ -38,10 +38,18 @@ export function createSapan(root, onExit) {
   function launchY() { return WH - 118; }
 
   /* ---------- Bölümler ---------- */
+  var AMMO = 8;
+  function seeded(n) { var a = Math.imul(n, 2654435761) >>> 0; return function () {
+    a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function build() {
+    var rnd = seeded(level), squeeze = 0.9 + rnd() * 0.1, phase = rnd() * 6, gaps = {};
+    ammo = AMMO; score = shown = 0; newBest = false;
     var pts = [], kind = (level - 1) % 5, i, r, c;
     var top = 138, bottom = launchY() - 150, mid = (top + bottom) / 2, hh = bottom - top;
     function add(x, y) {
+      x = 180 + (x - 180) * squeeze;
+      if (level > 5) { var k = Math.round(Math.abs(x - 180)) + ',' + Math.round(y); if (!(k in gaps)) gaps[k] = rnd() < 0.12; if (gaps[k]) return; }
       if (x < 26 || x > WW - 26 || y < top || y > bottom) return;
       for (var j = 0; j < pts.length; j++) if (Math.hypot(pts[j][0] - x, pts[j][1] - y) < 50) return;
       pts.push([x, y]);
@@ -53,7 +61,7 @@ export function createSapan(root, onExit) {
       for (i = 0; i < 7; i++) add(180 + Math.cos(i / 7 * TAU) * 68, mid + Math.sin(i / 7 * TAU) * 68);
       for (i = 0; i < 16; i++) add(180 + Math.cos(i / 16 * TAU) * 142, mid + Math.sin(i / 16 * TAU) * Math.min(150, hh / 2));
     } else if (kind === 2) { // dalgalar
-      for (r = 0; r < 4; r++) for (c = 0; c < 7; c++) add(33 + c * 49, top + 40 + r * 76 + Math.sin(c * 1.05 + r) * 22);
+      for (r = 0; r < 4; r++) for (c = 0; c < 7; c++) add(33 + c * 49, top + 40 + r * 76 + Math.sin(c * 1.05 + r + phase) * 22);
     } else if (kind === 3) { // ok uçları
       for (r = 0; r < 4; r++) for (i = -3; i <= 3; i++) add(180 + i * 50, top + 24 + r * 72 + Math.abs(i) * 25);
     } else { // iki küme
@@ -63,7 +71,8 @@ export function createSapan(root, onExit) {
       });
     }
     pegs = pts.map(function (p) { return { x: p[0], y: p[1], r: 15, type: 'n', hp: 1, col: p[1] < mid ? 2 : 3, pop: 0, cool: 0 }; });
-    var order = pegs.slice().sort(function () { return Math.random() - 0.5; }), n = 0;
+    var order = pegs.slice(), n = 0;
+    for (i = order.length - 1; i > 0; i--) { var j = rnd() * (i + 1) | 0, tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
     function give(type, count) { for (var j = 0; j < count && n < order.length; j++, n++) { order[n].type = type; if (type === 'h') order[n].hp = 2; } }
     give('b', 3);
     give('s', level > 1 ? 2 : 1);
@@ -80,7 +89,7 @@ export function createSapan(root, onExit) {
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' ? null : {
+    store('sapan-save', state === 'over' ? { l: level, a: AMMO, s: 0, p: [] } : {
       l: level, a: ammo, s: score,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; })
     });
@@ -94,7 +103,7 @@ export function createSapan(root, onExit) {
     msg = 'bölüm ' + level; msgT = 1.2; paintTheme();
     return true;
   }
-  function newGame() { level = 1; ammo = 6; score = shown = 0; newBest = false; build(); save(); }
+  function newGame() { build(); save(); } // aynı bölümü tekrar oyna
 
   /* ---------- Ses, titreşim ---------- */
   var ac = null;
@@ -215,7 +224,13 @@ export function createSapan(root, onExit) {
     } else state = 'aim';
     if (score > best) { best = score; newBest = true; store('sapan-best', best); }
     if (state !== 'win') save();
-    else store('sapan-save', { l: level + 1, a: Math.min(9, ammo + 4), s: score, p: [] });
+    else {
+      var st = load('sapan-stars') || {};
+      st[level] = Math.max(st[level] || 0, ammo >= 4 ? 3 : ammo >= 2 ? 2 : 1);
+      store('sapan-stars', st);
+      store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
+      store('sapan-save', { l: level + 1, a: AMMO, s: 0, p: [] });
+    }
   }
 
   /* ---------- Güncelleme ---------- */
@@ -235,7 +250,7 @@ export function createSapan(root, onExit) {
       if (fuses[i].t <= 0) blast(fuses.splice(i, 1)[0]);
     }
     if (state === 'fly' && !balls.length && !fuses.length) endShot();
-        if (state === 'win' && stateT > 1.7) { level++; ammo = Math.min(9, ammo + 4); build(); save(); }
+        if (state === 'win' && stateT > 1.7) { level++; build(); save(); }
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
@@ -403,7 +418,7 @@ export function createSapan(root, onExit) {
   menu.className = 'menu';
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
-  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="new"><span>Baştan başla</span>' + hx + '</label><label data-a="snd"><span></span>' + hx + '</label><label data-a="exit"><span>Ana menü</span>' + hx + '</label></div>';
+  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="snd" class="snd" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label><label data-a="exit"><span>Bölümler</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = hx;
   retry.onclick = function (e) {
@@ -411,8 +426,8 @@ export function createSapan(root, onExit) {
     setTimeout(function () { if (!dead && state === 'over') newGame(); }, 50);
   };
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
-  var snd = menu.querySelector('[data-a=snd] span');
-  function setPause(v) { paused = v; aim = null; pid = null; snd.textContent = soundOn ? 'Ses: açık' : 'Ses: kapalı'; menu.classList.toggle('on', v); }
+  var snd = menu.querySelector('.snd');
+  function setPause(v) { paused = v; aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.classList.toggle('on', v); }
   pauseBtn.onclick = function () { setPause(true); };
   menu.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return; // anahtarın ikinci tıklaması
@@ -421,7 +436,6 @@ export function createSapan(root, onExit) {
       if (dead) return;
     if (a === 'snd') { soundOn = !soundOn; store('sapan-sound', soundOn); setPause(true); tone(523, 0.15, 0.1); return; }
     if (a === 'exit') { onExit(); return; }
-    if (a === 'new') newGame();
     setPause(false);
     }, 50);
   };
@@ -439,7 +453,10 @@ export function createSapan(root, onExit) {
   window.addEventListener('resize', layout);
   
   layout();
-  if (!restore()) newGame();
+  var had = restore();
+  if (!had) level = start || load('sapan-max') || 1; else if (start && start !== level) { level = start; had = false; }
+  if (!had) newGame();
+  store('sapan-max', Math.max(load('sapan-max') || 1, level));
   requestAnimationFrame(frame);
 
   draw();
@@ -447,7 +464,7 @@ export function createSapan(root, onExit) {
   if (ro) ro.observe(stage);
   return { destroy: function () {
     dead = true;
-    if (state === "win") { level++; ammo = Math.min(9, ammo + 4); build(); save(); }
+    if (state === "win") { level++; build(); save(); }
     window.removeEventListener('resize', layout);
     document.removeEventListener('visibilitychange', onHide);
     if (ac) ac.close();

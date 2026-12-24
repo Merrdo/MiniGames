@@ -1,10 +1,15 @@
 import { createSapan } from './sapan.js';
+import { createMap } from './map.js';
+function openSapan(host,exit){var view;
+ function map(){if(view)view.destroy();view=createMap(host,play,exit)}
+ function play(n){view.destroy();view=createSapan(host,map,n)}
+ map();return{destroy:function(){view.destroy()}}}
 
 
 var GAMES=[{id:'sapan',n:'Sapan',c:'#2B46D9',bg:'#1F34AC'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
 var $=function(i){return document.getElementById(i)},rail=$('rail'),layer=$('layer'),cover=$('cover');
 var cards=[].slice.call(rail.children);GAMES.forEach(function(){$('dots').appendChild(document.createElement('i'))});
-function scores(){var b=0,l=1;try{b=+localStorage.getItem('sapan-best')||0;var s=JSON.parse(localStorage.getItem('sapan-save'));if(s)l=s.l}catch(e){}$('best').textContent=b;$('lvl').textContent=l}
+function scores(){var b=0,l=1;try{b=+localStorage.getItem('sapan-best')||0;var s=JSON.parse(localStorage.getItem('sapan-save'));l=Math.max(+localStorage.getItem('sapan-max')||1,s?s.l:1)}catch(e){}$('best').textContent=b;$('lvl').textContent=l}
 function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
 var dragged=false,pos=0,vel=0,target=0,drag=null,press=0,pressV=0,cur=-1,open=false,busy=false,last=0,N=GAMES.length;
 try{pos=target=Math.min(N-1,+sessionStorage.getItem('dd-i')||0)}catch(e){}
@@ -43,14 +48,14 @@ function anim(a,b,done){var d=matchMedia('(prefers-reduced-motion: reduce)').mat
  layer.animate([{clipPath:a},{clipPath:b}],{duration:d,easing:'cubic-bezier(.22,1,.3,1)',fill:'both'}).onfinish=done}
 function launch(){if(busy||open||GAMES[cur].id==='soon'){buzz(30);return}busy=open=true;buzz(14);var g=GAMES[cur];
  from=inset(cards[cur].getBoundingClientRect());cover.textContent='';cover.style.background=g.c;cover.style.opacity=1;
- layer.style.visibility='visible';game=createSapan($('host'),function(){history.back()});
+ layer.style.visibility='visible';game=openSapan($('host'),function(){history.back()});
  history.pushState({g:1},'');try{sessionStorage.setItem('dd-i',cur)}catch(e){}
  cover.style.transition='opacity .16s';requestAnimationFrame(function(){cover.style.opacity=0});
  anim(from,FULL,function(){busy=false})}
 addEventListener('popstate',function(){if(!open)return;busy=true;cover.style.transition='opacity .25s';cover.style.opacity=1;
  anim(FULL,from,function(){game.destroy();scores();document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;layer.style.visibility='hidden';open=busy=false;last=0;requestAnimationFrame(frame);
   document.querySelector('meta[name=theme-color]').content=GAMES[cur].bg})});
-document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',function(e){if(!e.target.closest('.map-scroll'))e.preventDefault()},{passive:false});
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 scores();requestAnimationFrame(frame);
 addEventListener('scroll',function(){scrollTo(0,0)});

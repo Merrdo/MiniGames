@@ -52,6 +52,27 @@ p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-h
 .hx{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .retry{position:absolute;inset:0;display:none}
 #play{position:absolute;inset:0;border-radius:inherit}
+.menu label.snd{align-self:center;width:64px;height:64px;padding:14px;border-radius:50%;margin:2px 0;order:1}
+.snd svg{display:block;width:36px;height:36px;pointer-events:none;overflow:visible}
+.snd path{stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.snd .w1,.snd .w2{fill:none;transform-origin:18px 16px;transition:opacity .25s,transform .35s cubic-bezier(.3,1.8,.5,1);animation:wave 1.2s ease-in-out infinite}
+.snd .w2{animation-delay:.2s}
+.snd .x{fill:none;stroke:#FF6B57;stroke-dasharray:32;stroke-dashoffset:32;opacity:0;transition:stroke-dashoffset .35s,opacity .1s}
+.snd.off .w1,.snd.off .w2{animation:none;opacity:0;transform:scale(.4)}
+.snd.off .x{stroke-dashoffset:0;opacity:1}
+@keyframes wave{50%{opacity:.35;transform:scale(.88)}}
+.map,.map-scroll{position:absolute;inset:0}
+.map-scroll{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.path{position:relative;height:1868px;margin:120px 0 30px}.path svg{width:100%;height:100%}
+.path path{fill:none;stroke:#FFF6E455;stroke-width:8;stroke-linecap:round;stroke-dasharray:1 18;vector-effect:non-scaling-stroke}
+.node{position:absolute;width:62px;height:62px;margin:-31px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;font-size:21px;font-weight:800;box-shadow:0 6px 0 #0004}
+.node span,.rb span,.node small{pointer-events:none}
+.node small{position:absolute;top:66px;color:#FFC93C;font-size:15px;letter-spacing:2px}.node small i{font-style:normal;color:#0005}
+.node.now{background:#FFC93C;animation:now 1.4s ease-in-out infinite}.node.lock{background:#0003;color:#FFF6E466;box-shadow:none}
+.node:active{scale:.9}@keyframes now{50%{transform:scale(1.14)}}
+header{position:absolute;top:0;left:0;right:0;padding:54px 16px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 0 #0002}
+header div{flex:1}header h2{font-size:24px}header p{margin:0;font-size:13px}
+.rb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;font-size:24px;font-weight:800;box-shadow:0 4px 0 #0004}.rb.off{opacity:.3}
 </style><script>
 /* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
