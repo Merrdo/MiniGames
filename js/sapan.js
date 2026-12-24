@@ -1,5 +1,7 @@
 import { openShop, STALL } from './shop.js';
+import { paintBall, owned, skin } from './skins.js';
 export function createSapan(root, onExit, start, onHome) {
+  var worn = skin(), catcher = owned().indexOf('catcher') >= 0;
 
   var TAU = Math.PI * 2, WW = 360, GRAV = 620, BR = 9, STEP = 1 / 240;
   var FONT = 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif';
@@ -143,7 +145,7 @@ export function createSapan(root, onExit, start, onHome) {
       var pop = f.t < 0 ? 0 : Math.min(1, f.t / 0.2), go = Math.max(0, (k - 0.3) / 0.7), e = go * go * (3 - 2 * go);
       var x = sx + (to.x - sx) * e, y = sy + (to.y - sy) * e - Math.sin(e * Math.PI) * 90 - Math.sin(Math.min(1, k / 0.3) * Math.PI) * 22;
       var r = (17 - 11.5 * e) * pop;
-      if (r > 0) { disc(x + 3 * (1 - e), y + 5 * (1 - e), r, INK); disc(x, y, r, PAPER); }
+      if (r > 0) { disc(x + 3 * (1 - e), y + 5 * (1 - e), r, INK); orb(x, y, r, e * 6); }
     });
   }
   function shop() { // duraklatma menüsünden ya da kayıp ekranından
@@ -151,7 +153,7 @@ export function createSapan(root, onExit, start, onHome) {
     shopping = true; paused = true; aim = null; pid = null; menu.classList.remove('on');
     openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () { // kapanmaya başlarken
       if (dead) return;
-      shopping = false; paused = false; coins = load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
+      shopping = false; paused = false; worn = skin(); catcher = owned().indexOf('catcher') >= 0; coins = load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
       if (pending && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
     });
   }
@@ -252,7 +254,7 @@ export function createSapan(root, onExit, start, onHome) {
       b.age += dt;
       if (move(b, dt) && b.age > 0.05) tone(200, 0.05, 0.03, 'sine');
       collide(b);
-      if (b.vy > 0 && prev <= cy && b.y > cy && Math.abs(b.x - cx) < 34) {
+      if (catcher && b.vy > 0 && prev <= cy && b.y > cy && Math.abs(b.x - cx) < 34) {
         ammo++; msg = '+1 top'; msgT = 1.1; rings.push({ x: cx, y: cy, t: 0, c: PAPER, to: 52 });
         tone(523, 0.15, 0.1); tone(784, 0.25, 0.1, 'triangle', 0.08); buzz(25);
         balls.splice(i, 1);
@@ -329,6 +331,7 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Çizim ---------- */
   function disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  function orb(x, y, r, spin) { g.save(); g.translate(x, y); g.rotate(spin || 0); paintBall(g, r, worn); g.restore(); }
   function text(s, x, y, size, color, align, weight) {
     g.font = (weight || 800) + ' ' + size + 'px ' + FONT;
     g.fillStyle = color; g.textAlign = align || 'center'; g.textBaseline = 'middle';
@@ -514,7 +517,7 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
-    loose(cx, cy, function () {
+    if (catcher) loose(cx, cy, function () {
       g.fillStyle = INK; round(cx - 36, cy - 2, 72, 22, 11); g.fill();
       g.fillStyle = PAPER; round(cx - 36, cy - 6, 72, 22, 11); g.fill();
       text('+1', cx, cy + 6, 14, INK);
@@ -529,7 +532,7 @@ export function createSapan(root, onExit, start, onHome) {
       }
       g.save(); g.translate(b.x, b.y); g.rotate(Math.atan2(b.vy, b.vx));
       var s = Math.min(0.28, Math.hypot(b.vx, b.vy) / 3200) - b.squash * 0.3;
-      g.scale(1 + s, 1 - s); disc(0, 0, BR, PAPER); g.restore();
+      g.scale(1 + s, 1 - s); orb(0, 0, worn === 'klasik' ? BR : BR + 1, b.age * 9); g.restore();
     });
 
     /* sapan */
@@ -546,7 +549,7 @@ export function createSapan(root, onExit, start, onHome) {
       g.lineWidth = 4; g.strokeStyle = INK;
       g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.lineTo(px, py); g.lineTo(WW / 2 + 24, ly); g.stroke();
       disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER);
-      disc(px, py, BR + 2, PAPER);
+      orb(px, py, BR + 2);
       if (v) { // yol tahmini
         var b = { x: WW / 2, y: ly, vx: v.x, vy: v.y }, n = 0;
         for (i = 1; i <= 170 && n < 14; i++) {
@@ -566,7 +569,7 @@ export function createSapan(root, onExit, start, onHome) {
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
     text(targets() + ' hedef', 20, hy + 13, 12, PAPER, 'left', 600);
-    for (i = 0; i < Math.min(ammo, 12); i++) (function (x, y) { loose(x, y, function () { disc(x, y, 5.5, PAPER); }); })(20 + i * 15, launchY() + 30);
+    for (i = 0; i < Math.min(ammo, 12); i++) (function (x, y) { loose(x, y, function () { orb(x, y, worn === 'klasik' ? 5.5 : 6.5); }); })(20 + i * 15, launchY() + 30);
     if (ammo > 12) text('+' + (ammo - 12), 20 + 12 * 15 + 2, launchY() + 30, 13, PAPER, 'left');
 
     if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
