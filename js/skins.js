@@ -40,6 +40,13 @@ export function paintBall(g, r, id, outline) {
   g.restore();
 }
 
+// balyoz: sade demir top. Balyoz açıkken kaplama desenleri kullanılmaz.
+export function paintIron(g, r) {
+  g.save();
+  dot(g, 0, 0, r * 1.15, INK); dot(g, 0, 0, r, '#666C85'); dot(g, -r * 0.34, -r * 0.34, r * 0.22, '#C9CEDF');
+  g.restore();
+}
+
 var cache = {};
 export function ballImage(id) { // dükkan resimleri için
   if (!cache[id]) {
@@ -51,4 +58,7 @@ export function ballImage(id) { // dükkan resimleri için
   return cache[id];
 }
 export function owned() { try { return JSON.parse(localStorage.getItem('sapan-owned')) || []; } catch (e) { return []; } }
+// alınmış yetenek dükkandan kapatılıp açılabilir
+export function off() { try { return JSON.parse(localStorage.getItem('sapan-off')) || []; } catch (e) { return []; } }
+export function active(id) { return owned().indexOf(id) >= 0 && off().indexOf(id) < 0; }
 export function skin() { try { return localStorage.getItem('sapan-skin') || 'klasik'; } catch (e) { return 'klasik'; } }

@@ -1,4 +1,4 @@
-const CACHE = 'dd-v48'; // dosyaları değiştirince sürümü artır
+const CACHE = 'dd-v52'; // dosyaları değiştirince sürümü artır
 const ASSETS = [
   './', './index.html', './manifest.json', './js/app.js', './js/sapan.js', './js/map.js', './js/shop.js', './js/catalog.js', './js/skins.js',
   './icons/icon-192.png', './icons/icon-512.png',

@@ -1,7 +1,7 @@
 import { openShop, STALL } from './shop.js';
-import { paintBall, owned, skin } from './skins.js';
+import { paintBall, paintIron, active, skin } from './skins.js';
 export function createSapan(root, onExit, start, onHome) {
-  var worn = skin(), catcher = owned().indexOf('catcher') >= 0;
+  var worn = skin(), catcher = active('catcher'), hammer = active('hammer');
 
   var TAU = Math.PI * 2, WW = 360, GRAV = 620, BR = 9, STEP = 1 / 240;
   var FONT = 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif';
@@ -153,7 +153,7 @@ export function createSapan(root, onExit, start, onHome) {
     shopping = true; paused = true; aim = null; pid = null; menu.classList.remove('on');
     openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () { // kapanmaya başlarken
       if (dead) return;
-      shopping = false; paused = false; worn = skin(); catcher = owned().indexOf('catcher') >= 0; coins = load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
+      shopping = false; paused = false; worn = skin(); catcher = active('catcher'); hammer = active('hammer'); coins = load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
       if (pending && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
     });
   }
@@ -232,6 +232,7 @@ export function createSapan(root, onExit, start, onHome) {
         b.squash = 1;
         if (p.cool > 0) continue;
         p.hit = true; // son canında da sektirir
+        if (hammer) p.hp = 1; // balyoz: tek vuruşta kırar, yine de seker
       } else { // yumuşak hedef: delip geçer
         b.vx *= 0.965; b.vy *= 0.965;
       }
@@ -331,7 +332,7 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Çizim ---------- */
   function disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-  function orb(x, y, r, spin) { g.save(); g.translate(x, y); g.rotate(spin || 0); paintBall(g, r, worn); g.restore(); }
+  function orb(x, y, r, spin) { g.save(); g.translate(x, y); g.rotate(spin || 0); if (hammer) paintIron(g, r); else paintBall(g, r, worn); g.restore(); }
   function text(s, x, y, size, color, align, weight) {
     g.font = (weight || 800) + ' ' + size + 'px ' + FONT;
     g.fillStyle = color; g.textAlign = align || 'center'; g.textBaseline = 'middle';

@@ -1,5 +1,5 @@
 import { CATEGORIES, INVENTORY, ITEMS, ABILITIES, SKINS } from './catalog.js';
-import { paintBall, ballImage, owned, skin } from './skins.js';
+import { paintBall, paintIron, ballImage, owned, off, active, skin } from './skins.js';
 // Dükkan: ürünler catalog.js'ten gelir; alınanlar çantaya yazılır, oyun ekranında eklenir
 // renkli, konturlu tezgâh ikonu
 export var STALL = '<svg class="stall" viewBox="0 0 48 48"><g stroke="#14142B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 22h32v20H8z" fill="#FFC93C"/><path d="M13 42V32a4.500 4.500 0 0 1 9 0v10z" fill="#1780D0"/><rect x="26.5" y="28.5" width="9" height="8" rx="2" fill="#5CE1C6"/><path d="M9 6H16.5L14 19H4z" fill="#E5432F"/><path d="M16.5 6H24L24 19H14z" fill="#FFF6E4"/><path d="M24 6H31.5L34 19H24z" fill="#E5432F"/><path d="M31.5 6H39L44 19H34z" fill="#FFF6E4"/><path d="M4 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M14 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M24 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M34 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M5 43h38" fill="none" stroke-width="3.5"/></g></svg>';
@@ -46,7 +46,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
       return '<label class="price' + (i.wide ? ' wide' : '') + '" data-id="' + i.id + '" data-n="' + i.qty + '" style="--t:' + i.tone + '"><span class="pack">' + pile(i) + '</span><strong>' + i.name + '</strong><span class="tag"></span>' + HX + '</label>';
     }).join('');
     if (cat === 'powers') goods.innerHTML = ABILITIES.map(function (a) {
-      return '<article class="power" data-id="' + a.id + '"><canvas width="640" height="420"></canvas><h3>' + a.name + '</h3><p>' + a.text + '</p><label class="act" data-id="' + a.id + '"><span class="tag"></span>' + HX + '</label></article>';
+      return '<article class="power" data-id="' + a.id + '"><canvas width="640" height="300"></canvas><h3>' + a.name + '</h3><p>' + a.text + '</p><label class="act" data-id="' + a.id + '"><span class="tag"></span>' + HX + '</label></article>';
     }).join('');
     if (cat === 'skins') goods.innerHTML = '<div class="show"><canvas width="640" height="420"></canvas><h3></h3></div><div class="shelf">' + SKINS.map(function (k) {
       return '<label class="sw" data-id="' + k.id + '" style="--t:' + k.tone + '"><img alt="' + k.name + '" src="' + ballImage(k.id) + '"><span></span>' + HX + '</label>';
@@ -56,7 +56,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   }
   function paint(said) {
     var mine = owned(), worn = skin();
-    note.textContent = said || '';
+    note.textContent = said || (cat === 'skins' && active('hammer') ? 'Balyoz açıkken kaplamalar görünmez' : '');
     goods.querySelectorAll('.price').forEach(function (b) {
       var i = find(ITEMS, b.getAttribute('data-id')), full = i.qty > room(i.gives);
       b.querySelector('.tag').innerHTML = tag(i.price, full && 'yer yok');
@@ -64,8 +64,8 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
     });
     goods.querySelectorAll('.power .act').forEach(function (b) {
       var a = find(ABILITIES, b.getAttribute('data-id')), has = mine.indexOf(a.id) >= 0;
-      b.querySelector('.tag').innerHTML = tag(a.price, has && '✓ Aktif');
-      b.classList.toggle('done', has); b.classList.toggle('no', !has && coins < a.price);
+      b.querySelector('.tag').innerHTML = tag(a.price, has && (active(a.id) ? '✓ Açık' : 'Kapalı'));
+      b.classList.toggle('done', active(a.id)); b.classList.toggle('no', !has && coins < a.price);
     });
     if (cat !== 'skins') return;
     goods.querySelectorAll('.sw').forEach(function (b) {
@@ -92,33 +92,55 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
     if (!has && coins < it.price) { shake(btn); paint((it.price - coins) + ' puan daha lazım'); return; }
     if (!has) { spend(it.price); unlock(id); born = performance.now(); }
     if (cat === 'skins') wear(id);
+    else if (has) write('sapan-off', JSON.stringify(off().indexOf(id) < 0 ? off().concat(id) : off().filter(function (x) { return x !== id; })));
     btn.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
     paint();
   }
   function scene(now) { // canlı gösterim: yetenek nasıl çalışır / kaplama nasıl görünür
     if (!el.isConnected) return;
     requestAnimationFrame(scene);
-    if (!stage) return;
-    var g = stage.getContext('2d'), t = now / 1000, TAU = Math.PI * 2;
+    goods.querySelectorAll('canvas').forEach(function (cv) { draw(cv, now / 1000, now); });
+  }
+  function draw(cv, t, now) {
+    var g = cv.getContext('2d'), TAU = Math.PI * 2;
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 320, 210);
     function disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
     function pill(x, y, w, h, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x + h / 2, y); g.arc(x + w - h / 2, y + h / 2, h / 2, -TAU / 4, TAU / 4); g.arc(x + h / 2, y + h / 2, h / 2, TAU / 4, TAU * 0.75); g.fill(); }
-    if (cat === 'powers') {
+    if (cat === 'powers' && cv.parentNode.getAttribute('data-id') === 'catcher') {
       var T = 2.2, p = (t % T) / T, at = Math.floor(t / T) * T + T * 0.62; // yakalama anı
       function cx(time) { return 160 + Math.sin(time * 1.5) * 92; }
       var x = cx(t), tx = cx(at);
-      [[60, 40, '#FFC93C'], [118, 28, '#FF6B57'], [202, 28, '#FF6B57'], [260, 40, '#FFC93C']].forEach(function (d) { disc(d[0] + 3, d[1] + 5, 14, 'rgba(0,0,0,.2)'); disc(d[0], d[1], 14, d[2]); });
-      pill(x - 48, 172, 96, 28, '#14142B'); pill(x - 48, 167, 96, 28, '#FFF6E4');
-      g.fillStyle = '#14142B'; g.font = '800 17px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+1', x, 182);
+      [[60, 34, '#FFC93C'], [118, 22, '#FF6B57'], [202, 22, '#FF6B57'], [260, 34, '#FFC93C']].forEach(function (d) { disc(d[0] + 3, d[1] + 5, 13, 'rgba(0,0,0,.2)'); disc(d[0], d[1], 13, d[2]); });
+      pill(x - 46, 116, 92, 26, '#14142B'); pill(x - 46, 111, 92, 26, '#FFF6E4');
+      g.fillStyle = '#14142B'; g.font = '800 16px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+1', x, 125);
       if (p < 0.62) {
         var k = p / 0.62;
-        g.save(); g.translate(160 + (tx - 160) * k, 44 + 120 * k * k); g.rotate(k * 7); paintBall(g, 13, skin()); g.restore();
+        g.save(); g.translate(160 + (tx - 160) * k, 26 + 84 * k * k); g.rotate(k * 7); paintBall(g, 12, skin()); g.restore();
       } else {
         var q = (p - 0.62) / 0.38;
-        g.strokeStyle = 'rgba(255,246,228,' + (1 - q) + ')'; g.lineWidth = 5 * (1 - q); g.beginPath(); g.arc(tx, 172, 14 + q * 46, 0, TAU); g.stroke();
-        g.globalAlpha = 1 - q; g.fillStyle = '#FFF6E4'; g.font = '800 30px system-ui'; g.fillText('+1', x, 140 - q * 40); g.globalAlpha = 1;
+        g.strokeStyle = 'rgba(255,246,228,' + (1 - q) + ')'; g.lineWidth = 5 * (1 - q); g.beginPath(); g.arc(tx, 118, 14 + q * 44, 0, TAU); g.stroke();
+        g.globalAlpha = 1 - q; g.fillStyle = '#FFF6E4'; g.font = '800 28px system-ui'; g.fillText('+1', x, 88 - q * 34); g.globalAlpha = 1;
       }
-    } else {
+    } else if (cat === 'powers') { // balyoz: vurur, kırar, seker
+      var u = (t % 2) / 2, hit = 0.45, hx = 160, hy = 52;
+      var bx = u < hit ? 40 + 112 * (u / hit) : 152 + 118 * ((u - hit) / (1 - hit));
+      var by = u < hit ? 140 - 66 * (u / hit) : 74 + 70 * Math.pow((u - hit) / (1 - hit), 1.4);
+      [[88, 40], [232, 40]].forEach(function (d) { armor(d[0], d[1]); });
+      if (u < hit) armor(hx, hy);
+      else {
+        var f = (u - hit) / (1 - hit);
+        g.globalAlpha = Math.max(0, 1 - f * 1.6);
+        for (var n = 0; n < 9; n++) { var an = n / 9 * TAU; disc(hx + Math.cos(an) * f * 90, hy + Math.sin(an) * f * 90 + f * f * 40, 6 * (1 - f), n % 2 ? '#8D93AD' : '#FFF6E4'); }
+        g.strokeStyle = '#FF9F1C'; g.lineWidth = 6 * (1 - f); g.beginPath(); g.arc(hx, hy, 18 + f * 60, 0, TAU); g.stroke();
+        g.globalAlpha = 1;
+      }
+      g.save(); g.translate(bx, by); g.rotate(t * 7); paintIron(g, 12); g.restore();
+    }
+    function armor(x, y) {
+      disc(x + 3, y + 5, 18, 'rgba(0,0,0,.2)'); disc(x, y, 20, '#14142B'); disc(x, y, 17, '#FFF6E4'); disc(x, y, 13, '#8D93AD');
+      g.strokeStyle = '#14142B'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke();
+    }
+    if (cat === 'skins') {
       var hop = Math.abs(Math.sin(t * 3)), sq = Math.max(0, 1 - hop * 5) * 0.18, pop = Math.min(1, (now - born) / 500);
       for (var i = 0; i < 12; i++) { // dönen ışınlar
         var a = i / 12 * TAU + t * 0.25; g.fillStyle = 'rgba(255,255,255,.09)'; g.beginPath(); g.moveTo(160, 105); g.arc(160, 105, 230, a, a + 0.24); g.fill();

@@ -19,7 +19,8 @@ export var ITEMS = [
 
 // Bir kez alınır, kalıcı olarak açık kalır
 export var ABILITIES = [
-  { id: 'catcher', price: 2000, name: 'Top tutucu', text: 'Tutucuya düşen top sana geri döner.' }
+  { id: 'catcher', price: 2000, name: 'Top tutucu', text: 'Tutucuya düşen top sana geri döner.' },
+  { id: 'hammer', price: 3500, name: 'Balyoz top', text: 'Gri engeli tek vuruşta kırar. İçinden geçmez, seker.' }
 ];
 
 export var SKINS = [
