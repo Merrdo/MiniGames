@@ -1,11 +1,15 @@
 import { createSapan } from './sapan.js';
 import { createMap } from './map.js';
-function openSapan(host,exit){var view;
- function map(){if(view)view.destroy();view=createMap(host,play,exit)}
- function play(n){view.destroy();view=createSapan(host,map,n)}
- map();return{destroy:function(){view.destroy()}}}
-
-
+function openSapan(host,exit){var view,busy=false,dead=false,layer=host.parentNode;
+ var ease='cubic-bezier(.22,1,.36,1)';
+ function game(n){return createSapan(host,function(){go(map)},n,exit)}
+ function map(){return createMap(host,function(n){go(function(){return game(n)})},function(){go(game)})}
+ function go(make){if(busy||dead)return;busy=true;layer.style.background=document.documentElement.style.background;
+  var out=host.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.96)'}],{duration:160,easing:'ease-in',fill:'forwards'});
+  out.onfinish=function(){if(dead)return;view.destroy();view=make();layer.style.background=document.documentElement.style.background;out.cancel();
+   host.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:340,easing:ease}).onfinish=function(){busy=false}}}
+ view=game();
+ return{destroy:function(){dead=true;layer.style.background='';view.destroy()}}}
 var GAMES=[{id:'sapan',n:'Sapan',c:'#2B46D9',bg:'#1F34AC'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
 var $=function(i){return document.getElementById(i)},rail=$('rail'),layer=$('layer'),cover=$('cover');
 var cards=[].slice.call(rail.children);GAMES.forEach(function(){$('dots').appendChild(document.createElement('i'))});
@@ -44,13 +48,13 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&open&&!busy)history.
 var from,game;
 function inset(r){return 'inset('+r.top+'px '+(innerWidth-r.right)+'px '+Math.max(0,layer.offsetHeight-r.bottom)+'px '+r.left+'px round 34px)'}
 var FULL='inset(0px 0px 0px 0px round 0px)';
-function anim(a,b,done){var d=matchMedia('(prefers-reduced-motion: reduce)').matches?1:340;
+function anim(a,b,done){var d=matchMedia('(prefers-reduced-motion: reduce)').matches?1:440;
  layer.animate([{clipPath:a},{clipPath:b}],{duration:d,easing:'cubic-bezier(.22,1,.3,1)',fill:'both'}).onfinish=done}
 function launch(){if(busy||open||GAMES[cur].id==='soon'){buzz(30);return}busy=open=true;buzz(14);var g=GAMES[cur];
  from=inset(cards[cur].getBoundingClientRect());cover.textContent='';cover.style.background=g.c;cover.style.opacity=1;
  layer.style.visibility='visible';game=openSapan($('host'),function(){history.back()});
  history.pushState({g:1},'');try{sessionStorage.setItem('dd-i',cur)}catch(e){}
- cover.style.transition='opacity .16s';requestAnimationFrame(function(){cover.style.opacity=0});
+ cover.style.transition='opacity .28s';requestAnimationFrame(function(){cover.style.opacity=0});
  anim(from,FULL,function(){busy=false})}
 addEventListener('popstate',function(){if(!open)return;busy=true;scores();
  document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;

@@ -12,31 +12,25 @@ export function createMap(root, onPick, onBack) {
   function arrow(d) { return '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; }
   function draw() {
     var t = THEMES[area % THEMES.length], first = area * 20 + 1, open = area === last;
-    var count = open ? max - first + 1 : 20, W = root.clientWidth;
-    var H = Math.max(root.clientHeight, count * 108 + (open ? 340 : 240));
-    function X(i) { return W * (0.5 + 0.28 * Math.sin(i * 1.15)); }
-    function Y(i) { return H - 110 - i * 108; }
-    var road = 'M' + X(0) + ' ' + Y(0), nodes = '', deco = '', i;
-    for (i = 1; i <= count + (open ? 1 : 0); i++) road += ' C' + X(i - 1) + ' ' + (Y(i - 1) - 54) + ' ' + X(i) + ' ' + (Y(i) + 54) + ' ' + X(i) + ' ' + Y(i);
+    var count = open ? max - first + 1 : 20, W = root.clientWidth, GAP = 104;
+    var H = Math.max(root.clientHeight, count * GAP + (open ? 330 : 230));
+    function X(i) { return W * (0.5 + 0.2 * Math.sin(i * 1.05)); }
+    function Y(i) { return H - 100 - i * GAP; }
+    function road(n) { var d = 'M' + X(0) + ' ' + Y(0); for (var k = 1; k <= n; k++) d += ' C' + X(k - 1) + ' ' + (Y(k - 1) - 52) + ' ' + X(k) + ' ' + (Y(k) + 52) + ' ' + X(k) + ' ' + Y(k); return d; }
+    var nodes = '', i;
     for (i = 0; i < count; i++) {
-      var n = first + i, s = stars[n] || 0, side = X(i) > W / 2 ? 0.16 : 0.84;
-      var dx = W * side, dy = Y(i) - 30, r = 9 + i * 7 % 13;
-      deco += '<circle cx="' + (dx + 4) + '" cy="' + (dy + 6) + '" r="' + r + '" fill="' + t[1] + '"/><circle cx="' + dx + '" cy="' + dy + '" r="' + r + '" fill="' + ['#FFC93C', '#FF6B57', '#FFF6E4'][i % 3] + '"/>';
+      var n = first + i, s = stars[n] || 0;
       var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '';
       nodes += '<label class="node' + (n === max ? ' now' : '') + '" data-a="' + n + '" style="left:' + X(i) + 'px;top:' + Y(i) + 'px"><span>' + n + '</span>' + star + HX + '</label>';
     }
-    var fog = '';
-    if (open) {
-      var fh = Y(count - 1) - 84, puffs = '';
-      for (i = 0; i < 7; i++) puffs += '<u style="left:' + (i * 17 - 8) + '%;width:' + (88 + i * 29 % 40) + 'px;animation-delay:-' + i * 0.7 + 's"></u>';
-      fog = '<div class="fog" style="height:' + fh + 'px;--f:' + t[2] + '">' + puffs + '<em style="color:' + t[1] + '">Sisin ardında yeni bölümler var</em></div>';
-    }
-    el.innerHTML = '<div class="map-scroll"><div class="path" style="height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + deco +
-      '<path d="' + road + '" stroke="' + t[1] + '" stroke-width="34" transform="translate(0 6)"/><path d="' + road + '" stroke="#FFF6E4" stroke-width="30"/>' +
-      '<path d="' + road + '" stroke="' + t[0] + '" stroke-width="4" stroke-dasharray="10 14"/></svg>' + nodes + fog + '</div></div>' +
-      '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<div><h2>Bölümler</h2><p>★ ' + total + '</p></div>' +
-      (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '') + '</header>';
-    el.style.background = document.body.style.background = document.documentElement.style.background = t[0];
+    var fog = open ? '<div class="fog" style="height:' + (Y(count - 1) - 44) + 'px;--f:' + t[1] + '"><em>Devamı sisin ardında</em></div>' : '';
+    el.innerHTML = '<div class="map-scroll"><div class="path" style="height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' +
+      '<path d="' + road(count - (open ? 0 : 1)) + '" stroke="' + t[0] + '" stroke-width="16"/>' +
+      '<path d="' + road(count - 1) + '" stroke="#FFF6E4" stroke-width="4"/></svg>' + nodes + fog + '</div></div>' +
+      '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p></header>' +
+      (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '') + '';
+    el.style.background = document.body.style.background = document.documentElement.style.background = t[1];
+    el.style.setProperty('--h', t[1]);
     var sc = el.firstChild, now = el.querySelector('.now');
     sc.scrollTop = now ? now.offsetTop - sc.clientHeight * 0.55 : sc.scrollHeight;
   }

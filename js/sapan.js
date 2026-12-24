@@ -1,4 +1,4 @@
-export function createSapan(root, onExit, start) {
+export function createSapan(root, onExit, start, onHome) {
 
   var TAU = Math.PI * 2, WW = 360, GRAV = 620, BR = 9, STEP = 1 / 240;
   var FONT = 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif';
@@ -27,7 +27,7 @@ export function createSapan(root, onExit, start) {
   var W, H, K, OX, OY, WH, dpr;
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     WH = Math.max(640, Math.min(900, H / W * WW));
@@ -332,12 +332,14 @@ export function createSapan(root, onExit, start) {
 
     /* sapan */
     var ly = launchY(), v = velocity(), px = WW / 2, py = ly;
+    if (state !== 'aim') fork(ly);
     if (state === 'aim') {
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }
-      g.lineWidth = 4; g.strokeStyle = INK;
-      g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.lineTo(px, py); g.lineTo(WW / 2 + 24, ly); g.stroke();
-      disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER);
-      disc(px, py, BR + 2, PAPER);
+      fork(ly);
+      g.strokeStyle = '#FF6B57'; g.lineWidth = 6;
+      g.beginPath(); g.moveTo(WW / 2 - 31, ly - 2); g.lineTo(px, py + 5); g.lineTo(WW / 2 + 31, ly - 2); g.stroke();
+      disc(px, py + 5, 8, INK); disc(px, py, BR + 2, PAPER);
+      disc(WW / 2 - 31, ly - 2, 5, INK); disc(WW / 2 + 31, ly - 2, 5, INK);
       if (v) { // yol tahmini
         var b = { x: WW / 2, y: ly, vx: v.x, vy: v.y }, n = 0;
         for (i = 1; i <= 170 && n < 14; i++) {
@@ -356,10 +358,12 @@ export function createSapan(root, onExit, start) {
 
     /* üst bilgi */
     var hy = 74;
-    text(String(Math.round(shown)), WW / 2, hy, 40, PAPER);
-    text('bölüm ' + level, 20, hy - 8, 14, PAPER, 'left');
-    text(pegs.filter(function (p) { return !p.dead; }).length + ' hedef', 20, hy + 11, 12, PAPER, 'left', 600);
-    
+    g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
+    g.fillStyle = PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
+    text('BÖLÜM', WW / 2, hy - 20, 10, INK);
+    text(String(level), WW / 2, hy + 4, 30, INK);
+    text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
+    text(pegs.filter(function (p) { return !p.dead; }).length + ' hedef', 20, hy + 13, 12, PAPER, 'left', 600);
     for (i = 0; i < Math.min(ammo, 12); i++) disc(20 + i * 15, launchY() + 30, 5.5, PAPER);
 
     if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
@@ -384,6 +388,17 @@ export function createSapan(root, onExit, start) {
       }
       g.restore();
     }
+  }
+  function fork(y) {
+    function path(dy, c, w) {
+      g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath();
+      g.moveTo(WW / 2 - 31, y - 4 + dy); g.bezierCurveTo(WW / 2 - 32, y + 34 + dy, WW / 2 + 32, y + 34 + dy, WW / 2 + 31, y - 4 + dy);
+      g.moveTo(WW / 2, y + 25 + dy); g.lineTo(WW / 2, y + 50 + dy); g.stroke();
+    }
+    path(5, INK, 12); path(0, '#D99A5B', 11);
+    g.strokeStyle = PAPER; g.lineWidth = 3; g.beginPath();
+    for (var k = 0; k < 3; k++) { g.moveTo(WW / 2 - 6, y + 35 + k * 6); g.lineTo(WW / 2 + 6, y + 32 + k * 6); }
+    g.stroke();
   }
   function round(x, y, w, h, r) {
     g.beginPath();
@@ -410,6 +425,7 @@ export function createSapan(root, onExit, start) {
     if (n !== tick) { if (n > tick) { tone(180 + n * 45, 0.04, 0.04); buzz(n === 5 ? 14 : 4); } tick = n; }
   });
   cv.addEventListener('pointerup', function (e) { if (e.pointerId === pid) { pid = null; fire(); } });
+  ['touchstart', 'touchmove', 'touchend'].forEach(function (n) { cv.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
   cv.addEventListener('pointercancel', function (e) { if (e.pointerId === pid) { pid = null; aim = null; } });
 
 
@@ -418,7 +434,7 @@ export function createSapan(root, onExit, start) {
   menu.className = 'menu';
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
-  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="snd" class="snd" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label><label data-a="exit"><span>Bölümler</span>' + hx + '</label></div>';
+  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="snd" class="snd" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = hx;
   retry.onclick = function (e) {
@@ -436,6 +452,7 @@ export function createSapan(root, onExit, start) {
       if (dead) return;
     if (a === 'snd') { soundOn = !soundOn; store('sapan-sound', soundOn); setPause(true); tone(523, 0.15, 0.1); return; }
     if (a === 'exit') { onExit(); return; }
+    if (a === 'home') { onHome(); return; }
     setPause(false);
     }, 50);
   };
