@@ -592,7 +592,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (state !== 'aim') { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
     });
     if (state === 'aim') loose(WW / 2, ly, function () {
-      var kind = armed() ? 'iron' : ammo > 0 ? 'ball' : null;
+      var kind = boss && boss.busy() ? null : armed() ? 'iron' : ammo > 0 ? 'ball' : null;
       if (kind !== seat) { seat = kind; seatT = clock; }
       var k = aim ? 1 : Math.min(1, Math.max(0, (clock - seatT) / 0.42)), e = k * k * (3 - 2 * k);
       if (armed()) py += 9 * e; // ağırlık lastiği sarkıtır
@@ -612,7 +612,7 @@ export function createSapan(root, onExit, start, onHome) {
           if ((boss && boss.hits(b.x, b.y, BR)) || pegs.some(function (p) { return Math.hypot(p.x - b.x, p.y - b.y) < p.r + (armed() ? IR : BR); })) { disc(b.x, b.y, 6, PAPER); break; }
           if (i % 12 === 0) { disc(b.x, b.y, 4 - n * 0.2, PAPER); n++; }
         }
-      } else if (shots === 0 && !aim) text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
+      } else if (shots === 0 && !aim && kind) text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
     });
 
     /* üst bilgi */
@@ -645,7 +645,7 @@ export function createSapan(root, onExit, start, onHome) {
     });
 
     drawFlyers();
-    if (boss) boss.intro(g, WW, WH, FONT, theme()[1]);
+    if (boss) boss.intro(g, WW, WH, FONT);
     if (state === 'over') lost();
     if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;
@@ -669,6 +669,7 @@ export function createSapan(root, onExit, start, onHome) {
   var pid = null;
   function ironX() { return WW - 46; }
   cv.addEventListener('pointerdown', function (e) {
+    if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
     if (state !== 'aim' || pid !== null || clock - born < 1) return;
