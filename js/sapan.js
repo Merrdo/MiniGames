@@ -1,4 +1,4 @@
-import { sfx, tone as playTone, music } from './audio.js';
+import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
@@ -27,7 +27,7 @@ export function createSapan(root, onExit, start, onHome) {
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
   var coins = devOn() ? Infinity : load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
   var pending = load('sapan-stock') || 0, incoming = 0, flyers = [], shopping = false;
-  var soundOn = load('sapan-sound') !== false, combo = 0, comboT = 0, shake = 0, clock = 0;
+  var soundOn = !!load('sapan-sound'), combo = 0, comboT = 0, shake = 0, clock = 0;
   var irons = +load('sapan-iron') || 0, want = !!load('sapan-armed'); // balyoz top: çantadaki sayı, oyuncu takılı bıraktı mı
   function armed() { return irons > 0 && (want || ammo <= 0); } // normal top bitince kendiliğinden takılır
   var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0;
@@ -165,7 +165,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function shop() { // duraklatma menüsünden ya da kayıp ekranından
     if (shopping) return;
-    shopping = true; paused = true; setTimeout(score_music); aim = null; pid = null; menu.classList.remove('on');
+    shopping = true; paused = true; aim = null; pid = null; menu.classList.remove('on');
     openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () { // kapanmaya başlarken
       if (dead) return;
       shopping = false; paused = false; worn = skin(); catcher = active('catcher'); irons = +load('sapan-iron') || 0; coins = devOn() ? Infinity : load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
@@ -176,17 +176,10 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Ses, titreşim ---------- */
   var ac = null;
-  function unlock() {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
-    return ac;
-  }
+  function unlock() { return (ac = ctx()); }
   function tone(f, dur, vol, type, delay) { if (soundOn) try { playTone(unlock(), f, type || 'triangle', vol, delay); } catch (e) {} }
   function jingle(n, delay) { if (soundOn) try { sfx(unlock(), n, 0.8, delay); } catch (e) {} }
-  function score_music() {
-    if (dead || root.nextSibling || root.closest('[style*="pointer-events: none"]')) return; // ekran kapanıyor
-    music(!soundOn || document.hidden || state === 'win' ? null : shopping ? 'shop' : paused ? 'pause' : state === 'over' ? 'gameover' : boss ? 'battle' : 'calm');
-  }
+  function score_music() { gameScene(paused ? 'menu' : state === 'over' ? 'over' : state === 'win' ? null : boss ? 'battle' : 'calm'); }
   var shotAt = null;
   function buzz() {} // oyun içi titreşim yok; yalnızca dokunulan düğmelerde
 
@@ -317,7 +310,7 @@ export function createSapan(root, onExit, start, onHome) {
       jingle('win');
     } else if (ammo <= 0 && !pending && !incoming && !irons) {
       state = 'over'; stateT = 0;
-      jingle('death'); jingle('lose', 0.95);
+      jingle('lose', 0.95);
     } else { state = 'aim'; }
     if (score > best) { best = score; newBest = true; store('sapan-best', best); }
     if (state !== 'win') save();
@@ -669,7 +662,7 @@ export function createSapan(root, onExit, start, onHome) {
   var pid = null;
   function ironX() { return WW - 46; }
   cv.addEventListener('pointerdown', function (e) {
-    if (soundOn) { try { sfx(unlock(), '', 0); } catch (x) {} score_music(true); }
+    if (soundOn) { try { sfx(unlock(), '', 0); } catch (x) {} score_music(); }
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
