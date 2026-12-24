@@ -30,6 +30,7 @@ export function createBoss(level, WH, launchY, h) {
   var top = 134, bottom = launchY - 138, cy = (top + bottom) / 2, cx = 180;
   var RX = 140, RY = clamp((bottom - top) / 2 - 8, 104, 158), S = clamp(RY / 132, 0.82, 1.12);
   var time = 0, spin = 0, phase = 0, born = 0.5, nextAt = 0, dieT = -1, flashT = 0;
+  var fires = [], fireT = 2;
   var wounded = false, miss = 0; // üst üste 2 boş atışta kafa 1 can yeniler
   var swords = [], debris = [], hits = [];
 
@@ -89,8 +90,9 @@ export function createBoss(level, WH, launchY, h) {
     for (var i = 0; i < 9; i++) { var an = Math.random() * TAU; chunk(s.x, s.y, Math.cos(an) * (80 + Math.random() * 170), Math.sin(an) * (80 + Math.random() * 170) - 60, 'metal', i % 3 ? '#C3CCEA' : '#FFC93C', 3 + Math.random() * 4); }
   }
   function explode(d) { // boyun kesilir: kafa kopup düşer, boyun yerinde kalır
-    d.gone = 0.001; flashT = 0.6;
+    d.gone = 0.001;
     d.fx = d.x; d.fy = d.y; d.fa = 0; d.vx = d.side ? d.side * 95 : 55; d.vy = -250; d.va = (d.side || 1) * 4.2;
+    var last = phase > 2 && d === heads[2]; if (last) { d.vx = 45; d.vy = 0; d.va = 1.5; }
     for (var i = 0; i < 12; i++) { var an = -Math.PI * Math.random(), v = 90 + Math.random() * 170; chunk(d.x, d.y + 22 * S, Math.cos(an) * v, Math.sin(an) * v, 'scale', i % 2 ? SKIN_L : '#E8746A', (3 + Math.random() * 4) * S); }
     h.ring(d.x, d.y + 22 * S, PAPER, 70); h.shake(12);
     h.tone(1500, 0.09, 0.1, 'sawtooth'); h.tone(90, 0.5, 0.2, 'sine', 0.05); h.tone(784, 0.3, 0.08, 'triangle', 0.15);
@@ -103,8 +105,7 @@ export function createBoss(level, WH, launchY, h) {
       var was = dieT; dieT += dt;
       var at = function (t) { return was < t && dieT >= t; };
       [0.15, 0.55, 0.88].forEach(function (t, i) { if (at(t)) { h.tone(52, 0.3, 0.2, 'sine'); h.shake(4 + i * 3); } }); // kalp atışı
-      if (at(1.05)) h.tone(1760, 0.28, 0.09, 'sawtooth');
-      if (at(1.31)) { flashT = 1.6; h.shake(24); h.tone(36, 1.1, 0.25, 'sine'); }
+      if (at(1.31)) h.tone(1400, 0.08, 0.07, 'triangle');
       if (at(2.7)) { h.shake(10); [392, 523, 659, 784].forEach(function (f, i) { h.tone(f, 0.7, 0.09, 'triangle', i * 0.1); }); }
     }
     var live = swords.length ? swords.filter(function (s) { return !s.dead; }).length : 0;
@@ -118,7 +119,8 @@ export function createBoss(level, WH, launchY, h) {
       if (d.gone) {
         d.gone += dt;
         var last = phase > 2 && d === heads[2]; // son kafa: kısa donma, sonra yere çakılır
-        if (last ? d.gone > 0.3 && !d.rest : d.gone < 1.6) {
+        if (last && d.gone < 0.7) { var k = d.gone / 0.7; d.fx = d.x + 24 * k * k; d.fy = d.y + 7 * k * k; d.fa = 0.14 * k * k; }
+        else if (last ? !d.rest : d.gone < 1.6) {
           d.vy += (last ? 520 : 700) * dt; d.fx += d.vx * dt; d.fy += d.vy * dt; d.fa += d.va * dt;
           if (last && d.fy > launchY - 6 && d.vy > 0) {
             d.fy = launchY - 6; var hard = d.vy;
@@ -141,6 +143,12 @@ export function createBoss(level, WH, launchY, h) {
       s.vr += (-s.kr * 260 - s.vr * 11) * dt; s.kr += s.vr * dt;
       s.vw += (-s.kw * 140 - s.vw * 7) * dt; s.kw += s.vw * dt;
     });
+    heads.forEach(function (d) { d.lid = lerp(d.lid || 0, d.guard || (d === cur && capped()) ? 1 : 0, Math.min(1, dt * 11)); });
+    if (cur && phase > 0 && !nextAt && !cur.dying && (fireT -= dt) <= 0) { // 2. aşamadan itibaren alev tükürür
+      fireT = phase > 1 ? 1.5 : 2.2; var aim = (Math.random() - 0.5) * 150;
+      fires.push({ x: cur.x, y: cur.y + 24 * S, vx: aim, vy: 125 + phase * 35 }); h.tone(130, 0.25, 0.08, 'sawtooth');
+    }
+    for (var j = fires.length - 1; j >= 0; j--) { var f = fires[j]; f.x += f.vx * dt; f.y += f.vy * dt; if (f.y > launchY - 30 || !cur) fires.splice(j, 1); }
     pose(); placeSwords();
     for (var i = debris.length - 1; i >= 0; i--) { var q = debris[i]; q.t += dt; q.vy += 620 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt; if (q.t > q.life) debris.splice(i, 1); }
     for (i = hits.length - 1; i >= 0; i--) { hits[i].t += dt; if (hits[i].t > 0.22) hits.splice(i, 1); }
@@ -189,6 +197,11 @@ export function createBoss(level, WH, launchY, h) {
   function collide(b) {
     if (b.slip) return; // arada kalan top kılıca da çarpmadan süzülüp düşer
     var br = b.iron ? 11.5 : 9, i, s;
+    for (i = fires.length - 1; i >= 0; i--) {
+      if (Math.hypot(b.x - fires[i].x, b.y - fires[i].y) > br + 11) continue;
+      h.spark(fires[i].x, fires[i].y, '#E5432F', 8); h.tone(90, 0.25, 0.12, 'sawtooth'); fires.splice(i, 1);
+      if (!b.iron) { b.y = WH + 100; b.trail = []; h.say('topun yandı!'); return; } // balyoz alevi ezer
+    }
     for (i = 0; i < swords.length; i++) {
       s = swords[i]; if (s.dead || s.in < 0.9) continue;
       var ux = Math.cos(s.ang), uy = Math.sin(s.ang);
@@ -214,7 +227,7 @@ export function createBoss(level, WH, launchY, h) {
       if (hit.head && d.cool <= 0) {
         d.kx -= dx / n * 10; d.ky -= dy / n * 10;
         var again = b.struck && b.struck.indexOf(d) >= 0; // bir atış bir kafaya en fazla bir kez hasar verir
-        if (d === cur && !again && !nextAt && time > 1) { (b.struck || (b.struck = [])).push(d); wound(d, b); } else { d.cool = 0.3; if (d.guard) { d.ping = 1; h.say('tek atış, tek hasar!'); h.ring(d.x, d.y, '#8FE3FF', 48); h.tone(990, 0.18, 0.09, 'triangle'); } else h.tone(320, 0.08, 0.05, 'square'); }
+        if (d === cur && !again && !nextAt && time > 1 && !capped()) { (b.struck || (b.struck = [])).push(d); wound(d, b); } else { d.cool = 0.3; if (d.guard || (d === cur && capped())) { d.ping = 1; h.tone(990, 0.18, 0.09, 'square'); h.spark(b.x, b.y, '#C3CCEA', 5); } else h.tone(320, 0.08, 0.05, 'square'); }
       } else h.tone(180, 0.05, 0.03, 'sine');
     });
   }
@@ -373,36 +386,37 @@ export function createBoss(level, WH, launchY, h) {
   }
 
   function marker(g, d) { // sıradaki hedef: kafanın üstünde zıplayan ok
-    var y = d.y - (d.side ? 52 : 70) * S + Math.sin(time * 6) * 4;
+    var y = d.y - (d.side ? 92 : 100) * S + Math.sin(time * 6) * 4;
     shape(g, [[d.x - 10, y - 11], [d.x + 10, y - 11], [d.x, y + 3]], '#FFC93C', 3);
   }
 
   function poly(g, p, fill, line, x, y) { shape(g, p.map(function (q) { return [x + q[0] * S, y + q[1] * S]; }), fill, line); }
   function oval(g, x, y, rx, ry, c, a) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a || 0, 0, TAU); g.fill(); }
-  function lair(g, y) { // boyunların çıktığı lav çukuru
-    var hot = dieT < 0 ? 1 : clamp((3.5 - dieT) / 1.1, 0, 1); // ejderha ölünce lav söner
-    var glow = (0.16 + Math.sin(time * 2.5) * 0.05) * hot;
-    oval(g, cx, y + 12 * S, 92 * S, 34 * S, 'rgba(255,122,69,' + glow + ')');
-    poly(g, [[-76, 16], [-60, -6], [-48, 6], [-30, -2], [0, 4], [34, -4], [50, 6], [64, -8], [78, 16]], '#35235F', 3, cx, y);
-    oval(g, cx, y + 15 * S, 60 * S, 13 * S, INK); if (hot) oval(g, cx, y + 17 * S, 48 * S * hot, 8 * S * hot, '#FF7A45');
+  function lair(g, y) { // kulenin karanlık ağzı ve arka mazgallar
+    [-62, -22, 22, 62].forEach(function (x) { poly(g, [[x - 11, 14], [x - 11, -2], [x + 11, -2], [x + 11, 14]], '#3D3066', 3, cx, y); });
+    oval(g, cx, y + 16 * S, 80 * S, 15 * S, INK);
   }
-  function crag(g, y) { // ön kaya: havada duran sivri ada
-    poly(g, [[-84, 14], [-62, 7], [-42, 19], [-16, 25], [12, 21], [38, 26], [60, 8], [86, 15], [70, 38], [48, 45], [36, 66], [16, 55], [2, 86], [-16, 57], [-38, 68], [-48, 43], [-72, 36]], '#4B3380', 3.5, cx, y);
-    poly(g, [[-80, 16], [-62, 10], [-42, 22], [-16, 28], [-26, 46], [-38, 63], [-47, 41], [-70, 34]], '#6B4FA8', 0, cx, y);
-    poly(g, [[38, 29], [60, 11], [82, 17], [68, 36], [47, 43], [36, 62], [30, 45]], '#35235F', 0, cx, y);
-    poly(g, [[-16, 57], [2, 40], [16, 55], [2, 82]], '#35235F', 0, cx, y);
-    g.strokeStyle = 'rgba(255,150,80,' + (0.7 + Math.sin(time * 3) * 0.3) + ')'; g.lineWidth = 2.2; g.lineJoin = 'round';
-    [[[-10, 27], [-4, 38], [-12, 47], [-7, 56]], [[30, 27], [22, 36], [27, 45]]].forEach(function (l) { g.beginPath(); l.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](cx + q[0] * S, y + q[1] * S); }); g.stroke(); });
-    [[-98, 40, 7], [96, 46, 9], [30, 92, 5]].forEach(function (q, i) { var by = y + Math.sin(time * 1.8 + i * 2) * 5, k = q[2]; poly(g, [[q[0] - k, q[1]], [q[0], q[1] - k * 0.8], [q[0] + k, q[1] - 1], [q[0] + 1, q[1] + k]], '#4B3380', 2.5, cx, by); });
+  function crag(g, y) { // ejderhanın içinden çıktığı yıkık kule
+    var h0 = (launchY - 44 - y) / S;
+    poly(g, [[-78, 18], [0, 44, 78, 18], [88, h0], [-88, h0]], '#54467F', 3.5, cx, y);
+    poly(g, [[46, 30], [78, 18], [88, h0], [54, h0]], '#43366B', 0, cx, y);
+    g.strokeStyle = 'rgba(20,20,43,.55)'; g.lineWidth = 2;
+    for (var row = 0, yy = 52; yy < h0; row++, yy += 22) {
+      g.beginPath(); g.moveTo(cx - 80 * S, y + yy * S); g.lineTo(cx + 80 * S, y + yy * S);
+      for (var x = -60 + (row % 2) * 22; x < 70; x += 44) { g.moveTo(cx + x * S, y + yy * S); g.lineTo(cx + x * S, y + Math.min(h0, yy + 22) * S); }
+      g.stroke();
+    }
+    [[-86, -62], [-44, -20], [4, 26], [58, 86]].forEach(function (m, i) { var top = i === 2 ? 22 : 10; poly(g, [[m[0], 38], [m[0], top], [m[1], top + (i === 2 ? 8 : 0)], [m[1], 38]], '#6A5A99', 3, cx, y); });
+    poly(g, [[-86, 30], [0, 52, 86, 30], [86, 46], [0, 68, -86, 46]], '#6A5A99', 3, cx, y);
   }
   function flesh(g, x, y, a, r) { oval(g, x, y, r * 0.55 + 2.5, r + 2.5, INK, a); oval(g, x, y, r * 0.55, r, '#E8746A', a); oval(g, x, y, r * 0.2, r * 0.36, PAPER, a); }
   function stump(g, d) { var n = d.neck, e = n[n.length - 1], p = n[n.length - 2]; flesh(g, e.x, e.y, Math.atan2(e.y - p.y, e.x - p.x), e.r); }
   function slash(g, d) { // kesik izi: kılıç darbesi gibi parlak bir çizgi
     var k = d.gone ? 1 : clamp((d.dying - 0.55) / 0.4, 0, 1), a = d.gone ? 1 - d.gone / 0.3 : 1;
     if (!k || a <= 0) return;
-    var p = d.neck[9], x0 = p.x - 46 * S, y0 = p.y + 14 * S, x1 = x0 + 92 * S * k, y1 = y0 - 28 * S * k;
+    var p = d.neck[9], x0 = p.x - 24 * S, y0 = p.y + 6 * S, x1 = x0 + 48 * S * k, y1 = y0 - 12 * S * k;
     g.save(); g.globalAlpha *= a; g.lineCap = 'round';
-    [[10, '#FFC93C'], [4, PAPER]].forEach(function (w) { g.lineWidth = w[0] * S; g.strokeStyle = w[1]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); });
+    [[6, INK], [2.5, PAPER]].forEach(function (w) { g.lineWidth = w[0]; g.strokeStyle = w[1]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); });
     g.restore();
   }
   function fallen(g, d) {
@@ -411,33 +425,26 @@ export function createBoss(level, WH, launchY, h) {
     flesh(g, d.x + Math.cos(a) * far, d.y + Math.sin(a) * far, a, 12 * S);
     (d.side ? sideHead : frontHead)(g, d); g.restore();
   }
-  function bubble(g, d) { // bu atışta hasar alan kafa kalkanlanır
-    var R = (d.side ? 40 : 52) * S + Math.sin(time * 7) * 1.5 + d.ping * 7;
-    g.save(); g.translate(d.x, d.y); g.rotate(time * 0.6);
-    g.beginPath(); for (var i = 0; i < 6; i++) g[i ? 'lineTo' : 'moveTo'](Math.cos(i / 6 * TAU) * R, Math.sin(i / 6 * TAU) * R); g.closePath();
-    g.fillStyle = 'rgba(143,227,255,' + (0.16 + d.ping * 0.3) + ')'; g.fill(); g.lineWidth = 3 + d.ping * 3; g.strokeStyle = '#8FE3FF'; g.lineJoin = 'round'; g.stroke();
+  function capped() { var open = 1.9 - 0.3 * Math.min(phase, 2); return (time % (open + 1.5)) > open; } // miğfer iner kalkar
+  function helmet(g, d) {
+    var up = 1 - (d.lid || 0), warn = !capped() && !d.guard && (time % (3.4 - 0.3 * phase)) > 1.55 - 0.3 * phase;
+    g.save(); g.translate(d.x + (warn ? Math.sin(time * 40) * 2 : 0), d.y - (4 + up * 36) * S); g.rotate(Math.sin((d.ping || 0) * 20) * 0.18); g.scale(S, S);
+    shape(g, [[-26, 0], [-26, -34, 0, -34], [26, -34, 26, 0]], '#8C97C2', 3);
+    shape(g, [[-18, -6], [-17, -26, -3, -29], [-10, -18, -10, -6]], '#C3CCEA');
+    shape(g, [[-30, -4], [30, -4], [30, 5], [-30, 5]], '#6E78A6', 3);
+    shape(g, [[-4, -33], [0, -44], [4, -33]], '#C3CCEA', 2.5);
+    [-20, 0, 20].forEach(function (x) { disc(g, x, 0.5, 2, INK); });
     g.restore();
   }
-
-  function finale(g) { // dev kılıç, ekranı yaran kesik
-    var p = heads[2].neck[9], a = -0.3, ux = Math.cos(a), uy = Math.sin(a), t = dieT;
-    if (t > 0.45 && t < 1.55) {
-      var w = clamp((t - 0.45) / 0.55, 0, 1), k = clamp((t - 1.05) / 0.25, 0, 1);
-      var dist = t < 1.3 ? -170 - 60 * w + 230 * k * k : (t - 1.3) * 1700;
-      sword(g, p.x + ux * (dist - 40), p.y + uy * (dist - 40), a, 0, 0, 1.5 + 2.6 * outBack(clamp((t - 0.45) / 0.35, 0, 1)));
-    }
-    var c = (t - 1.3) / 0.5;
-    if (c > 0 && c < 1) {
-      g.save(); g.lineCap = 'round'; g.globalAlpha *= 1 - c * c;
-      [[30, '#FF6B57'], [16, '#FFC93C'], [6, PAPER]].forEach(function (l) { g.lineWidth = l[0] * (1 - c); g.strokeStyle = l[1]; g.beginPath(); g.moveTo(p.x - ux * 460, p.y - uy * 460); g.lineTo(p.x + ux * 460, p.y + uy * 460); g.stroke(); });
-      g.restore();
-    }
+  function fireball(g, f) {
+    g.save(); g.translate(f.x, f.y); g.rotate(Math.atan2(f.vy, f.vx));
+    shape(g, [[10, 0], [8, 13, -5, 10], [-12, 6], [-26, 7], [-15, 0], [-24, -8], [-10, -6], [8, -13, 10, 0]], '#E5432F', 2.5);
+    disc(g, 1, 0, 6.5, '#FFC93C'); g.restore();
   }
   function draw(g) {
     if (time > 0.15) {
       g.save(); g.globalAlpha = Math.min(1, (time - 0.15) * 4);
       var by = cy + 82 * S;
-      if (dieT >= 0) { g.fillStyle = 'rgba(8,4,20,' + 0.68 * clamp(dieT / 0.35, 0, 1) * clamp((3.4 - dieT) / 0.8, 0, 1) + ')'; g.fillRect(-40, -40, 440, WH + 80); }
       lair(g, by);
       g.save(); g.beginPath(); g.rect(-40, -40, 440, by + 18 * S + 40); g.clip();
       heads.forEach(function (d, i) { // son darbeden sonra boyunlar tek tek çukura batar
@@ -451,10 +458,10 @@ export function createBoss(level, WH, launchY, h) {
         if (d.gone) return;
         g.save(); if (d.dying && phase > 2) g.translate(Math.sin(dieT * 55) * 4 * d.dying, 0);
         (d.side ? sideHead : frontHead)(g, d); g.restore();
-        if (d.guard && !d.dying) bubble(g, d);
+        if ((d === current() || d.guard) && !d.dying && time > 1.4) helmet(g, d);
       });
-      heads.forEach(function (d, i) { if (d.dying && phase < 3) slash(g, d); if (d.gone && (d.gone < 1.6 || (phase > 2 && i === 2))) fallen(g, d); });
-      if (dieT >= 0) finale(g);
+      heads.forEach(function (d, i) { if (d.dying) slash(g, d); if (d.gone && (d.gone < 1.6 || (phase > 2 && i === 2))) fallen(g, d); });
+      fires.forEach(function (f) { fireball(g, f); });
       g.restore();
     }
     var cur = current(); if (cur && !nextAt && time > 1.400) marker(g, cur);
