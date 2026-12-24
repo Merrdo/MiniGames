@@ -25,15 +25,46 @@ export function createMap(root, onPick, onBack) {
     el.style.background = document.body.style.background = document.documentElement.style.background = t[0];
     }
   function enter(dir) { el.querySelector('.grid').animate([{ opacity: 0, transform: 'translateX(' + 70 * dir + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+  var turning = false, drag = null, swiped = false;
+  function grid() { return el.querySelector('.grid'); }
+  function shift(x) { return { opacity: 1 - Math.min(0.6, Math.abs(x) / 400), transform: 'translateX(' + x + 'px)' }; }
+  function turn(dir, from) { // sayfa değiştir: eskisi çıkar, yenisi karşıdan girer
+    if (turning || area + dir < 0 || area + dir > last) return;
+    turning = true;
+    var out = grid().animate([shift(from), { opacity: 0, transform: 'translateX(' + (from - 90 * dir) + 'px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
+    out.onfinish = function () { if (dead) return; area += dir; draw(); enter(dir); turning = false; };
+  }
+  // parmakla sağa sola kaydırma
+  el.style.touchAction = 'none';
+  el.onpointerdown = function (e) { swiped = false; if (drag || turning || !last) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, on: false }; };
+  el.onpointermove = function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.on = swiped = true; el.setPointerCapture(e.pointerId);
+    }
+    if ((dx > 0 && !area) || (dx < 0 && area === last)) dx *= 0.25; // uçta direnç
+    drag.dx = dx; var s = shift(dx); grid().style.transform = s.transform; grid().style.opacity = s.opacity;
+  };
+  el.onpointerup = el.onpointercancel = function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null; if (!d.on) return;
+    var dir = d.dx < 0 ? 1 : -1, far = Math.abs(d.dx) > 70 || (Math.abs(d.dx) > 30 && e.timeStamp - d.t < 250);
+    var g = grid(); g.style.transform = g.style.opacity = '';
+    if (e.type === 'pointerup' && far && area + dir >= 0 && area + dir <= last) turn(dir, d.dx);
+    else g.animate([shift(d.dx), shift(0)], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+  };
   el.onclick = function (e) {
+    if (swiped) { swiped = false; e.preventDefault(); return; } // kaydırma, dokunma sayılmaz
     if (e.target.tagName === 'INPUT') return;
     var t = e.target.closest('[data-a]'); if (!t) return;
     var a = t.getAttribute('data-a');
     setTimeout(function () { // önce titreşim
       if (dead) return;
       if (a === 'back') onBack();
-      else if (a === 'prev') { if (area) { area--; draw(); enter(-1); } }
-      else if (a === 'next') { if (area < last) { area++; draw(); enter(1); } }
+      else if (a === 'prev') turn(-1, 0);
+      else if (a === 'next') turn(1, 0);
       else onPick(+a);
     }, 50);
   };
