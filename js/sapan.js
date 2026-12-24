@@ -285,19 +285,33 @@ export function createSapan(root, onExit, start, onHome) {
     g.fillText(s, x, y);
   }
   function targets() { return pegs.filter(function (p) { return !p.dead && p.type !== 'b' && p.type !== 's'; }).length; }
+  function flame(x, y, k, t) { // titreşen alev ve sıçrayan kıvılcımlar
+    var sway = Math.sin(t * 11) * 1.6 * k, h = (9 + Math.sin(t * 17) * 1.8 + Math.sin(t * 29) * 1) * k;
+    function drop(s, c) {
+      var w = 4.6 * k * s, top = y - h * s;
+      g.fillStyle = c; g.beginPath(); g.moveTo(x + sway * s, top);
+      g.bezierCurveTo(x + w * 0.5, y - h * s * 0.45, x + w * 1.35, y + w * 0.9, x, y + w * 0.9);
+      g.bezierCurveTo(x - w * 1.35, y + w * 0.9, x - w * 0.5, y - h * s * 0.45, x + sway * s, top); g.fill();
+    }
+    drop(1, '#FF6B57'); drop(0.68, '#FFC93C'); drop(0.36, PAPER);
+    for (var i = 0; i < 3; i++) {
+      var q = (t * 1.7 + i / 3) % 1, a = -Math.PI / 2 + (i - 1) * 0.95, d = (5 + q * 10) * k;
+      disc(x + Math.cos(a) * d, y + Math.sin(a) * d + q * q * 5 * k, 1.7 * k * (1 - q), i === 1 ? PAPER : '#FFC93C');
+    }
+  }
   function drawPeg(p) {
     var t = theme(), r = p.r * p.pop;
     disc(p.x + 3, p.y + 5, r, t[1]);
     if (p.type === 'b') { // bomba
-      var k = r / 15, x = p.x, y = p.y + 2 * k, spark = 3.5 + 1.5 * Math.sin(clock * 14);
-      disc(x, y, 14 * k, '#8D93AD'); disc(x, y, 12.5 * k, INK); // gövde
+      var k = r / 15, x = p.x, y = p.y + 2 * k;
+      disc(x, y, 14 * k, INK); // gövde
       g.strokeStyle = PAPER; g.lineCap = 'round'; g.lineWidth = 2.5 * k;
-      g.beginPath(); g.arc(x, y, 8 * k, Math.PI * 1.05, Math.PI * 1.4); g.stroke();
-      g.strokeStyle = '#8D93AD'; g.lineWidth = 8 * k; g.lineCap = 'butt';
-      g.beginPath(); g.moveTo(x + 6 * k, y - 10 * k); g.lineTo(x + 10 * k, y - 14 * k); g.stroke(); // tapa
+      g.beginPath(); g.arc(x, y, 8.5 * k, Math.PI * 1.05, Math.PI * 1.4); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 9 * k; g.lineCap = 'butt';
+      g.beginPath(); g.moveTo(x + 6 * k, y - 10 * k); g.lineTo(x + 11 * k, y - 15 * k); g.stroke(); // tapa
       g.strokeStyle = '#D99A5B'; g.lineWidth = 2.5 * k; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(x + 10 * k, y - 14 * k); g.quadraticCurveTo(x + 13 * k, y - 20 * k, x + 17 * k, y - 17 * k); g.stroke(); // fitil
-      disc(x + 17 * k, y - 17 * k, spark * k, '#FF6B57'); disc(x + 17 * k, y - 17 * k, spark * 0.5 * k, '#FFC93C');
+      g.beginPath(); g.moveTo(x + 11 * k, y - 15 * k); g.quadraticCurveTo(x + 13 * k, y - 20 * k, x + 17 * k, y - 18 * k); g.stroke(); // fitil
+      flame(x + 17 * k, y - 18 * k, k, clock + p.x * 0.07);
     } else if (p.type === 's') { // üçe bölen
       disc(p.x, p.y, r, PAPER);
       for (var i = 0; i < 3; i++) { var a = i / 3 * TAU + clock * 1.6; disc(p.x + Math.cos(a) * r * 0.45, p.y + Math.sin(a) * r * 0.45, r * 0.22, INK); }
