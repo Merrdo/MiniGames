@@ -1,4 +1,4 @@
-import { openShop, BAG } from './shop.js';
+import { openShop, STALL } from './shop.js';
 export function createSapan(root, onExit, start, onHome) {
 
   var TAU = Math.PI * 2, WW = 360, GRAV = 620, BR = 9, STEP = 1 / 240;
@@ -618,7 +618,7 @@ export function createSapan(root, onExit, start, onHome) {
   menu.className = 'menu pattern';
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
-  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + BAG + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
+  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + STALL + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = '<span>Yeniden oyna</span>' + hx;
   retry.onclick = function (e) {
@@ -626,7 +626,7 @@ export function createSapan(root, onExit, start, onHome) {
     setTimeout(function () { if (!dead && state === 'over') slide(newGame); }, 50);
   };
   var shopBtn = document.createElement('label');
-  shopBtn.className = 'retry bag'; shopBtn.setAttribute('aria-label', 'Dükkan'); shopBtn.innerHTML = BAG + hx;
+  shopBtn.className = 'retry bag'; shopBtn.setAttribute('aria-label', 'Dükkan'); shopBtn.innerHTML = STALL + hx;
   var homeBtn = document.createElement('label'); // kayıp ekranında duraklatın yerine
   homeBtn.className = 'home'; homeBtn.setAttribute('aria-label', 'Ana menü');
   homeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l9.5 8.2a1 1 0 0 1-.7 1.8H19v7a1 1 0 0 1-1 1h-4v-6h-4v6H6a1 1 0 0 1-1-1v-7H3.200a1 1 0 0 1-.7-1.800z"/></svg>' + hx;

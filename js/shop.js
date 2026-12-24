@@ -1,7 +1,7 @@
 // Dükkan: puanla top alınır; alınanlar sıraya (sapan-stock) yazılır, oyun ekranında uçarak eklenir
 export var PRICE = 300;
-// tek renk çanta ikonu (diğer düğme ikonlarıyla aynı dil)
-export var BAG = '<svg class="bagi" viewBox="0 0 32 32"><path d="M11 12V9a5 5 0 0 1 10 0v3" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M7.500 11.500h17l1.800 14.200a2.500 2.500 0 0 1-2.500 2.800H8.200a2.500 2.500 0 0 1-2.500-2.800z" fill="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+// renkli, konturlu tezgâh ikonu
+export var STALL = '<svg class="stall" viewBox="0 0 48 48"><g stroke="#14142B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 22h32v20H8z" fill="#FFC93C"/><path d="M13 42V32a4.500 4.500 0 0 1 9 0v10z" fill="#1780D0"/><rect x="26.5" y="28.5" width="9" height="8" rx="2" fill="#5CE1C6"/><path d="M9 6H16.5L14 19H4z" fill="#E5432F"/><path d="M16.5 6H24L24 19H14z" fill="#FFF6E4"/><path d="M24 6H31.5L34 19H24z" fill="#E5432F"/><path d="M31.5 6H39L44 19H34z" fill="#FFF6E4"/><path d="M4 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M14 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M24 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M34 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M5 43h38" fill="none" stroke-width="3.5"/></g></svg>';
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 var ITEMS = [1, 3, 5];
 var CARRY = 8, SPARE = 5; // bölümde en çok 8 top; bölüm dışında yedekte en çok 5
