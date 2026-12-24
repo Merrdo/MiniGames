@@ -38,13 +38,22 @@ export function createSapan(root, onExit, start, onHome) {
   function launchY() { return WH - 118; }
 
   /* ---------- Bölümler ---------- */
-  var AMMO = 8;
+  function plan(n) {
+    var p = (n - 1) % 5, tier = Math.floor((n - 1) / 5), easy = p === 0, hard = p === 4;
+    return {
+      easy: easy, hard: hard,
+      ammo: easy ? 9 : Math.max(5, 8 - Math.floor(tier / 2) - (hard ? 1 : 0)),
+      bombs: easy ? 4 : Math.max(1, 3 - Math.floor(tier / 2)),
+      splits: easy ? 2 : 1,
+      armor: n < 3 ? 0 : easy ? Math.min(3, tier) : Math.min(16, tier * 2 + p * 2 + (hard ? 3 : 0)) // kırılmaz sayısı
+    };
+  }
   function seeded(n) { var a = Math.imul(n, 2654435761) >>> 0; return function () {
     a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function build() {
     var rnd = seeded(level), squeeze = 0.9 + rnd() * 0.1, phase = rnd() * 6, gaps = {};
-    ammo = AMMO; score = shown = 0; newBest = false;
+    ammo = plan(level).ammo; score = shown = 0; newBest = false;
     var pts = [], kind = (level - 1) % 5, i, r, c;
     var top = 138, bottom = launchY() - 150, mid = (top + bottom) / 2, hh = bottom - top;
     function add(x, y) {
@@ -74,9 +83,10 @@ export function createSapan(root, onExit, start, onHome) {
     var order = pegs.slice(), n = 0;
     for (i = order.length - 1; i > 0; i--) { var j = rnd() * (i + 1) | 0, tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
     function give(type, count) { for (var j = 0; j < count && n < order.length; j++, n++) { order[n].type = type; if (type === 'h') order[n].hp = 2; } }
-    give('b', 3);
-    give('s', level > 1 ? 2 : 1);
-    if (level > 2) give('h', Math.min(8, level * 2 - 4));
+    var d = plan(level);
+    give('b', d.bombs);
+    give('s', d.splits);
+    give('h', Math.min(d.armor, Math.floor(pegs.length * 0.55)));
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; pops = []; combo = 0;
     msg = 'bölüm ' + level; msgT = 1.4; state = 'aim'; stateT = 0;
@@ -89,7 +99,7 @@ export function createSapan(root, onExit, start, onHome) {
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' ? { l: level, a: AMMO, s: 0, p: [] } : {
+    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [] } : {
       l: level, a: ammo, s: score,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; })
     });
@@ -217,7 +227,7 @@ export function createSapan(root, onExit, start, onHome) {
   function endShot() {
     pegs = pegs.filter(function (p) { return !p.dead; });
     if (combo >= 6) { msg = combo >= 14 ? 'inanılmaz!' : combo >= 10 ? 'harika!' : 'güzel!'; msgT = 1.2; }
-    if (!pegs.length) {
+    if (!targets()) {
       state = 'win'; stateT = 0; score += ammo * 250;
       [0, 4, 7, 12].forEach(function (s, i) { tone(392 * Math.pow(2, s / 12), 0.3, 0.1, 'triangle', i * 0.09); });
     } else if (ammo <= 0) {
@@ -227,10 +237,11 @@ export function createSapan(root, onExit, start, onHome) {
     if (state !== 'win') save();
     else {
       var st = load('sapan-stars') || {};
-      st[level] = Math.max(st[level] || 0, ammo >= 4 ? 3 : ammo >= 2 ? 2 : 1);
+      var left = ammo / plan(level).ammo;
+      st[level] = Math.max(st[level] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
       store('sapan-stars', st);
       store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
-      store('sapan-save', { l: level + 1, a: AMMO, s: 0, p: [] });
+      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [] });
     }
   }
 
@@ -273,12 +284,20 @@ export function createSapan(root, onExit, start, onHome) {
     g.fillStyle = color; g.textAlign = align || 'center'; g.textBaseline = 'middle';
     g.fillText(s, x, y);
   }
+  function targets() { return pegs.filter(function (p) { return !p.dead && p.type !== 'b' && p.type !== 's'; }).length; }
   function drawPeg(p) {
     var t = theme(), r = p.r * p.pop;
     disc(p.x + 3, p.y + 5, r, t[1]);
     if (p.type === 'b') { // bomba
-      disc(p.x, p.y, r, INK);
-      disc(p.x, p.y, r * (0.34 + 0.08 * Math.sin(clock * 6)), t[2]);
+      var k = r / 15, x = p.x, y = p.y + 2 * k, spark = 3.5 + 1.5 * Math.sin(clock * 14);
+      disc(x, y, 14 * k, '#8D93AD'); disc(x, y, 12.5 * k, INK); // gövde
+      g.strokeStyle = PAPER; g.lineCap = 'round'; g.lineWidth = 2.5 * k;
+      g.beginPath(); g.arc(x, y, 8 * k, Math.PI * 1.05, Math.PI * 1.4); g.stroke();
+      g.strokeStyle = '#8D93AD'; g.lineWidth = 8 * k; g.lineCap = 'butt';
+      g.beginPath(); g.moveTo(x + 6 * k, y - 10 * k); g.lineTo(x + 10 * k, y - 14 * k); g.stroke(); // tapa
+      g.strokeStyle = '#D99A5B'; g.lineWidth = 2.5 * k; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x + 10 * k, y - 14 * k); g.quadraticCurveTo(x + 13 * k, y - 20 * k, x + 17 * k, y - 17 * k); g.stroke(); // fitil
+      disc(x + 17 * k, y - 17 * k, spark * k, '#FF6B57'); disc(x + 17 * k, y - 17 * k, spark * 0.5 * k, '#FFC93C');
     } else if (p.type === 's') { // üçe bölen
       disc(p.x, p.y, r, PAPER);
       for (var i = 0; i < 3; i++) { var a = i / 3 * TAU + clock * 1.6; disc(p.x + Math.cos(a) * r * 0.45, p.y + Math.sin(a) * r * 0.45, r * 0.22, INK); }
@@ -353,10 +372,11 @@ export function createSapan(root, onExit, start, onHome) {
     var hy = 74;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
     g.fillStyle = PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
-    text('BÖLÜM', WW / 2, hy - 20, 10, INK);
+    var dp = plan(level);
+    text(dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, dp.hard ? '#D93A26' : INK);
     text(String(level), WW / 2, hy + 4, 30, INK);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
-    text(pegs.filter(function (p) { return !p.dead; }).length + ' hedef', 20, hy + 13, 12, PAPER, 'left', 600);
+    text(targets() + ' hedef', 20, hy + 13, 12, PAPER, 'left', 600);
     for (i = 0; i < Math.min(ammo, 12); i++) disc(20 + i * 15, launchY() + 30, 5.5, PAPER);
 
     if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
