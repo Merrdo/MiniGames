@@ -52,17 +52,15 @@ export function createBoss(level, WH, launchY, h) {
       var tx = d.side ? d.side * 66 : 0, ty = d.side ? 2 : -54;
       tx += sway * 5 + d.kx; ty += bob * 5 + d.ky;
       if (d.dying && !d.gone) { tx += Math.sin(d.dying * 70) * 5 * d.dying; ty -= d.dying * 10; } // patlamadan önce titrer
-      if (d.gone) { var f = Math.min(1, d.gone / 0.9); tx = lerp(tx, d.side * 26, f); ty = lerp(ty, 96, f * f) - Math.sin(f * Math.PI) * 24; tx += Math.sin(d.gone * 22) * 14 * (1 - f); }
+      if (d.gone) { ty += Math.min(1, d.gone / 0.5) * 14; tx += Math.sin(d.gone * 16) * 12 * Math.max(0, 1 - d.gone); } // kesilen boyun geri teper
       var hx = bx + tx * S * up, hy = by + (ty - 82) * S * up + (1 - intro) * 60;
       var sx = bx + d.side * 20 * S, sy = by + (d.side ? 8 : 14) * S;
       var mx = bx + (d.side ? d.side * 74 + sway * 9 : -sway * 16) * S;
       var my = by + (d.side ? -4 + bob * 6 : -40) * S;
-      if (d.gone) { var g2 = Math.min(1, d.gone / 0.9); mx = lerp(mx, bx + d.side * 40 * S, g2); my = lerp(my, by + 14 * S, g2); }
       d.neck.length = 0;
-      var thin = d.gone ? Math.max(0.3, 1 - d.gone * 0.6) : 1;
-      for (var k = 0; k <= 12; k++) {
+      for (var k = 0; k <= (d.gone ? 9 : 12); k++) {
         var t = k / 12, u = 1 - t;
-        d.neck.push({ x: u * u * sx + 2 * u * t * mx + t * t * hx, y: u * u * sy + 2 * u * t * my + t * t * hy, r: lerp(19, 11.5, t) * S * thin });
+        d.neck.push({ x: u * u * sx + 2 * u * t * mx + t * t * hx, y: u * u * sy + 2 * u * t * my + t * t * hy, r: lerp(19, 11.5, t) * S });
       }
       d.x = hx; d.y = hy;
     });
@@ -89,16 +87,12 @@ export function createBoss(level, WH, launchY, h) {
     });
     for (var i = 0; i < 9; i++) { var an = Math.random() * TAU; chunk(s.x, s.y, Math.cos(an) * (80 + Math.random() * 170), Math.sin(an) * (80 + Math.random() * 170) - 60, 'metal', i % 3 ? '#C3CCEA' : '#FFC93C', 3 + Math.random() * 4); }
   }
-  function explode(d) {
-    d.gone = 0.001; flashT = 1;
-    var cols = [SKIN, SKIN, SKIN_D, SKIN_L, BELLY];
-    for (var i = 0; i < 22; i++) {
-      var an = i / 22 * TAU + Math.random() * 0.3, v = 90 + Math.random() * 220;
-      chunk(d.x, d.y, Math.cos(an) * v, Math.sin(an) * v - 110, 'scale', cols[i % 5], (5 + Math.random() * 8) * S);
-    }
-    [-1, 1].forEach(function (s) { chunk(d.x + s * 14, d.y - 20, s * 170, -260, 'horn', HORN, 13 * S); chunk(d.x + s * 8, d.y, s * 90, -190, 'eye', '#FFC93C', 6 * S); });
-    h.ring(d.x, d.y, PAPER, 90); h.ring(d.x, d.y, '#FFC93C', 60); h.shake(14);
-    h.tone(55, 0.7, 0.22, 'sine'); h.tone(110, 0.35, 0.12, 'sawtooth'); h.tone(784, 0.3, 0.08, 'triangle', 0.15);
+  function explode(d) { // boyun kesilir: kafa kopup düşer, boyun yerinde kalır
+    d.gone = 0.001; flashT = 0.6;
+    d.fx = d.x; d.fy = d.y; d.fa = 0; d.vx = d.side ? d.side * 95 : 55; d.vy = -250; d.va = (d.side || 1) * 4.2;
+    for (var i = 0; i < 12; i++) { var an = -Math.PI * Math.random(), v = 90 + Math.random() * 170; chunk(d.x, d.y + 22 * S, Math.cos(an) * v, Math.sin(an) * v, 'scale', i % 2 ? SKIN_L : '#E8746A', (3 + Math.random() * 4) * S); }
+    h.ring(d.x, d.y + 22 * S, PAPER, 70); h.shake(12);
+    h.tone(1500, 0.09, 0.1, 'sawtooth'); h.tone(90, 0.5, 0.2, 'sine', 0.05); h.tone(784, 0.3, 0.08, 'triangle', 0.15);
     h.score(500, d.x, d.y);
   }
 
@@ -112,7 +106,8 @@ export function createBoss(level, WH, launchY, h) {
       d.cool -= dt; d.hurt = Math.max(0, d.hurt - dt); d.kx *= Math.pow(0.02, dt); d.ky *= Math.pow(0.02, dt);
       d.blink -= dt; if (d.blink < -0.12) d.blink = 1.8 + Math.random() * 3;
       if (d.dying) { d.dying = Math.min(1, d.dying + dt / 0.65); if (d.dying >= 1 && !d.gone) explode(d); }
-      if (d.gone) d.gone += dt;
+      if (d.gone) { d.gone += dt; if (d.gone < 1.6) { d.vy += 700 * dt; d.fx += d.vx * dt; d.fy += d.vy * dt; d.fa += d.va * dt; } }
+      d.ping = Math.max(0, (d.ping || 0) - dt * 2.5);
       var want = d.side < 0 ? Math.PI - 0.3 : d.side > 0 ? 0.3 : Math.PI / 2;
       if (d.side) want += Math.sin(time * 0.9 + d.side) * 0.18;
       d.ang = turn(d.ang, want, Math.min(1, dt * 7));
@@ -145,7 +140,7 @@ export function createBoss(level, WH, launchY, h) {
     wounded = true; d.hp -= b.iron ? 2 : 1; d.cool = 0.4; d.hurt = 0.4;
     hits.push({ x: (b.x + d.x) / 2, y: (b.y + d.y) / 2, t: 0, a: Math.random() * TAU, big: true });
     h.spark(b.x, b.y, SKIN_L, 7); h.shake(b.iron ? 9 : 6); h.tone(150, 0.16, 0.14, 'square'); h.tone(95, 0.3, 0.12, 'sine');
-    if (d.hp > 0) { h.score(60, d.x, d.y - 20); return; }
+    if (d.hp > 0) { d.guard = true; h.score(60, d.x, d.y - 20); return; }
     d.hp = 0; d.dying = 0.001; h.tone(70, 0.8, 0.18, 'sawtooth');
     swords.forEach(function (s) { if (!s.dead) { s.dead = true; shatter(s); } });
     phase++;
@@ -154,6 +149,7 @@ export function createBoss(level, WH, launchY, h) {
 
   function shotEnd() {
     var d = current();
+    heads.forEach(function (x) { x.guard = false; });
     miss = wounded ? 0 : miss + 1; wounded = false;
     if (miss < 2 || !d || nextAt || d.hp >= HEAD_HP) return;
     miss = 0; d.hp++; h.ring(d.x, d.y, SKIN_L, 60); h.say('kafa iyileşti!'); h.tone(330, 0.25, 0.1, 'triangle'); h.tone(494, 0.35, 0.09, 'sine', 0.1);
@@ -170,6 +166,7 @@ export function createBoss(level, WH, launchY, h) {
   }
 
   function collide(b) {
+    if (b.slip) return; // arada kalan top kılıca da çarpmadan süzülüp düşer
     var br = b.iron ? 11.5 : 9, i, s;
     for (i = 0; i < swords.length; i++) {
       s = swords[i]; if (s.dead || s.in < 0.9) continue;
@@ -189,13 +186,14 @@ export function createBoss(level, WH, launchY, h) {
       list = list.concat(d.neck);
       for (var i = 0; i < list.length && !hit; i++) { var c = list[i]; if (Math.hypot(b.x - c.x, b.y - c.y) < c.r + br) hit = c; }
       if (!hit) return;
+      if (!hit.head) { if (!(time - b.neckAt < 0.1)) b.necks = (b.necks || 0) + 1; b.neckAt = time; if (b.vy > 0 || b.necks >= 3) { b.slip = true; return; } }
       var dx = b.x - hit.x, dy = b.y - hit.y, n = Math.hypot(dx, dy) || 1;
       bounce(b, dx / n, dy / n, hit.x, hit.y, hit.r + br, b.iron ? 0.3 : hit.head ? 0.65 : 0.45, hit.head ? (b.iron ? 110 : 150) : 60); // boyun sekmeyi emer
       if (!(time - b.knockAt < 0.1)) { b.knockAt = time; b.knocks = (b.knocks || 0) + 1; if (b.knocks >= 5) b.slip = true; }
       if (hit.head && d.cool <= 0) {
         d.kx -= dx / n * 10; d.ky -= dy / n * 10;
         var again = b.struck && b.struck.indexOf(d) >= 0; // bir atış bir kafaya en fazla bir kez hasar verir
-        if (d === cur && !again && !nextAt && time > 1) { (b.struck || (b.struck = [])).push(d); wound(d, b); } else { d.cool = 0.3; h.tone(320, 0.08, 0.05, 'square'); } // sırası gelmeyen kafa
+        if (d === cur && !again && !nextAt && time > 1) { (b.struck || (b.struck = [])).push(d); wound(d, b); } else { d.cool = 0.3; if (d.guard) { d.ping = 1; h.say('tek atış, tek hasar!'); h.ring(d.x, d.y, '#8FE3FF', 48); h.tone(990, 0.18, 0.09, 'triangle'); } else h.tone(320, 0.08, 0.05, 'square'); }
       } else h.tone(180, 0.05, 0.03, 'sine');
     });
   }
@@ -358,22 +356,61 @@ export function createBoss(level, WH, launchY, h) {
     shape(g, [[d.x - 10, y - 11], [d.x + 10, y - 11], [d.x, y + 3]], '#FFC93C', 3);
   }
 
+  function poly(g, p, fill, line, x, y) { shape(g, p.map(function (q) { return [x + q[0] * S, y + q[1] * S]; }), fill, line); }
+  function oval(g, x, y, rx, ry, c, a) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a || 0, 0, TAU); g.fill(); }
+  function lair(g, y) { // boyunların çıktığı lav çukuru
+    var glow = 0.16 + Math.sin(time * 2.5) * 0.05;
+    oval(g, cx, y + 12 * S, 92 * S, 34 * S, 'rgba(255,122,69,' + glow + ')');
+    poly(g, [[-76, 16], [-60, -6], [-48, 6], [-30, -2], [0, 4], [34, -4], [50, 6], [64, -8], [78, 16]], '#35235F', 3, cx, y);
+    oval(g, cx, y + 15 * S, 60 * S, 13 * S, INK); oval(g, cx, y + 17 * S, 48 * S, 8 * S, '#FF7A45');
+  }
+  function crag(g, y) { // ön kaya: havada duran sivri ada
+    poly(g, [[-84, 14], [-62, 7], [-42, 19], [-16, 25], [12, 21], [38, 26], [60, 8], [86, 15], [70, 38], [48, 45], [36, 66], [16, 55], [2, 86], [-16, 57], [-38, 68], [-48, 43], [-72, 36]], '#4B3380', 3.5, cx, y);
+    poly(g, [[-80, 16], [-62, 10], [-42, 22], [-16, 28], [-26, 46], [-38, 63], [-47, 41], [-70, 34]], '#6B4FA8', 0, cx, y);
+    poly(g, [[38, 29], [60, 11], [82, 17], [68, 36], [47, 43], [36, 62], [30, 45]], '#35235F', 0, cx, y);
+    poly(g, [[-16, 57], [2, 40], [16, 55], [2, 82]], '#35235F', 0, cx, y);
+    g.strokeStyle = 'rgba(255,150,80,' + (0.7 + Math.sin(time * 3) * 0.3) + ')'; g.lineWidth = 2.2; g.lineJoin = 'round';
+    [[[-10, 27], [-4, 38], [-12, 47], [-7, 56]], [[30, 27], [22, 36], [27, 45]]].forEach(function (l) { g.beginPath(); l.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](cx + q[0] * S, y + q[1] * S); }); g.stroke(); });
+    [[-98, 40, 7], [96, 46, 9], [30, 92, 5]].forEach(function (q, i) { var by = y + Math.sin(time * 1.8 + i * 2) * 5, k = q[2]; poly(g, [[q[0] - k, q[1]], [q[0], q[1] - k * 0.8], [q[0] + k, q[1] - 1], [q[0] + 1, q[1] + k]], '#4B3380', 2.5, cx, by); });
+  }
+  function flesh(g, x, y, a, r) { oval(g, x, y, r * 0.55 + 2.5, r + 2.5, INK, a); oval(g, x, y, r * 0.55, r, '#E8746A', a); oval(g, x, y, r * 0.2, r * 0.36, PAPER, a); }
+  function stump(g, d) { var n = d.neck, e = n[n.length - 1], p = n[n.length - 2]; flesh(g, e.x, e.y, Math.atan2(e.y - p.y, e.x - p.x), e.r); }
+  function slash(g, d) { // kesik izi: kılıç darbesi gibi parlak bir çizgi
+    var k = d.gone ? 1 : clamp((d.dying - 0.55) / 0.4, 0, 1), a = d.gone ? 1 - d.gone / 0.3 : 1;
+    if (!k || a <= 0) return;
+    var p = d.neck[9], x0 = p.x - 46 * S, y0 = p.y + 14 * S, x1 = x0 + 92 * S * k, y1 = y0 - 28 * S * k;
+    g.save(); g.globalAlpha *= a; g.lineCap = 'round';
+    [[10, '#FFC93C'], [4, PAPER]].forEach(function (w) { g.lineWidth = w[0] * S; g.strokeStyle = w[1]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); });
+    g.restore();
+  }
+  function fallen(g, d) {
+    g.save(); g.translate(d.fx, d.fy); g.rotate(d.fa); g.translate(-d.x, -d.y);
+    var a = d.side ? d.ang + Math.PI : Math.PI / 2, far = (d.side ? 18 : 28) * S;
+    flesh(g, d.x + Math.cos(a) * far, d.y + Math.sin(a) * far, a, 12 * S);
+    (d.side ? sideHead : frontHead)(g, d); g.restore();
+  }
+  function bubble(g, d) { // bu atışta hasar alan kafa kalkanlanır
+    var R = (d.side ? 40 : 52) * S + Math.sin(time * 7) * 1.5 + d.ping * 7;
+    g.save(); g.translate(d.x, d.y); g.rotate(time * 0.6);
+    g.beginPath(); for (var i = 0; i < 6; i++) g[i ? 'lineTo' : 'moveTo'](Math.cos(i / 6 * TAU) * R, Math.sin(i / 6 * TAU) * R); g.closePath();
+    g.fillStyle = 'rgba(143,227,255,' + (0.16 + d.ping * 0.3) + ')'; g.fill(); g.lineWidth = 3 + d.ping * 3; g.strokeStyle = '#8FE3FF'; g.lineJoin = 'round'; g.stroke();
+    g.restore();
+  }
+
   function draw(g) {
     var fade = dieT < 1.200 ? 1 : Math.max(0, 1 - (dieT - 1.200) / 0.900);
     if (fade > 0 && time > 0.15) {
       g.save(); g.globalAlpha = Math.min(fade, (time - 0.15) * 4);
       var by = cy + 82 * S + (dieT > 0.7 ? (dieT - 0.7) * (dieT - 0.7) * 120 : 0);
-      heads.forEach(function (d) { if (d.gone < 1.100) neck(g, d); });
-      shape(g, [[cx - 62 * S, by + 34 * S], [cx - 52 * S, by + 8 * S], [cx - 30 * S, by + 14 * S], [cx - 10 * S, by + 2 * S], [cx + 14 * S, by + 12 * S], [cx + 38 * S, by + 4 * S], [cx + 62 * S, by + 34 * S], [cx, by + 46 * S, cx - 62 * S, by + 34 * S]], '#4B3380', 3);
-      shape(g, [[cx - 52 * S, by + 8 * S], [cx - 30 * S, by + 14 * S], [cx - 10 * S, by + 2 * S], [cx - 16 * S, by + 22 * S], [cx - 40 * S, by + 26 * S]], '#62459F');
+      lair(g, by);
+      heads.forEach(function (d) { neck(g, d); if (d.gone) stump(g, d); });
+      crag(g, by);
       heads.forEach(function (d) {
         if (d.gone) return;
-        g.save();
-        if (d.dying) { var k = 1 + d.dying * 0.22; g.translate(d.x, d.y); g.scale(k, k); g.translate(-d.x, -d.y); }
         (d.side ? sideHead : frontHead)(g, d);
-        if (d.dying && Math.sin(d.dying * d.dying * 60) > 0) disc(g, d.x, d.y, (d.side ? 27 : 33) * S, 'rgba(255,246,228,.75)');
-        g.restore();
+        if (d.guard && !d.dying) bubble(g, d);
       });
+      heads.forEach(function (d) { if (d.dying) slash(g, d); if (d.gone && d.gone < 1.6) fallen(g, d); });
       g.restore();
     }
     var cur = current(); if (cur && !nextAt && time > 1.400) marker(g, cur);

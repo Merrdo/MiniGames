@@ -567,6 +567,7 @@ export function createSapan(root, onExit, start, onHome) {
     /* toplar */
     balls.forEach(function (b) {
       g.strokeStyle = t[1]; g.lineCap = 'round';
+      g.save(); if (b.slip) g.globalAlpha *= 0.45;
       for (var j = 2; j < b.trail.length; j += 2) {
         g.lineWidth = (b.iron ? IR * 1.9 : BR * 1.5) * j / b.trail.length;
         g.beginPath(); g.moveTo(b.trail[j - 2], b.trail[j - 1]); g.lineTo(b.trail[j], b.trail[j + 1]); g.stroke();
@@ -574,6 +575,7 @@ export function createSapan(root, onExit, start, onHome) {
       g.save(); g.translate(b.x, b.y); g.rotate(Math.atan2(b.vy, b.vx));
       var s = b.iron ? -b.squash * 0.06 : Math.min(0.28, Math.hypot(b.vx, b.vy) / 3200) - b.squash * 0.3; // demir esnemez
       g.scale(1 + s, 1 - s); orb(0, 0, b.iron ? IR : worn === 'klasik' ? BR : BR + 1, b.age * (b.iron ? 4 : 9), b.iron); g.restore();
+      g.restore();
     });
 
     /* sapan */
