@@ -21,15 +21,16 @@ function shape(g, pts, fill, line) { // [x,y] köşe, [cx,cy,x,y] eğri
 }
 
 var ORDER = [0, 1, 2];          // sol, sağ, orta
-var SWORDS = [3, 4, 5];         // aşamaya göre kılıç sayısı
-var HEAD_HP = 2, SWORD_HP = 3;
+var SWORDS = [4, 4, 5];         // aşamaya göre kılıç sayısı
+var HEAD_HP = 3, SWORD_HP = 3;
 
 // h: { tone, shake, spark, ring, score, say, bonus } oyun tarafındaki efektler
 export function createBoss(level, WH, launchY, h) {
   var tier = level / 20 - 1;
   var top = 134, bottom = launchY - 138, cy = (top + bottom) / 2, cx = 180;
   var RX = 140, RY = clamp((bottom - top) / 2 - 8, 104, 158), S = clamp(RY / 132, 0.82, 1.12);
-  var time = 0, spin = 0, phase = 0, born = 0.5, dir = 1, vel = 0, sweep = 0, nextAt = 0, dieT = -1, flashT = 0;
+  var time = 0, spin = 0, phase = 0, born = 0.5, nextAt = 0, dieT = -1, flashT = 0;
+  var wounded = false, miss = 0; // üst üste 2 boş atışta kafa 1 can yeniler
   var swords = [], debris = [], hits = [];
 
   // side: -1 sol, 0 orta (önden), 1 sağ
@@ -50,7 +51,6 @@ export function createBoss(level, WH, launchY, h) {
       var sway = Math.sin(time * 1.5 + i * 2.1), bob = Math.sin(time * 2.2 + i * 1.7);
       var tx = d.side ? d.side * 66 : 0, ty = d.side ? 2 : -54;
       tx += sway * 5 + d.kx; ty += bob * 5 + d.ky;
-      if (d === current() && !d.dying) { var go = clamp((time - born - 0.6) / 1.0, 0, 1); tx += Math.sin(sweep) * (d.side ? 14 : 44) * go; ty += Math.sin(sweep * 2) * (d.side ? 26 : 8) * go; } // hedef kafa kaçar
       if (d.dying && !d.gone) { tx += Math.sin(d.dying * 70) * 5 * d.dying; ty -= d.dying * 10; } // patlamadan önce titrer
       if (d.gone) { var f = Math.min(1, d.gone / 0.9); tx = lerp(tx, d.side * 26, f); ty = lerp(ty, 96, f * f) - Math.sin(f * Math.PI) * 24; tx += Math.sin(d.gone * 22) * 14 * (1 - f); }
       var hx = bx + tx * S * up, hy = by + (ty - 82) * S * up + (1 - intro) * 60;
@@ -106,11 +106,7 @@ export function createBoss(level, WH, launchY, h) {
     time += dt; flashT = Math.max(0, flashT - dt * 3.5);
     if (dieT >= 0) dieT += dt;
     var live = swords.length ? swords.filter(function (s) { return !s.dead; }).length : 0;
-    if (time - born > 0.9) { // her kırılan kılıçta yön döner, hız yumuşakça değişir
-      var speed = 0.66 + phase * 0.16 + Math.min(0.2, tier * 0.05) + (SWORDS[Math.min(phase, 2)] - live) * 0.05;
-      vel = lerp(vel, dir * speed, Math.min(1, dt * 4)); spin += dt * vel;
-    }
-    sweep += dt * (1.5 + phase * 0.35);
+    if (time - born > 0.9) spin += dt * (0.55 + phase * 0.2 + Math.min(0.2, tier * 0.05) + (SWORDS[Math.min(phase, 2)] - live) * 0.04);
     var cur = current();
     heads.forEach(function (d) {
       d.cool -= dt; d.hurt = Math.max(0, d.hurt - dt); d.kx *= Math.pow(0.02, dt); d.ky *= Math.pow(0.02, dt);
@@ -141,19 +137,26 @@ export function createBoss(level, WH, launchY, h) {
     hits.push({ x: px, y: py, t: 0, a: Math.random() * TAU, big: s.hp <= 0 });
     for (var i = 0; i < 5; i++) { var an = Math.atan2(b.vy, b.vx) + (Math.random() - 0.5) * 1.8; chunk(px, py, Math.cos(an) * (90 + Math.random() * 150), Math.sin(an) * (90 + Math.random() * 150), 'metal', i % 2 ? '#F4F7FF' : '#FFC93C', 2 + Math.random() * 2.5); }
     if (s.hp > 0) { var f = s.hp === 2 ? 880 : 660; h.tone(f, 0.12, 0.1, 'square'); h.tone(f * 1.51, 0.22, 0.07, 'triangle', 0.02); h.score(20, s.x, s.y); h.shake(3 + power); return; }
-    s.dead = true; dir = -dir; shatter(s); h.score(100, s.x, s.y); h.shake(9); h.ring(s.x, s.y, PAPER, 50);
+    s.dead = true; shatter(s); h.score(100, s.x, s.y); h.shake(9); h.ring(s.x, s.y, PAPER, 50);
     h.tone(1175, 0.22, 0.11); h.tone(587, 0.4, 0.09, 'triangle', 0.07); h.tone(240, 0.2, 0.08, 'square');
   }
 
   function wound(d, b) {
-    d.hp -= b.iron ? 2 : 1; d.cool = 0.4; d.hurt = 0.4;
+    wounded = true; d.hp -= b.iron ? 2 : 1; d.cool = 0.4; d.hurt = 0.4;
     hits.push({ x: (b.x + d.x) / 2, y: (b.y + d.y) / 2, t: 0, a: Math.random() * TAU, big: true });
     h.spark(b.x, b.y, SKIN_L, 7); h.shake(b.iron ? 9 : 6); h.tone(150, 0.16, 0.14, 'square'); h.tone(95, 0.3, 0.12, 'sine');
     if (d.hp > 0) { h.score(60, d.x, d.y - 20); return; }
     d.hp = 0; d.dying = 0.001; h.tone(70, 0.8, 0.18, 'sawtooth');
     swords.forEach(function (s) { if (!s.dead) { s.dead = true; shatter(s); } });
     phase++;
-    if (phase < 3) { nextAt = time + 1.6; h.bonus(3, d.x, d.y); } else dieT = 0;
+    if (phase < 3) { nextAt = time + 1.6; h.bonus(4, d.x, d.y); } else dieT = 0;
+  }
+
+  function shotEnd() {
+    var d = current();
+    miss = wounded ? 0 : miss + 1; wounded = false;
+    if (miss < 2 || !d || nextAt || d.hp >= HEAD_HP) return;
+    miss = 0; d.hp++; h.ring(d.x, d.y, SKIN_L, 60); h.say('kafa iyileşti!'); h.tone(330, 0.25, 0.1, 'triangle'); h.tone(494, 0.35, 0.09, 'sine', 0.1);
   }
 
   // yüzeyden sekme; en az "least" hızla ayrılır, top üstte takılı kalmaz
@@ -403,10 +406,10 @@ export function createBoss(level, WH, launchY, h) {
 
   pose(); placeSwords();
   return {
-    update: update, collide: collide, draw: draw, scenery: scenery, left: left, total: 3,
-    state: function () { return { ph: phase, hp: heads.map(function (d) { return d.hp; }), sw: swords.map(function (s) { return s.dead ? 0 : s.hp; }) }; },
+    update: update, collide: collide, draw: draw, scenery: scenery, left: left, total: 3, shotEnd: shotEnd,
+    state: function () { return { ph: phase, ms: miss, hp: heads.map(function (d) { return d.hp; }), sw: swords.map(function (s) { return s.dead ? 0 : s.hp; }) }; },
     restore: function (v) {
-      phase = v.ph; if (phase > 2) return;
+      phase = v.ph; miss = v.ms || 0; if (phase > 2) return;
       v.hp.forEach(function (n, i) { heads[i].hp = n; if (!n) { heads[i].dying = 1; heads[i].gone = 9; } });
       forge(); if (v.sw.length === swords.length && v.sw.some(Boolean)) v.sw.forEach(function (n, i) { swords[i].hp = n; swords[i].dead = !n; });
     },
