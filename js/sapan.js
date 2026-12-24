@@ -3,7 +3,7 @@ import { devOn } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
-import { LEVELS } from './levels.js';
+import { LEVELS, SPECIAL } from './levels.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
@@ -42,6 +42,7 @@ export function createSapan(root, onExit, start, onHome) {
   var irons = +load('sapan-iron') || 0, want = !!load('sapan-armed'); // balyoz top: çantadaki sayı, oyuncu takılı bıraktı mı
   function armed() { return irons > 0 && (want || ammo <= 0); } // normal top bitince kendiliğinden takılır
   var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0;
+  var note = { s: '', a: 0, combo: false, out: false }; // alttaki yazı (güzel!, x2...)
 
   /* ---------- Yerleşim ---------- */
   var stage = root, dead = false, paused = false, pops = [], sky = null, tick = 0;
@@ -67,7 +68,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 6, bombs: 0, splits: 0, armor: 0 };
     if (LEVELS[n]) {
       var grid = LEVELS[n][1], c = function (ch) { return grid.split(ch).length - 1; };
-      return { easy: n % 10 === 1 || n % 10 === 6, hard: n % 10 === 0, ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
+      return { easy: !SPECIAL[n] && (n % 10 === 1 || n % 10 === 6), hard: n % 10 === 0, ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
     }
     var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
@@ -90,12 +91,43 @@ export function createSapan(root, onExit, start, onHome) {
       row.split('').forEach(function (ch, j) {
         if (ch === '.') return;
         var y = y0 + i * gap;
-        list.push({ x: 30 + j * 25, y: y, r: 15, type: ch === 'o' ? 'n' : ch, hp: ch === 'h' ? 2 : 1, col: y < mid ? 2 : 3, pop: 0, cool: 0 });
+        var paint = { y: 2, r: 3, k: 4 }[ch]; // özel bölümde rengi diziliş belirler
+        list.push({ x: 30 + j * 25, y: y, r: 15, type: ch === 'o' || paint ? 'n' : ch, hp: ch === 'h' ? 2 : 1, col: paint || (y < mid ? 2 : 3), pop: 0, cool: 0 });
       });
     });
     return list;
   }
+  function shapeTop() { return Math.max(140, Math.max(launchY() / 2, launchY() - 320) - 135); }
+  function drawArt(art) { // özel bölümün zemin süsü: toplar içinden geçer
+    var y0 = shapeTop(), cy = y0 + art.cy;
+    function poly(pts, color, dx, dy, line) {
+      g.beginPath(); pts.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](q[0] + (dx || 0), q[1] + (dy || 0)); }); g.closePath();
+      if (line) { g.lineJoin = 'round'; g.lineWidth = line; g.strokeStyle = color; g.stroke(); }
+      g.fillStyle = color; g.fill();
+    }
+    function at(list) { return list.map(function (q) { return [180 + q[0], cy + q[1]]; }); }
+    var bolt = at([[18, -86], [-42, 12], [-6, 12], [-24, 86], [44, -18], [8, -18], [36, -86]]);
+    poly(bolt, 'rgba(0,0,0,.35)', 6, 9, 14);
+    poly(bolt, PAPER, 0, 0, 14); // krem dış hat
+    poly(bolt, INK, 0, 0, 6);
+    poly(bolt, '#FFD21F');
+    poly(at([[36, -86], [8, -18], [44, -18], [-24, 86], [20, -8], [-4, -8], [26, -86]]), '#F2A900'); // gölgeli yüz
+    var ry = y0 + art.cy + 162; // şerit
+    var band = [[68, ry - 15], [292, ry - 15], [280, ry], [292, ry + 15], [68, ry + 15], [80, ry]];
+    poly(band, 'rgba(0,0,0,.35)', 4, 6);
+    poly(band, PAPER);
+    g.fillStyle = '#B3121C'; g.fillRect(92, ry - 11, 176, 2); g.fillStyle = INK; g.fillRect(92, ry + 9, 176, 2);
+    text(art.ribbon.split('').join('\u2009'), 180, ry + 0.5, 15, INK, 'center', 900);
+  }
+  function shaped(points) { // özel şekil: serbest koordinatlar (270 birim yüksek), ekrana göre ortalanır
+    var y0 = shapeTop();
+    return points.map(function (q) {
+      var paint = { y: 2, r: 3, k: 4 }[q[2]];
+      return { x: q[0], y: y0 + q[1], r: 15, type: paint ? 'n' : q[2], hp: 1, col: paint || 2, pop: 0, cool: 0 };
+    });
+  }
   function layoutFor(level) { // bir bölümün dizilişi; oyun ve wiki önizlemesi aynısını kullanır
+    if (SPECIAL[level] && SPECIAL[level].points) return shaped(SPECIAL[level].points);
     if (LEVELS[level] && !isBoss(level)) return handMade(LEVELS[level][1]);
     var rnd = seeded(level), squeeze = 0.9 + rnd() * 0.1, phase = rnd() * 6, gaps = {};
     var pts = [], kind = (level - 1) % 5, i, r, c;
@@ -141,7 +173,7 @@ export function createSapan(root, onExit, start, onHome) {
     boss = isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; pops = []; drops = []; walletT = 0; combo = 0;
-    msg = boss ? 'işaretli kafaya vur!' : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
+    msg = boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
   // Sert engeller rastgele değil: her dizilişte aynalı bir şekil kurar, aralarından top geçer
@@ -164,7 +196,7 @@ export function createSapan(root, onExit, start, onHome) {
     shape[1].forEach(function (o) { if (count - placed >= 2) { mark(-o[0], o[1]); mark(o[0], o[1]); } });
     if (placed < count) mark(shape[0][0], shape[0][1]);
   }
-  function themeFor(n) { if (isBoss(n)) return BOSS_THEME; return plan(n).hard ? HARD : THEMES[(n - 1) % THEMES.length]; }
+  function themeFor(n) { if (isBoss(n)) return BOSS_THEME; if (SPECIAL[n]) return SPECIAL[n].theme; return plan(n).hard ? HARD : THEMES[(n - 1) % THEMES.length]; }
   function theme() { return themeFor(level); }
   function paintTheme() {
     var c = theme()[0];
@@ -172,8 +204,8 @@ export function createSapan(root, onExit, start, onHome) {
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 3 } : {
-      v: 3, l: level, a: ammo + incoming, s: score, x: bought,
+    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 4 } : {
+      v: 4, sp: SPECIAL[level] ? 5 : 0, l: level, a: ammo + incoming, s: score, x: bought,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), bs: boss ? boss.state() : undefined
     });
   }
@@ -181,7 +213,7 @@ export function createSapan(root, onExit, start, onHome) {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0;
-    if (d.v !== 3 && LEVELS[level]) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
+    if ((d.v !== 4 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 5 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
       var keep = { a: ammo, s: score, x: bought }; build(); boss.restore(d.bs);
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
@@ -431,7 +463,7 @@ export function createSapan(root, onExit, start, onHome) {
       st[level] = Math.max(st[level] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
       store('sapan-stars', st);
       store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
-      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 3 });
+      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 4 });
     }
   }
 
@@ -471,6 +503,12 @@ export function createSapan(root, onExit, start, onHome) {
     pops.forEach(function (q) { q.t += dt; }); pops = pops.filter(function (q) { return q.t < 0.7; });
     comboT = Math.max(0, comboT - dt * 4);
     msgT = Math.max(0, msgT - dt);
+    var counting = state === 'fly' && combo > 1;
+    var say = counting ? 'x' + Math.min(combo, 20) : msgT > 0 && (shots > 0 || state !== 'aim') && state !== 'over' && state !== 'win' ? msg : '';
+    if (say) {
+      if (counting !== note.combo) note.a = Math.min(note.a, 0.35); // yazı değişirken yeniden belirir
+      note.s = say; note.combo = counting; note.out = false; note.a = Math.min(1, note.a + dt * 7);
+    } else { note.out = true; note.a = Math.max(0, note.a - dt * 2.6); }
     shown += (score - shown) * Math.min(1, dt * 12);
     if (score - shown < 1) shown = score;
   }
@@ -650,11 +688,13 @@ export function createSapan(root, onExit, start, onHome) {
     var t = theme(), i;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = t[0]; g.fillRect(0, 0, W, H);
+    if (t.length > 4) { g.fillStyle = t[4]; g.fillRect(W / 2, 0, W / 2, H); } // özel bölüm: zemin yarı yarıya
     var sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
     g.setTransform(dpr * K, 0, 0, dpr * K, dpr * (OX + sx * K), dpr * (OY + sy * K));
     if (OX > 1) { g.fillStyle = t[1]; g.fillRect(-6, 0, 6, WH); g.fillRect(WW, 0, 6, WH); }
 
     if (boss) boss.scenery(g);
+    else if (SPECIAL[level] && SPECIAL[level].art) drawArt(SPECIAL[level].art);
     if (boss) { // kayıpta ejderha da diğer parçalar gibi aşağı dökülür
       var f = state === 'over' ? Math.max(0, stateT - QUAKE) : 0;
       if (f < 1.2) { g.save(); g.translate(state === 'over' && !f ? Math.sin(stateT * 60) * 3 : 0, 900 * f * f); boss.draw(g); g.restore(); }
@@ -728,7 +768,7 @@ export function createSapan(root, onExit, start, onHome) {
     var dp = plan(level), red = dp.hard || dp.boss, ink = red ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
     g.fillStyle = red ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
-    text(dp.boss ? 'BOSS' : dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
+    text(SPECIAL[level] ? SPECIAL[level].title : dp.boss ? 'BOSS' : dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
     text(targets() + (boss ? ' kafa' : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
@@ -740,9 +780,10 @@ export function createSapan(root, onExit, start, onHome) {
     for (i = 0; i < Math.min(reserve(), 12); i++) (function (x, y) { loose(x, y, function () { orb(x, y, worn === 'klasik' ? 5.5 : 6.5); }); })(20 + i * 15, launchY() + 30);
     if (reserve() > 12) text('+' + (reserve() - 12), 20 + 12 * 15 + 2, launchY() + 30, 13, PAPER, 'left');
 
-    if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
-    else if (msgT > 0 && (shots > 0 || state !== 'aim') && state !== 'over' && state !== 'win') {
-      text(msg, WW / 2, launchY() - 70, 26, PAPER);
+    if (note.a > 0) {
+      var na = note.a * note.a * (3 - 2 * note.a); // yumuşak geçiş
+      g.save(); g.globalAlpha = na; g.translate(WW / 2, launchY() - (note.combo ? 40 : 70) - (note.out ? (1 - na) * 16 : 0));
+      g.scale(0.85 + 0.15 * na, 0.85 + 0.15 * na); text(note.s, 0, 0, note.combo ? 30 + comboT * 12 : 26, PAPER); g.restore();
     }
 
     if (state === 'aim' && irons > 0) loose(ironX(), ly, function () { // balyoz seçici

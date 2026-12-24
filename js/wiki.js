@@ -242,6 +242,7 @@ export function openWiki(root, color, kit) {
       g.setTransform(2, 0, 0, 2, 0, 0);
       if (name === 'map') {
         var th = kit.theme(level); g.fillStyle = th[0]; g.fillRect(0, 0, 320, h);
+        if (th.length > 4) { g.fillStyle = th[4]; g.fillRect(160, 0, 160, h); }
         if (!layout) { drawDragon(preview, dt, h); return; }
         var k = Math.min(320 / 360, h / (kit.bottom - 110));
         g.translate((320 - 360 * k) / 2, 0); g.scale(k, k); g.translate(0, -118);
