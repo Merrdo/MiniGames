@@ -53,7 +53,7 @@ export function createSapan(root, onExit, start, onHome) {
   /* ---------- Bölümler ---------- */
   function p6(n) { return n % 8 === 7; } // zor bölümden önceki sınav
     function plan(n) {
-    if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 16, bombs: 0, splits: 0, armor: 0 };
+    if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 20, bombs: 0, splits: 0, armor: 0 };
     var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
       easy: easy, hard: hard,

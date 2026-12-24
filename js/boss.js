@@ -174,7 +174,7 @@ export function createBoss(level, WH, launchY, h) {
     }
     var cur = current();
     heads.forEach(function (d) {
-      if (d.dying) return;
+      if (d.dying || b.slip) return; // sıkışan top ejderhanın önünden süzülüp düşer
       var hit = null, r = (d.side ? 22 : 28) * S;
       var list = [{ x: d.x, y: d.y, r: r, head: true }];
       if (d.side) list.push({ x: d.x + Math.cos(d.ang) * 20 * S, y: d.y + Math.sin(d.ang) * 20 * S, r: 13 * S, head: true });
@@ -182,10 +182,12 @@ export function createBoss(level, WH, launchY, h) {
       for (var i = 0; i < list.length && !hit; i++) { var c = list[i]; if (Math.hypot(b.x - c.x, b.y - c.y) < c.r + br) hit = c; }
       if (!hit) return;
       var dx = b.x - hit.x, dy = b.y - hit.y, n = Math.hypot(dx, dy) || 1;
-      bounce(b, dx / n, dy / n, hit.x, hit.y, hit.r + br, b.iron ? 0.3 : 0.7, b.iron ? 110 : 170);
+      bounce(b, dx / n, dy / n, hit.x, hit.y, hit.r + br, b.iron ? 0.3 : hit.head ? 0.65 : 0.45, hit.head ? (b.iron ? 110 : 150) : 60); // boyun sekmeyi emer
+      if (!(time - b.knockAt < 0.1)) { b.knockAt = time; b.knocks = (b.knocks || 0) + 1; if (b.knocks >= 5) b.slip = true; }
       if (hit.head && d.cool <= 0) {
         d.kx -= dx / n * 10; d.ky -= dy / n * 10;
-        if (d === cur && !nextAt && time > 1) wound(d, b); else { d.cool = 0.3; h.tone(320, 0.08, 0.05, 'square'); } // sırası gelmeyen kafa
+        var again = b.struck && b.struck.indexOf(d) >= 0; // bir atış bir kafaya en fazla bir kez hasar verir
+        if (d === cur && !again && !nextAt && time > 1) { (b.struck || (b.struck = [])).push(d); wound(d, b); } else { d.cool = 0.3; h.tone(320, 0.08, 0.05, 'square'); } // sırası gelmeyen kafa
       } else h.tone(180, 0.05, 0.03, 'sine');
     });
   }
@@ -338,19 +340,9 @@ export function createBoss(level, WH, launchY, h) {
     for (var row = 0; floor + 12 + row * 26 < WH + 40; row++) for (var x = -40 + (row % 2) * 28; x < 390; x += 56) { g.fillStyle = '#1E153B'; g.beginPath(); g.moveTo(x + 4, floor + 12 + row * 26); g.arcTo(x + 52, floor + 12 + row * 26, x + 52, floor + 32 + row * 26, 5); g.arcTo(x + 52, floor + 32 + row * 26, x + 4, floor + 32 + row * 26, 5); g.arcTo(x + 4, floor + 32 + row * 26, x + 4, floor + 12 + row * 26, 5); g.arcTo(x + 4, floor + 12 + row * 26, x + 52, floor + 12 + row * 26, 5); g.fill(); }
     return c;
   }
-  function torch(g, x, y, p) { // ayaklı meşale
-    shape(g, [[x - 3, y], [x + 3, y], [x + 5, y + 46], [x - 5, y + 46]], '#4B3380', 2.500);
-    shape(g, [[x - 12, y - 8], [x + 12, y - 8], [x + 7, y + 3], [x - 7, y + 3]], '#62459F', 2.500);
-    var t = time * 9 + p;
-    [['#FF6B57', 1], ['#FFC93C', 0.64], [PAPER, 0.32]].forEach(function (f) {
-      var k = f[1], tall = (24 + Math.sin(t) * 3 + Math.sin(t * 2.300) * 2) * k, sway = Math.sin(t * 0.700) * 3 * k;
-      shape(g, [[x - 9 * k, y - 9], [x - 11 * k, y - 9 - tall * 0.500, x + sway, y - 9 - tall], [x + 11 * k, y - 9 - tall * 0.450, x + 9 * k, y - 9], [x, y - 9 + 5 * k, x - 9 * k, y - 9]], f[0]);
-    });
-  }
   function scenery(g) {
     if (!sky) sky = paintSky();
     g.drawImage(sky, -30, -40, 420, WH + 80);
-    torch(g, 24, launchY - 92, 0); torch(g, 336, launchY - 92, 2);
   }
 
   function marker(g, d) { // sıradaki hedef: kafanın üstünde zıplayan ok
