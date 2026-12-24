@@ -111,19 +111,7 @@ export function createSapan(root, onExit) {
       o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) {}
   }
-  var want = false, until = 0;
-  function buzz(ms) {
-    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} return; }
-    want = true; // iOS: parmak kalktıktan sonraki döngü çalar
-  }
-  // iOS 18.4 - 26.4: script tıklaması yalnızca dokunuştan sonraki ~1 sn içinde titrer
-  function tick_() {
-    if (!want) return; want = false;
-    var l = document.createElement('label'); l.style.display = 'none';
-    l.innerHTML = '<input type="checkbox" switch>';
-    document.head.appendChild(l); l.click(); l.remove();
-  }
-  function pump() { tick_(); if (!dead && performance.now() < until) requestAnimationFrame(pump); }
+  function buzz() {} // oyun içi titreşim yok; yalnızca dokunulan düğmelerde
 
   /* ---------- Fizik ---------- */
   function velocity() { // çekme vektöründen hız
@@ -407,7 +395,6 @@ export function createSapan(root, onExit) {
     if (n !== tick) { if (n > tick) { tone(180 + n * 45, 0.04, 0.04); buzz(n === 5 ? 14 : 4); } tick = n; }
   });
   cv.addEventListener('pointerup', function (e) { if (e.pointerId === pid) { pid = null; fire(); } });
-  cv.addEventListener('touchend', function () { until = performance.now() + 1000; pump(); });
   cv.addEventListener('pointercancel', function (e) { if (e.pointerId === pid) { pid = null; aim = null; } });
 
 
@@ -419,7 +406,10 @@ export function createSapan(root, onExit) {
   menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="new"><span>Baştan başla</span>' + hx + '</label><label data-a="snd"><span></span>' + hx + '</label><label data-a="exit"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = hx;
-  retry.onclick = function (e) { if (e.target.tagName !== 'INPUT') { retry.style.display = 'none';newGame(); } };
+  retry.onclick = function (e) {
+    if (e.target.tagName === 'INPUT') return;
+    setTimeout(function () { if (!dead && state === 'over') newGame(); }, 50);
+  };
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('[data-a=snd] span');
   function setPause(v) { paused = v; aim = null; pid = null; snd.textContent = soundOn ? 'Ses: açık' : 'Ses: kapalı'; menu.classList.toggle('on', v); }
@@ -427,10 +417,13 @@ export function createSapan(root, onExit) {
   menu.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return; // anahtarın ikinci tıklaması
     var a = e.target.getAttribute('data-a'); if (!a) return;
+    setTimeout(function () { // önce titreşim çalsın
+      if (dead) return;
     if (a === 'snd') { soundOn = !soundOn; store('sapan-sound', soundOn); setPause(true); tone(523, 0.15, 0.1); return; }
     if (a === 'exit') { onExit(); return; }
     if (a === 'new') newGame();
     setPause(false);
+    }, 50);
   };
   function onHide() { if (document.hidden) setPause(true); }
   document.addEventListener('visibilitychange', onHide);

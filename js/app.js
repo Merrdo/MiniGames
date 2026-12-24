@@ -55,4 +55,4 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator
 scores();requestAnimationFrame(frame);
 addEventListener('scroll',function(){scrollTo(0,0)});
 // iOS dokunuş titreşimi yalnızca gerçek dokunuşla çalışır
-$('play').onclick=function(e){if(e.target.tagName==='INPUT'||dragged)return;if(cur===0)launch();else target=0};
+$('play').onclick=function(e){if(e.target.tagName==='INPUT'||dragged)return;if(cur===0)setTimeout(launch,50);else target=0}; // önce titreşim, sonra açılış
