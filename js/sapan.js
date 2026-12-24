@@ -294,6 +294,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function fire() {
     var v = velocity(); aim = null;
+    if (boss && boss.busy()) return;
     if (!v || state !== 'aim' || incoming || (!armed() && ammo <= 0)) return;
     var iron = armed();
     // balyoz normal top hakkını azaltmaz ama yıldız hesabında atılmış sayılır
@@ -644,6 +645,7 @@ export function createSapan(root, onExit, start, onHome) {
     });
 
     drawFlyers();
+    if (boss) boss.intro(g, WW, WH, FONT);
     if (state === 'over') lost();
     if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;
