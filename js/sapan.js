@@ -149,7 +149,7 @@ export function createSapan(root, onExit, start, onHome) {
   function shop() { // duraklatma menüsünden ya da kayıp ekranından
     if (shopping) return;
     shopping = true; paused = true; aim = null; pid = null; menu.classList.remove('on');
-    openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () {
+    openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () { // kapanmaya başlarken
       if (dead) return;
       shopping = false; paused = false; coins = load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
       if (pending && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
@@ -657,9 +657,10 @@ export function createSapan(root, onExit, start, onHome) {
     if (dead) return;
     var dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
     if (!paused) update(dt);
-    var lostUi = state === 'over' && stateT > 2.1 && !paused, ly = OY + Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) * K;
+    var under = !paused || shopping; // dükkan açıkken kayıp ekranı altta aynen durur
+    var lostUi = state === 'over' && stateT > 2.1 && under, ly = OY + Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) * K;
     pauseBtn.style.display = state === 'over' ? 'none' : '';
-    homeBtn.style.display = state === 'over' && !paused ? 'grid' : 'none';
+    homeBtn.style.display = state === 'over' && under ? 'grid' : 'none';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
     retry.style.top = ly + 'px'; shopBtn.style.top = ly + (H < 700 ? 72 : 82) + 'px';
     draw();
