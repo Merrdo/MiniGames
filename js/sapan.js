@@ -142,7 +142,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (p.dead) return;
     p.cool = 0.12;
     if (--p.hp > 0) { p.pop = 0.5; tone(160, 0.09, 0.08, 'square'); return; }
-    p.dead = true; if (ro) ro.disconnect();
+    p.dead = true;
     combo++; comboT = 1;
     score += 10 * Math.min(combo, 20);
     pops.push({ x: p.x, y: p.y, t: 0, v: 10 * Math.min(combo, 20) });
@@ -309,8 +309,9 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
-    g.fillStyle = t[1]; round(cx - 36, cy - 2, 72, 16, 8); g.fill();
-    g.fillStyle = PAPER; round(cx - 36, cy - 5, 10, 8, 4); g.fill(); round(cx + 26, cy - 5, 10, 8, 4); g.fill();
+    g.fillStyle = INK; round(cx - 36, cy - 2, 72, 22, 11); g.fill();
+    g.fillStyle = PAPER; round(cx - 36, cy - 6, 72, 22, 11); g.fill();
+    text('+1', cx, cy + 6, 14, INK);
 
     /* toplar */
     balls.forEach(function (b) {
@@ -326,12 +327,12 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* sapan */
     var ly = launchY(), v = velocity(), px = WW / 2, py = ly;
-    if (state !== 'aim') fork(ly);
+    if (state !== 'aim') { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
     if (state === 'aim') {
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }
-      fork(ly);
-      g.strokeStyle = PAPER; g.lineWidth = 3;
+      g.lineWidth = 4; g.strokeStyle = INK;
       g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.lineTo(px, py); g.lineTo(WW / 2 + 24, ly); g.stroke();
+      disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER);
       disc(px, py, BR + 2, PAPER);
       if (v) { // yol tahmini
         var b = { x: WW / 2, y: ly, vx: v.x, vy: v.y }, n = 0;
@@ -376,12 +377,6 @@ export function createSapan(root, onExit, start, onHome) {
       g.restore();
     }
   }
-  function fork(y) {
-    g.strokeStyle = theme()[1]; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
-    g.moveTo(WW / 2 - 24, y); g.quadraticCurveTo(WW / 2 - 22, y + 24, WW / 2, y + 26);
-    g.quadraticCurveTo(WW / 2 + 22, y + 24, WW / 2 + 24, y);
-    g.moveTo(WW / 2, y + 26); g.lineTo(WW / 2, y + 44); g.stroke();
-  }
   function round(x, y, w, h, r) {
     g.beginPath();
     g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
@@ -403,9 +398,7 @@ export function createSapan(root, onExit, start, onHome) {
   cv.addEventListener('pointermove', function (e) {
     if (e.pointerId !== pid || !aim) return;
     var p = pos(e); aim.x = p.x; aim.y = p.y;
-    var v = velocity(), n = v ? Math.ceil(v.p * 5) : 0;
-    if (n !== tick) { if (n > tick) { tone(180 + n * 45, 0.04, 0.04); buzz(n === 5 ? 14 : 4); } tick = n; }
-  });
+    });
   cv.addEventListener('pointerup', function (e) { if (e.pointerId === pid) { pid = null; fire(); } });
   ['touchstart', 'touchmove', 'touchend'].forEach(function (n) { cv.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
   cv.addEventListener('pointercancel', function (e) { if (e.pointerId === pid) { pid = null; aim = null; } });
@@ -455,6 +448,7 @@ export function createSapan(root, onExit, start, onHome) {
   var had = restore();
   if (!had) level = start || load('sapan-max') || 1; else if (start && start !== level) { level = start; had = false; }
   if (!had) newGame();
+  if (soundOn) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   store('sapan-max', Math.max(load('sapan-max') || 1, level));
   requestAnimationFrame(frame);
 
@@ -462,7 +456,7 @@ export function createSapan(root, onExit, start, onHome) {
   var ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
   if (ro) ro.observe(stage);
   return { destroy: function () {
-    dead = true;
+    dead = true; if (ro) ro.disconnect();
     if (state === "win") { level++; build(); save(); }
     window.removeEventListener('resize', layout);
     document.removeEventListener('visibilitychange', onHide);
