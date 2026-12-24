@@ -23,13 +23,14 @@ export function createSapan(root, onExit, start, onHome) {
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
+  // Sert engelden düşen para. İleride şans sistemi coinChance()'e bağlanacak.
+  var COIN_CHANCE = 0.10, COIN_VALUE = 5;
+  var COIN_FLOOR = 30; // paranın çarptığı hiza: ekranın altından yükseklik (büyüt = yukarı)
+  function coinChance() { return COIN_CHANCE; }
+  function isTarget(p) { return !p.dead && p.type === 'n'; } // sert engel, bomba ve bölücü şart değil
+
+  var drops = [], walletT = 0;
   var boss = null, pegs = [], balls = [], bits = [], rings = [], fuses = [];
-  /* ---------- Para düşmesi ayarları ---------- */
-  var COIN_CHANCE = 0.10; // kırılan engelden para çıkma olasılığı (ileride şans sistemine bağlanacak)
-  var COIN_VALUE = 5;
-  var COIN_FLOOR = 22;    // paranın paraya dönüştüğü çizgi: alt kenardan bu kadar yukarıda
-  var drops = [], walletT = 0, walletBump = 0;
-  function luck() { return COIN_CHANCE; }
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
   var coins = devOn() ? Infinity : load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
   var pending = load('sapan-stock') || 0, incoming = 0, flyers = [], shopping = false;
@@ -66,8 +67,7 @@ export function createSapan(root, onExit, start, onHome) {
       ammo: easy ? 8 : hard ? (tier ? 5 : 6) : Math.max(4, 7 - Math.floor((tier + 1) / 2)),
       bombs: easy ? 3 : tier ? 1 : 2,
       splits: 1,
-      // çift vuruşluk gri engel sayısı: bölümü geçmek için şart değil, yalnızca zorlaştırır
-      armor: n < 3 ? 0 : easy ? Math.min(2, tier + 1) : Math.min(8, 2 + tier + Math.floor(p / 2))
+      armor: n < 3 ? 0 : easy ? Math.min(2, tier) : Math.min(7, 2 + tier + Math.floor(p / 3)) // sert engel sayısı
     };
   }
   function seeded(n) { var a = Math.imul(n, 2654435761) >>> 0; return function () {
@@ -92,23 +92,24 @@ export function createSapan(root, onExit, start, onHome) {
       for (i = 0; i < 7; i++) add(180 + Math.cos(i / 7 * TAU) * 68, mid + Math.sin(i / 7 * TAU) * 68);
       for (i = 0; i < 16; i++) add(180 + Math.cos(i / 16 * TAU) * 142, mid + Math.sin(i / 16 * TAU) * Math.min(150, hh / 2));
     } else if (kind === 2) { // dalgalar
-      for (r = 0; r < 4; r++) for (c = 0; c < 7; c++) add(33 + c * 49, top + 40 + r * 76 + Math.sin(c * 1.05 + r + phase) * 22);
+      for (r = 0; r < 4; r++) for (c = 0; c < 7; c++) add(180 + (c - 3) * 51 / squeeze, top + 40 + r * 76 + Math.sin(c * 1.05 + r + phase) * 22);
     } else if (kind === 3) { // ok uçları
       for (r = 0; r < 4; r++) for (i = -3; i <= 3; i++) add(180 + i * 50, top + 24 + r * 72 + Math.abs(i) * 25);
     } else { // iki küme
-      [[92, top + 90], [268, top + 90], [180, bottom - 80]].forEach(function (o) {
+      [[88, top + 90], [272, top + 90], [180, bottom - 80]].forEach(function (o) {
         add(o[0], o[1]);
-        for (i = 0; i < 6; i++) add(o[0] + Math.cos(i / 6 * TAU) * 58, o[1] + Math.sin(i / 6 * TAU) * 58);
+        for (i = 0; i < 6; i++) add(o[0] + Math.cos(i / 6 * TAU) * 60, o[1] + Math.sin(i / 6 * TAU) * 60);
       });
     }
     pegs = pts.map(function (p) { return { x: p[0], y: p[1], r: 15, type: 'n', hp: 1, col: p[1] < mid ? 2 : 3, pop: 0, cool: 0 }; });
     var order = pegs.slice(), n = 0;
     for (i = order.length - 1; i > 0; i--) { var j = rnd() * (i + 1) | 0, tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
-    function give(type, count) { for (var j = 0; j < count && n < order.length; j++, n++) { order[n].type = type; } }
+    armorUp(plan(level).armor, kind, top, mid, bottom);
+    order = order.filter(function (p) { return p.type === 'n'; });
+    function give(type, count) { for (var j = 0; j < count && n < order.length; j++, n++) { order[n].type = type; if (type === 'h') order[n].hp = 2; } }
     var d = plan(level);
     give('b', d.bombs);
     give('s', d.splits);
-    shields(Math.min(d.armor, Math.floor(pegs.length * 0.35)));
     if (d.hard) pegs = special(level, mid);
     boss = d.boss ? createBoss(level, WH, launchY(), hooks) : null;
     if (boss) pegs = [];
@@ -117,32 +118,25 @@ export function createSapan(root, onExit, start, onHome) {
     msg = boss ? 'işaretli kafaya vur!' : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
-  // Gri engeller rastgele değil, sağ-sol simetrik dizilişlerle yerleşir.
-  // [merkezden uzaklık 0..1, yükseklik 0 (üst) .. 1 (alt)]; uzaklık 0 ise tek, değilse aynalı çift
-  var SHAPES = [
-    [[0, 0.85], [0.36, 0.72], [0.72, 0.6], [0.4, 0.15], [0, 0.4], [0.9, 0.25]], // kalkan
-    [[0.95, 0.7], [0.95, 0.3], [0.55, 0.5], [0, 0.1], [0.6, 1], [0, 0.9]],      // yan tamponlar
-    [[0.3, 0], [0.8, 0.12], [0, 0.45], [0.95, 0.55], [0.45, 0.9], [0, 1]],      // taç
-    [[0, 0.3], [0.35, 0.5], [0, 0.72], [0.8, 0.15], [0.8, 0.85], [0, 0]],       // elmas çekirdek
-    [[0.95, 0.35], [0.65, 0.6], [0.35, 0.85], [0, 0.35], [0.7, 0], [0, 0.6]]    // huni
-  ];
-  function shields(count) {
-    if (!count || !pegs.length) return;
-    var ys = pegs.map(function (p) { return p.y; }), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-    var shape = SHAPES[(level + Math.floor(level / 5)) % SHAPES.length];
-    function take(x, y) {
-      var best = null, bd = 1e9;
-      pegs.forEach(function (p) { var d = Math.hypot(p.x - x, p.y - y); if (p.type === 'n' && d < bd) { bd = d; best = p; } });
-      if (best) { best.type = 'h'; best.hp = 2; count--; }
-      return best;
+  // Sert engeller rastgele değil: her dizilişte aynalı bir şekil kurar, aralarından top geçer
+  function armorUp(count, kind, top, mid, bottom) {
+    if (!count) return;
+    var shape = [ // [ortadaki nokta, aynalı çiftler: [merkezden uzaklık, y]]
+      [[0, top + 204], [[82, top + 146], [110, top + 88], [27, top + 262], [137, top + 262]]], // petek: V kalkan
+      [[0, mid], [[100, mid + 105], [100, mid - 105], [142, mid], [68, mid]]],                 // halka: göbek ve köşeler
+      [[0, top + 192], [[102, top + 116], [51, top + 268], [153, top + 210], [102, top + 40]]],  // dalga: şaşırtmalı tamponlar
+      [[0, top + 96], [[100, top + 218], [150, top + 99], [50, top + 265], [100, top + 74]]],  // ok: ucu ve kanatlar
+      [[0, bottom - 80], [[92, top + 90], [60, bottom - 80], [92, top + 38], [152, top + 90]]] // küme: göbekler
+    ][kind];
+    var placed = 0;
+    function mark(dx, y) {
+      var found = null, near = 70;
+      pegs.forEach(function (p) { var d = Math.hypot(p.x - 180 - dx, p.y - y); if (p.type === 'n' && d < near) { near = d; found = p; } });
+      if (found && placed < count) { found.type = 'h'; found.hp = 2; placed++; }
     }
-    shape.forEach(function (a) {
-      var y = y0 + (y1 - y0) * a[1];
-      if (!a[0]) { if (count > 0) take(180, y); return; }
-      if (count < 2) return;
-      var one = take(180 - a[0] * 150, y);
-      if (one) take(360 - one.x, one.y);
-    });
+    if (count % 2) mark(shape[0][0], shape[0][1]);
+    shape[1].forEach(function (o) { if (count - placed >= 2) { mark(-o[0], o[1]); mark(o[0], o[1]); } });
+    if (placed < count) mark(shape[0][0], shape[0][1]);
   }
   function theme() { if (isBoss(level)) return BOSS_THEME; return plan(level).hard ? HARD : THEMES[(level - 1) % THEMES.length]; }
   function paintTheme() {
@@ -250,86 +244,62 @@ export function createSapan(root, onExit, start, onHome) {
     tone(330 * Math.pow(2, [0, 2, 4, 7, 9][(combo - 1) % 5] / 12 + Math.min(2, Math.floor((combo - 1) / 5))), 0.18, 0.09);
     buzz(7);
     shake = Math.min(7, shake + 1.2);
+    if (p.type === 'h' && Math.random() < coinChance()) dropCoin(p.x, p.y);
     if (p.type === 'b') fuses.push({ x: p.x, y: p.y, t: 0.09 });
-    if (Math.random() < luck()) dropCoin(p.x, p.y);
   }
-  /* ---------- Düşen para ---------- */
-  function dropCoin(x, y) {
-    // cüzdana hemen yazılır (çıkış/yeniden başlatmada kaybolmaz); ekrandaki sayaç para yere değince artar
+  function dropCoin(x, y) { // para hemen cüzdana yazılır (çıkılsa da kaybolmaz), ekranda sonra görünür
     coins += COIN_VALUE; if (!devOn()) store('sapan-coins', coins);
-    drops.push({ x: x, y: y, vx: (Math.random() - 0.5) * 70, vy: -230, t: 0, hit: -1 });
-    rings.push({ x: x, y: y, t: 0, c: '#FFE27A', to: 44 });
-    tone(988, 0.12, 0.07, 'triangle', 0.05);
+    drops.push({ x: x, y: y, vx: (Math.random() - 0.5) * 70, vy: -300, t: 0, hit: -1, spark: 0 });
+    rings.push({ x: x, y: y, t: 0, c: '#FFC93C', to: 46 }); tone(990, 0.12, 0.07, 'sine');
   }
-  function updateDrops(dt) {
-    var floor = WH - COIN_FLOOR;
-    for (var i = drops.length - 1; i >= 0; i--) {
-      var d = drops[i]; d.t += dt;
-      if (d.hit >= 0) { d.hit += dt; if (d.hit > 0.85) drops.splice(i, 1); continue; }
-      d.vy = Math.min(640, d.vy + 820 * dt); d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 1 - dt * 0.8;
-      if (d.x < 24 || d.x > WW - 24) { d.x = Math.max(24, Math.min(WW - 24, d.x)); d.vx *= -0.7; }
-      if (d.y < floor) continue;
-      d.y = floor; d.hit = 0; walletT = 2.2; walletBump = 1;
-      rings.push({ x: d.x, y: d.y, t: 0, c: '#FFE27A', to: 46 });
-      for (var j = 0; j < 12; j++) { var a = -Math.PI * (0.08 + 0.84 * j / 11), v = 110 + Math.random() * 130;
-        bits.push({ x: d.x, y: d.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, c: j % 3 ? '#FFC93C' : PAPER, r: 2 + Math.random() * 2.5, a: a }); }
-      jingle('coin');
+  function moveDrops(dt) {
+    for (var i = 0; i < drops.length; i++) {
+      var q = drops[i]; q.t += dt;
+      if (q.hit < 0) { // düşüyor
+        q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.x < 16 || q.x > WW - 16) { q.vx = -q.vx; q.x = Math.max(16, Math.min(WW - 16, q.x)); }
+        if ((q.spark -= dt) <= 0) { q.spark = 0.05; bits.push({ x: q.x + (Math.random() - 0.5) * 12, y: q.y - 8, vx: 0, vy: -40, t: 0.25, c: '#FFE9A8', r: 3.5 }); }
+        if (q.y >= WH - COIN_FLOOR) { // yere çarptı: paraya dönüşür
+          q.y = WH - COIN_FLOOR; q.hit = 0; shake = Math.max(shake, 3); jingle('coin');
+          rings.push({ x: q.x, y: q.y, t: 0, c: '#FFC93C', to: 58 }); rings.push({ x: q.x, y: q.y, t: 0, c: PAPER, to: 34 });
+          for (var j = 0; j < 12; j++) { var a = -Math.PI * (j + 0.5) / 12, v = 110 + Math.random() * 130; bits.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, c: j % 3 ? '#FFC93C' : PAPER, r: 2 + Math.random() * 3 }); }
+        }
+      } else {
+        q.hit += dt; walletT = 1.4;
+        if (q.hit >= 1.1) { drops.splice(i--, 1); tone(784, 0.1, 0.06); }
+      }
     }
-    walletT = Math.max(0, walletT - dt); walletBump = Math.max(0, walletBump - dt * 4);
+    if (!drops.length) walletT = Math.max(0, walletT - dt);
   }
-  function gold(x, y, r, turn) { // kendi ekseninde dönen altın
-    var w = Math.max(0.35, Math.abs(Math.cos(turn)));
-    g.save(); g.translate(x, y); g.scale(w, 1);
-    disc(0, 0, r + 2, INK); disc(0, 0, r, '#FFC93C');
-    g.strokeStyle = '#D99A1E'; g.lineWidth = r * 0.22; g.beginPath(); g.arc(0, 0, r * 0.58, 0, TAU); g.stroke();
-    g.strokeStyle = '#FFF3B8'; g.lineWidth = r * 0.18; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r * 0.8, Math.PI * 1.1, Math.PI * 1.45); g.stroke();
-    g.restore();
-  }
-  function glint(x, y, r, c) {
-    g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r);
-    g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r);
-    g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
+  var WALLET = { x: 20, y: 110 };
+  function spinCoin(x, y, scale, spin) {
+    g.save(); g.translate(x, y); g.scale(scale * Math.max(0.18, Math.abs(Math.cos(spin))), scale);
+    disc(0, 0, 12.5, INK); coin(0, 0); g.restore();
   }
   function drawDrops() {
-    var flying = 0;
-    drops.forEach(function (d) {
-      if (d.hit < 0) {
-        flying++;
-        g.save();
-        g.globalAlpha = 0.22 + Math.sin(d.t * 9) * 0.06; disc(d.x, d.y, 19, '#FFE27A');
-        for (var i = 1; i <= 4; i++) { // arkasında ışıltılı iz
-          var q = (d.t * 2.2 + i / 4) % 1;
-          g.globalAlpha = 1 - q;
-          glint(d.x + Math.sin(i * 2.4 + d.t * 3) * 9 - d.vx * q * 0.12, d.y - d.vy * q * 0.11, 5 * (1 - q) + 1, i % 2 ? '#FFE27A' : PAPER);
-        }
-        g.restore();
-        gold(d.x, d.y, 12 * Math.min(1, 0.4 + d.t * 4), d.t * 9);
-        return;
-      }
-      var k = d.hit / 0.85, up = 1 - Math.pow(1 - Math.min(1, k * 1.6), 3);
-      var x = Math.max(34, Math.min(WW - 34, d.x)), y = d.y - 8 - up * 26;
-      g.save();
-      g.globalAlpha = Math.min(1, (1 - k) * 3);
-      var sc = back(Math.min(1, d.hit / 0.25)); g.translate(x, y); g.scale(sc, sc);
-      g.font = '900 24px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INK; g.strokeText('+' + COIN_VALUE, 9, 0);
-      g.fillStyle = '#FFD84D'; g.fillText('+' + COIN_VALUE, 9, 0);
-      gold(-19, 0, 8, 0);
-      g.restore();
-    });
-    if (walletT > 0 && state !== 'over') { // sol altta kısa süre görünen cüzdan
-      var label = devOn() ? '∞' : String(coins - flying * COIN_VALUE);
-      g.save();
-      g.globalAlpha = Math.min(1, walletT * 3);
-      g.font = '800 14px ' + FONT;
-      var wide = g.measureText(label).width + 36, s = 1 + walletBump * 0.18;
-      g.translate(10 + wide / 2, WH - COIN_FLOOR); g.scale(s, s);
-      g.fillStyle = INK; round(-wide / 2, -10, wide, 24, 12); g.fill();
-      g.fillStyle = PAPER; round(-wide / 2, -13, wide, 24, 12); g.fill();
-      gold(-wide / 2 + 14, -1, 7, 0);
-      text(label, 8, -0.5, 14, INK);
-      g.restore();
+    if (walletT > 0) { // cüzdan göstergesi: yalnızca para geldiğinde
+      var waiting = 0, bump = 0;
+      drops.forEach(function (q) { if (q.hit < 1.1) waiting += COIN_VALUE; });
+      if (!drops.length) bump = Math.max(0, (walletT - 1.15) / 0.25);
+      var label = devOn() ? '∞' : String(coins - waiting);
+      g.save(); g.globalAlpha = Math.min(1, walletT * 4); g.translate(WALLET.x, WALLET.y); g.scale(1 + bump * 0.14, 1 + bump * 0.14);
+      g.font = '800 15px ' + FONT;
+      g.fillStyle = INK; round(-6, -14, g.measureText(label).width + 40, 28, 14); g.fill();
+      spinCoin(8, 0, 0.8, 0); text(label, 23, 1, 15, PAPER, 'left'); g.restore();
     }
+    drops.forEach(function (q) {
+      if (q.hit < 0) { disc(q.x, q.y, 17 + Math.sin(q.t * 14) * 2, 'rgba(255,233,168,.3)'); spinCoin(q.x, q.y, 1.1, q.t * 11); return; }
+      var x = Math.max(34, Math.min(WW - 34, q.x));
+      if (q.hit < 0.6) { // +5 yazısı zıplayarak belirir
+        var k = Math.min(1, q.hit / 0.25), sc = back(k), y = q.y - 16 - 26 * (1 - Math.pow(1 - q.hit / 0.6, 3));
+        g.save(); g.translate(x, y); g.scale(sc, sc); g.lineJoin = 'round';
+        g.font = '800 24px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = INK;
+        g.strokeText('+' + COIN_VALUE, -9, 0); text('+' + COIN_VALUE, -9, 0, 24, '#FFC93C'); spinCoin(24, 0, 0.9, 0); g.restore();
+      } else { // cüzdana uçar
+        var f = Math.min(1, (q.hit - 0.6) / 0.5), e = f * f * (3 - 2 * f), sy = q.y - 42, tx = WALLET.x + 8;
+        spinCoin(x + (tx - x) * e - Math.sin(e * Math.PI) * 30, sy + (WALLET.y - sy) * e, 1.1 - 0.3 * e, f * 9);
+      }
+    });
   }
   function blast(f) {
     rings.push({ x: f.x, y: f.y, t: 0, c: PAPER, to: 82, fill: true });
@@ -414,6 +384,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (combo >= 6) { msg = combo >= 14 ? 'inanılmaz!' : combo >= 10 ? 'harika!' : 'güzel!'; msgT = 1.2; }
     if (!targets()) {
       state = 'win'; stateT = 0;
+      pegs.filter(function (p) { return p.type === 'h'; }).forEach(function (p, i) { p.gone = 0.1 + i * 0.07; }); // kalan sert engeller dağılır
       // cüzdan: eski bölüm çok az verir; kalan top bonusu yalnızca yeni bölümde ve bölümün kendi toplarından
       old = !!(load('sapan-stars') || {})[level] || (load('sapan-max') || 1) > level;
       bonus = old ? 0 : Math.max(0, Math.min(plan(level).ammo, ammo - bought)) * 250;
@@ -456,14 +427,18 @@ export function createSapan(root, onExit, start, onHome) {
       if (fuses[i].t <= 0) blast(fuses.splice(i, 1)[0]);
     }
     if (state === 'fly' && !balls.length && !fuses.length && !(boss && boss.busy())) endShot();
-        if (state === 'win' && stateT > 1.7 && !drops.length) { slide(function () { level++; build(); save(); }); }
+    moveDrops(dt);
+    pegs.forEach(function (p) {
+      if (p.dead || !p.gone || (p.gone -= dt) > 0) return;
+      p.dead = true; hooks.spark(p.x, p.y, PAPER, 8); hooks.ring(p.x, p.y, PAPER, 30); tone(200, 0.05, 0.03, 'sine');
+    });
+    if (state === 'win' && stateT > 1.7 && !drops.length) { slide(function () { level++; build(); save(); }); }
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
     bits = bits.filter(function (q) { return q.t < 0.6; });
     rings.forEach(function (q) { q.t += dt; });
     rings = rings.filter(function (q) { return q.t < 0.35; });
-    updateDrops(dt);
     shake = Math.max(0, shake - dt * 30);
     pops.forEach(function (q) { q.t += dt; }); pops = pops.filter(function (q) { return q.t < 0.7; });
     comboT = Math.max(0, comboT - dt * 4);
@@ -482,23 +457,23 @@ export function createSapan(root, onExit, start, onHome) {
   }
   // Elle tasarlanmış zor bölümler: n normal, h kırılmaz, b bomba, s bölücü
   function special(n, mid) {
-    var list = [], k = n / 8 - 1, late = k >= 4; // sonraki turlarda birkaç engel daha
+    var list = [], k = n / 8 - 1;
     function put(type, x, dy) {
       list.push({ x: x, y: mid + dy, r: 15, type: type, hp: type === 'h' ? 2 : 1, col: dy < 0 ? 2 : 3, pop: 1, cool: 0 });
     }
     function row(types, x, step, dy) { for (var i = 0; i < types.length; i++) if (types[i] !== ' ') put(types[i], x + i * step, dy); }
     function ring(types, radius, turn) { for (var i = 0; i < types.length; i++) { var a = i / types.length * TAU + turn; put(types[i], 180 + Math.cos(a) * radius, Math.sin(a) * radius); } }
-    if (k % 4 === 0) { // kale: tek kapı bombayla açılır
+    if (k % 4 === 0) { // kale: kapının ortasında bomba, iki yanda direk
       put('s', 180, -125); row('nnn', 126, 54, -65); row('nnn', 126, 54, -15); row('nnn', 126, 54, 35);
-      row('hhbhh', 72, 54, 100); (late ? [-40, 25] : [-10]).forEach(function (y) { put('h', 60, y); put('h', 300, y); });
+      row('h b h', 72, 54, 100); [-40, 25].forEach(function (y) { put('h', 60, y); put('h', 300, y); });
     } else if (k % 4 === 1) { // elmas
-      put('h', 180, -140); row('n n', 126, 54, -95); row('h s h', 72, 54, -48); row('b n n b', 36, 48, 0);
-      row(late ? 'h n h' : 'n n n', 72, 54, 48); row('n n', 126, 54, 95); put('h', 180, 140);
-    } else if (k % 4 === 2) { // sıralı duvarlar
-      row('nnnnnn', 45, 54, -115); row('hnh hnh', 36, 48, -55); row('b n s n b', 36, 36, 5);
-      row(late ? 'hh hh' : 'hn nh', 72, 54, 65); row('nnnn', 99, 54, 125);
-    } else { // çifte halka
-      ring('hnnhnnhnnhnn', 138, 0); ring(late ? 'hnhnhn' : 'nnnnnn', 70, Math.PI / 6); put('b', 180, 0);
+      put('h', 180, -140); row('n n', 126, 54, -95); row('n s n', 72, 54, -48); row('b n n b', 36, 48, 0);
+      row('h n h', 72, 54, 48); row('n n', 126, 54, 95); put('h', 180, 140);
+    } else if (k % 4 === 2) { // sıralı duvarlar, arada tamponlar
+      row('nnnnnn', 45, 54, -115); row('nhn nhn', 36, 48, -55); row('b n s n b', 36, 36, 5);
+      row('hn nh', 72, 54, 65); row('nnnn', 99, 54, 125);
+    } else { // çifte halka, dört yönde kalkan
+      ring('hnnhnnhnnhnn', 138, 0); ring('nnnnnn', 70, Math.PI / 6); put('b', 180, 0);
     }
     return list;
   }
@@ -511,8 +486,7 @@ export function createSapan(root, onExit, start, onHome) {
       cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' }).onfinish = function () { sliding = false; };
     };
   }
-  function needed(p) { return !p.dead && p.type === 'n'; } // bölümü bitirmek için kırılması gerekenler
-  function targets() { return boss ? boss.left() : pegs.filter(needed).length; }
+  function targets() { return boss ? boss.left() : pegs.filter(isTarget).length; }
   function flame(x, y, k, t) { // titreşen alev ve sıçrayan kıvılcımlar
     var sway = Math.sin(t * 11) * 1.6 * k, h = (9 + Math.sin(t * 17) * 1.8 + Math.sin(t * 29) * 1) * k;
     function drop(s, c) {
@@ -605,7 +579,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function coin(x, y) { disc(x, y, 10, '#FFC93C'); g.strokeStyle = '#D99A1E'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.stroke(); }
   function stats(y) { // kalan hedefler top olarak, puan ve cüzdan kutu olarak
-    var left = pegs.filter(needed);
+    var left = pegs.filter(isTarget);
     var more = left.length > 7 ? left.length - 6 : 0, list = more ? left.slice(0, 6) : left;
     var n = list.length + (more ? 1 : 0), x0 = WW / 2 - (n - 1) * 19;
     list.forEach(function (p, i) {
@@ -856,7 +830,7 @@ export function createSapan(root, onExit, start, onHome) {
   var had = restore();
   if (!had) level = start || load('sapan-max') || 1; else if (start && start !== level) { level = start; had = false; }
   if (!had) newGame();
-  else if (!boss && !targets()) endShot(); // eski kayıtta yalnızca gri engel kaldıysa bölüm tamamdır
+  else if (!targets()) endShot(); // eski kayıtta yalnızca sert engel kaldıysa bölüm geçilmiş sayılır
   if (soundOn) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   store('sapan-max', Math.max(load('sapan-max') || 1, level));
   requestAnimationFrame(frame);
