@@ -25,7 +25,7 @@ function frame(t){
  var w=cards[0].offsetWidth+18,tilt=Math.max(-1,Math.min(1,vel/6));
  cards.forEach(function(c,i){var d=i-pos,a=Math.min(1,Math.abs(d)),s=1-a*.14-(i===cur?press*.045:0);
   c.style.transform='translate3d('+d*w+'px,'+a*16+'px,0) rotate('+(d*3-tilt*1.5)+'deg) scale('+s+')';
-  c.style.opacity=1-a*.3});
+  c.style.opacity=1});
  var n=Math.round(clamp(pos));
  if(n!==cur){if(cur>=0)buzz(6);cur=n;document.documentElement.style.background=document.body.style.background=GAMES[n].bg;[].forEach.call($('dots').children,function(e,i){e.className=i===n?'on':''})}
  if(!open)requestAnimationFrame(frame)}

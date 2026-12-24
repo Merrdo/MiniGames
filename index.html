@@ -11,7 +11,7 @@ html,body{width:100%;height:var(--full-h,100%);overflow:hidden;background:#1F34A
 body{transition:background .5s}
 h1{position:absolute;top:calc(var(--full-h,100vh)*.09);left:28px;font-size:34px;font-weight:800}
 #rail{position:absolute;inset:0;touch-action:none;perspective:1100px;cursor:grab}
-.card{position:absolute;left:50%;top:54%;width:min(74vw,320px);height:min(calc(var(--full-h,100vh)*.56),460px);margin:calc(min(calc(var(--full-h,100vh)*.56),460px)/-2) 0 0 calc(min(74vw,320px)/-2);border-radius:34px;background:var(--c);box-shadow:0 26px 50px #0006;display:flex;flex-direction:column;padding:24px;overflow:hidden;will-change:transform}
+.card{position:absolute;left:50%;top:54%;width:min(74vw,320px);height:min(calc(var(--full-h,100vh)*.56),460px);margin:calc(min(calc(var(--full-h,100vh)*.56),460px)/-2) 0 0 calc(min(74vw,320px)/-2);border-radius:34px;background:var(--c);box-shadow:0 26px 50px #14142B;display:flex;flex-direction:column;padding:24px;overflow:hidden;will-change:transform}
 .art{flex:1;position:relative;will-change:transform}
 .art i{position:absolute;display:block}
 h2{font-size:36px}p{opacity:.85;margin:4px 0 16px}
@@ -24,28 +24,28 @@ h2{font-size:36px}p{opacity:.85;margin:4px 0 16px}
 iframe{width:100%;height:100%;border:0;display:block}
 #cover{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:800;pointer-events:none;transition:opacity .3s}
 #host{position:absolute;inset:0;overflow:hidden}canvas{display:block;touch-action:none}
-.pause{position:absolute;width:44px;height:44px;border-radius:50%;border:1px solid #fff4;background:#fff2;color:#FFF6E4;font:800 15px inherit;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.menu{position:absolute;inset:0;display:grid;place-items:center;background:#0b0d1a99;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:.25s}
+.pause{position:absolute;width:44px;height:44px;border-radius:50%;border:1px solid #FFF6E4;background:#2A2F45;color:#FFF6E4;font:800 15px inherit;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.menu{position:absolute;inset:0;display:grid;place-items:center;background:#14142B;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:.25s}
 .menu.on{opacity:1;visibility:visible}
 .menu>div{width:min(78vw,300px);display:flex;flex-direction:column;gap:10px;text-align:center;transform:translateY(30px) scale(.9);transition:.4s cubic-bezier(.3,1.5,.5,1)}
 .menu.on>div{transform:none}
-.menu label{border:0;border-radius:18px;padding:15px;background:#fff2;color:#FFF6E4;font:700 17px ui-rounded,system-ui,sans-serif}
+.menu label{border:0;border-radius:18px;padding:15px;background:#2A2F45;color:#FFF6E4;font:700 17px ui-rounded,system-ui,sans-serif}
 .menu label:first-of-type{background:#FFF6E4;color:#14142B}
 .pause:active,.menu label:active{transform:scale(.94)}
 html,body{position:static;min-height:100%;overflow:hidden;overscroll-behavior:none}
 #rail{overflow:hidden;perspective:none}
-.card{box-shadow:0 10px 0 #0003,0 20px 30px #0003;padding:22px;border:0}
+.card{box-shadow:0 10px 0 #14142B,0 20px 30px #14142B;padding:22px;border:0}
 .card+.card{transform:translateX(calc(100% + 18px)) scale(.86)}
 .art{min-height:0}.art svg{width:100%;height:100%;display:block}
 p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-height:44px}
 .go span{display:flex;flex-direction:column;opacity:.9}.go strong{font-size:19px}
-.go b{font-weight:700;margin-left:auto;font-size:16px;box-shadow:0 4px 0 #14142B55}
-.pause{border:0;background:#FFF6E4;box-shadow:0 4px 0 #14142B55;backdrop-filter:none;-webkit-backdrop-filter:none}
+.go b{font-weight:700;margin-left:auto;font-size:16px;box-shadow:0 4px 0 #14142B}
+.pause{border:0;background:#FFF6E4;box-shadow:0 4px 0 #14142B;backdrop-filter:none;-webkit-backdrop-filter:none}
 .pause::before{content:"";position:absolute;left:15px;top:14px;width:5px;height:16px;border-radius:3px;background:#14142B;box-shadow:9px 0 0 #14142B}
-.menu{background:#14142B88;backdrop-filter:none;-webkit-backdrop-filter:none}
-.menu>div{background:#FFF6E4;color:#14142B;padding:24px;border-radius:30px;box-shadow:8px 10px 0 #14142B66}
+.menu{background:#14142B;backdrop-filter:none;-webkit-backdrop-filter:none}
+.menu>div{background:#FFF6E4;color:#14142B;padding:24px;border-radius:30px;box-shadow:8px 10px 0 #14142B}
 .menu h2{font-size:28px;margin-bottom:6px}
-.menu label{background:#14142B14;color:#14142B}.menu label:first-of-type{background:#14142B;color:#FFF6E4}
+.menu label{background:#EDE4D2;color:#14142B}.menu label:first-of-type{background:#14142B;color:#FFF6E4}
 .go b{background:#FFF6E4;color:#14142B;padding:12px 26px;border-radius:30px}
 .go b span{display:inline;opacity:1;pointer-events:none}
 .menu label{display:block}.menu label span{pointer-events:none}
@@ -64,22 +64,29 @@ p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-h
 .map,.map-scroll{position:absolute;inset:0}
 .map-scroll{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .path{position:relative;overflow:hidden}.path svg{display:block}.path path{fill:none;stroke-linecap:round}
-.node{position:absolute;width:58px;height:58px;margin:-29px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;font-size:21px;font-weight:800;box-shadow:0 5px 0 #0005}
-.node span,.rb span,.node small{pointer-events:none}
-.node small{position:absolute;top:-21px;display:flex;font-size:14px}.node small b{color:#FFC93C}.node small i{font-style:normal;color:#fff3}
-.node.now{width:72px;height:72px;margin:-36px;background:#FFC93C;font-size:27px;animation:now 1.8s ease-out infinite}.node:active{scale:.92}
-@keyframes now{0%{box-shadow:0 5px 0 #0005,0 0 0 0 #FFC93C99}100%{box-shadow:0 5px 0 #0005,0 0 0 22px #FFC93C00}}
-.fog{position:absolute;top:0;left:0;right:0;background:linear-gradient(var(--f) 60%,transparent);pointer-events:none}
-.fog em{position:absolute;bottom:34px;width:100%;text-align:center;font-style:normal;font-size:13px;font-weight:700;opacity:.6}
-header{position:absolute;top:0;left:0;right:0;padding:54px 18px 16px;display:flex;align-items:center;gap:14px;background:linear-gradient(var(--h) 70%,transparent)}
-header h2{flex:1;font-size:24px}header p{margin:0;padding:8px 14px;border-radius:20px;background:#0004;font-weight:800;color:#FFC93C;opacity:1}
+header{position:absolute;top:54px;left:20px;right:20px;display:flex;align-items:center;gap:14px}
+header h2{flex:1;font-size:26px}header p{margin:0;padding:9px 15px;border-radius:20px;background:var(--d);font-weight:800;color:#FFC93C;opacity:1}
+.grid{position:absolute;left:20px;right:20px;top:128px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 12px}
+.tile{aspect-ratio:1/1.12;border-radius:20px;background:#FFF6E4;color:#14142B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 5px 0 var(--d);animation:tile .35s cubic-bezier(.3,1.5,.5,1) both}
+.tile span{font-size:26px;font-weight:800}.tile span,.tile small,.rb span{pointer-events:none}
+.tile small{display:flex;gap:1px;font-size:13px;font-weight:800}.tile small b{color:#F2A900}.tile small i{font-style:normal;color:#D8CFBE}
+.tile.now{background:#FFC93C}.tile:active{scale:.93}
+.tile.lock{background:var(--d);box-shadow:none}.tile.lock svg{width:22px;height:22px;fill:#FFF6E4}
+@keyframes tile{from{transform:scale(.7)}}
 .map nav{position:absolute;bottom:26px;right:16px;display:flex;align-items:center;gap:8px}.map nav p{margin:0;font-weight:800}
 .rb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B}.rb.off{opacity:.3}.rb:active{scale:.9}
 .rb svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .card.sapan{padding:0}.sapan .art{padding:16px 12px 6px}
 .sapan .info{background:#FFF6E4;color:#14142B;padding:16px 22px 20px}.sapan h2{font-size:32px}.sapan p{margin:0 0 10px;opacity:.7}
 .sapan .go b{background:#2B46D9;color:#FFF6E4;box-shadow:0 5px 0 #14142B}
-.card+.card{border:3px dashed #FFF6E433}
+.card+.card{border:3px dashed #2A2F45}
+p,.go span,.sapan p{opacity:1}.sapan p{color:#5B5A6B}
+.card{box-shadow:0 9px 0 #14142B}.card+.card{border:0}
+#dots i{opacity:1;background:#8F9AD6}#dots i.on{background:#FFF6E4}
+.rb.off{opacity:1;visibility:hidden}
+@keyframes wave{50%{transform:scale(.85)}}
+.card svg [opacity]{opacity:1;fill:#3D4466;stroke:none}
+.card svg g[opacity]{fill:#B9BDD1}
 </style><script>
 /* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
@@ -87,6 +94,6 @@ document.documentElement.style.setProperty('--full-h',Math.max(innerHeight,docum
 full();addEventListener('resize',full);addEventListener('pageshow',full);
 addEventListener('orientationchange',function(){setTimeout(full,250)});
 </script></head><body>
-<h1>Minigames</h1><div id="rail"><div class="card sapan" style="--c:#2B46D9"><div class="art"><svg viewBox="0 0 260 260" preserveAspectRatio="xMidYMid meet"><circle cx="38" cy="65" r="12" fill="#1F34AC"/><circle cx="35" cy="61" r="12" fill="#FFC93C"/><circle cx="38" cy="99" r="12" fill="#1F34AC"/><circle cx="35" cy="95" r="12" fill="#FF6B57"/><circle cx="76" cy="54" r="12" fill="#1F34AC"/><circle cx="73" cy="50" r="12" fill="#FFC93C"/><circle cx="76" cy="88" r="12" fill="#1F34AC"/><circle cx="73" cy="84" r="12" fill="#FF6B57"/><circle cx="114" cy="43" r="12" fill="#1F34AC"/><circle cx="111" cy="39" r="12" fill="#FFF6E4"/><circle cx="114" cy="77" r="12" fill="#1F34AC"/><circle cx="111" cy="73" r="12" fill="#FF6B57"/><circle cx="152" cy="43" r="12" fill="#1F34AC"/><circle cx="149" cy="39" r="12" fill="#FFC93C"/><circle cx="152" cy="77" r="12" fill="#1F34AC"/><circle cx="149" cy="73" r="12" fill="#FF6B57"/><circle cx="190" cy="54" r="12" fill="#1F34AC"/><circle cx="187" cy="50" r="12" fill="#FFC93C"/><circle cx="190" cy="88" r="12" fill="#1F34AC"/><circle cx="187" cy="84" r="12" fill="#14142B"/><circle cx="228" cy="65" r="12" fill="#1F34AC"/><circle cx="225" cy="61" r="12" fill="#FFC93C"/><circle cx="228" cy="99" r="12" fill="#1F34AC"/><circle cx="225" cy="95" r="12" fill="#FF6B57"/><g fill="#FFF6E4"><circle cx="139" cy="146" r="3"/><circle cx="145" cy="132" r="3.5"/><circle cx="152" cy="119" r="4"/></g><g fill="none" stroke-linecap="round"><path d="M88 176C86 226 174 226 172 176M130 214V250" stroke="#14142B" stroke-width="17" transform="translate(0 6)"/><path d="M88 176C86 226 174 226 172 176M130 214V250" stroke="#D99A5B" stroke-width="16"/><path d="M121 230l18-4M121 240l18-4" stroke="#FFF6E4" stroke-width="4"/><path d="M88 178L124 204L172 178" stroke="#FF6B57" stroke-width="8" stroke-linejoin="round"/></g><circle cx="124" cy="196" r="17" fill="#FFF6E4"/><g fill="#14142B"><circle cx="88" cy="177" r="7"/><circle cx="172" cy="177" r="7"/></g></svg></div><div class="info"><h2>Sapan</h2><p>Çek, nişan al, patlat.</p><div class="go"><span>Bölüm<strong id="lvl">1</strong></span><span>En iyi<strong id="best">0</strong></span><b>Oyna</b></div></div><label id="play"><input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true"></label></div><div class="card" style="--c:#2A2F45"><div class="art"><svg viewBox="0 0 240 250"><rect x="30" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="30" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><g fill="#FFF6E4" opacity=".55"><circle cx="72" cy="77" r="17"/><path d="M168 59l20 34h-40z"/><path d="M64 156h16v10h10v16H80v10H64v-10H54v-16h10z"/><rect x="152" y="157" width="32" height="32" rx="8"/></g></svg></div><h2>Yakında</h2><p>Yeni oyunlar hazırlanıyor.</p><div class="go"><span>Durum<strong>Geliştiriliyor</strong></span></div></div></div><div id="dots"></div>
+<h1>Minigames</h1><div id="rail"><div class="card sapan" style="--c:#2B46D9"><div class="art"><svg viewBox="0 0 260 260" preserveAspectRatio="xMidYMid meet"><circle cx="38" cy="65" r="12" fill="#1F34AC"/><circle cx="35" cy="61" r="12" fill="#FFC93C"/><circle cx="38" cy="99" r="12" fill="#1F34AC"/><circle cx="35" cy="95" r="12" fill="#FF6B57"/><circle cx="76" cy="54" r="12" fill="#1F34AC"/><circle cx="73" cy="50" r="12" fill="#FFC93C"/><circle cx="76" cy="88" r="12" fill="#1F34AC"/><circle cx="73" cy="84" r="12" fill="#FF6B57"/><circle cx="114" cy="43" r="12" fill="#1F34AC"/><circle cx="111" cy="39" r="12" fill="#FFF6E4"/><circle cx="114" cy="77" r="12" fill="#1F34AC"/><circle cx="111" cy="73" r="12" fill="#FF6B57"/><circle cx="152" cy="43" r="12" fill="#1F34AC"/><circle cx="149" cy="39" r="12" fill="#FFC93C"/><circle cx="152" cy="77" r="12" fill="#1F34AC"/><circle cx="149" cy="73" r="12" fill="#FF6B57"/><circle cx="190" cy="54" r="12" fill="#1F34AC"/><circle cx="187" cy="50" r="12" fill="#FFC93C"/><circle cx="190" cy="88" r="12" fill="#1F34AC"/><circle cx="187" cy="84" r="12" fill="#14142B"/><circle cx="228" cy="65" r="12" fill="#1F34AC"/><circle cx="225" cy="61" r="12" fill="#FFC93C"/><circle cx="228" cy="99" r="12" fill="#1F34AC"/><circle cx="225" cy="95" r="12" fill="#FF6B57"/><g fill="#FFF6E4"><circle cx="139" cy="146" r="3"/><circle cx="145" cy="132" r="3.5"/><circle cx="152" cy="119" r="4"/></g><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M102 188Q104 214 130 216Q156 214 158 188M130 216V240" stroke="#1F34AC" stroke-width="10"/><path d="M102 188L128 204L158 188" stroke="#FFF6E4" stroke-width="4"/></g><circle cx="128" cy="202" r="13" fill="#FFF6E4"/></svg></div><div class="info"><h2>Sapan</h2><p>Çek, nişan al, patlat.</p><div class="go"><span>Bölüm<strong id="lvl">1</strong></span><span>En iyi<strong id="best">0</strong></span><b>Oyna</b></div></div><label id="play"><input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true"></label></div><div class="card" style="--c:#2A2F45"><div class="art"><svg viewBox="0 0 240 250"><rect x="30" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="30" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><g fill="#FFF6E4" opacity=".55"><circle cx="72" cy="77" r="17"/><path d="M168 59l20 34h-40z"/><path d="M64 156h16v10h10v16H80v10H64v-10H54v-16h10z"/><rect x="152" y="157" width="32" height="32" rx="8"/></g></svg></div><h2>Yakında</h2><p>Yeni oyunlar hazırlanıyor.</p><div class="go"><span>Durum<strong>Geliştiriliyor</strong></span></div></div></div><div id="dots"></div>
 <div id="layer"><div id="host"></div><div id="cover"></div></div>
 <script type="module" src="js/app.js"></script></body></html>

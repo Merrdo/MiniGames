@@ -301,30 +301,24 @@ export function createSapan(root, onExit, start, onHome) {
 
     pegs.forEach(function (p) { if (!p.dead) drawPeg(p); });
     rings.forEach(function (q) {
-      var k = q.t / 0.35, r = 10 + (q.to - 10) * (1 - Math.pow(1 - k, 3));
-      g.globalAlpha = 1 - k;
-      if (q.fill) disc(q.x, q.y, r, q.c);
-      else { g.strokeStyle = q.c; g.lineWidth = 4 * (1 - k); g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke(); }
-      g.globalAlpha = 1;
+      var k = Math.min(1, q.t / 0.35), r = 10 + (q.to - 10) * (1 - Math.pow(1 - k, 3));
+      g.strokeStyle = q.c; g.lineWidth = 5 * (1 - k) + 0.01; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
     });
     bits.forEach(function (q) { disc(q.x, q.y, q.r * (1 - q.t / 0.6), q.c); });
-    pops.forEach(function (q) { g.globalAlpha = 1 - q.t / 0.7; text('+' + q.v, q.x, q.y - 14 - q.t * 46, 15, PAPER); });
-    g.globalAlpha = 1;
+    pops.forEach(function (q) { text('+' + q.v, q.x, q.y - 14 - q.t * 46, Math.max(1, 15 * Math.min(1, (0.7 - q.t) * 5)), PAPER); });
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
-    g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 9;
-    g.strokeStyle = PAPER; g.beginPath(); g.moveTo(cx - 34, cy - 3); g.quadraticCurveTo(cx, cy + 30, cx + 34, cy - 3); g.stroke();
+    g.fillStyle = t[1]; round(cx - 36, cy - 2, 72, 16, 8); g.fill();
+    g.fillStyle = PAPER; round(cx - 36, cy - 5, 10, 8, 4); g.fill(); round(cx + 26, cy - 5, 10, 8, 4); g.fill();
 
     /* toplar */
     balls.forEach(function (b) {
-      g.strokeStyle = PAPER;
+      g.strokeStyle = t[1]; g.lineCap = 'round';
       for (var j = 2; j < b.trail.length; j += 2) {
-        var k = j / b.trail.length;
-        g.globalAlpha = k * 0.5; g.lineWidth = BR * 1.6 * k;
+        g.lineWidth = BR * 1.5 * j / b.trail.length;
         g.beginPath(); g.moveTo(b.trail[j - 2], b.trail[j - 1]); g.lineTo(b.trail[j], b.trail[j + 1]); g.stroke();
       }
-      g.globalAlpha = 1;
       g.save(); g.translate(b.x, b.y); g.rotate(Math.atan2(b.vy, b.vx));
       var s = Math.min(0.28, Math.hypot(b.vx, b.vy) / 3200) - b.squash * 0.3;
       g.scale(1 + s, 1 - s); disc(0, 0, BR, PAPER); g.restore();
@@ -336,24 +330,17 @@ export function createSapan(root, onExit, start, onHome) {
     if (state === 'aim') {
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }
       fork(ly);
-      g.strokeStyle = '#FF6B57'; g.lineWidth = 6;
-      g.beginPath(); g.moveTo(WW / 2 - 31, ly - 2); g.lineTo(px, py + 5); g.lineTo(WW / 2 + 31, ly - 2); g.stroke();
-      disc(px, py + 5, 8, INK); disc(px, py, BR + 2, PAPER);
-      disc(WW / 2 - 31, ly - 2, 5, INK); disc(WW / 2 + 31, ly - 2, 5, INK);
+      g.strokeStyle = PAPER; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.lineTo(px, py); g.lineTo(WW / 2 + 24, ly); g.stroke();
+      disc(px, py, BR + 2, PAPER);
       if (v) { // yol tahmini
         var b = { x: WW / 2, y: ly, vx: v.x, vy: v.y }, n = 0;
         for (i = 1; i <= 170 && n < 14; i++) {
           move(b, STEP);
           if (pegs.some(function (p) { return Math.hypot(p.x - b.x, p.y - b.y) < p.r + BR; })) { disc(b.x, b.y, 6, PAPER); break; }
-          if (i % 12 === 0) { g.globalAlpha = 1 - n / 16; disc(b.x, b.y, 3.6, PAPER); g.globalAlpha = 1; n++; }
+          if (i % 12 === 0) { disc(b.x, b.y, 4 - n * 0.2, PAPER); n++; }
         }
-      } else if (shots === 0 && !aim) { // ilk açılışta el hareketi
-        var k = (clock % 1.8) / 1.8, e = k < 0.7 ? Math.pow(k / 0.7, 0.7) : 1;
-        g.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
-        g.strokeStyle = PAPER; g.lineWidth = 3; g.beginPath(); g.arc(px, ly + e * 62, 17, 0, TAU); g.stroke();
-        g.globalAlpha = 1;
-        text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
-      }
+      } else if (shots === 0 && !aim) text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
     }
 
     /* üst bilgi */
@@ -368,7 +355,7 @@ export function createSapan(root, onExit, start, onHome) {
 
     if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
     else if (msgT > 0 && (shots > 0 || state !== 'aim') && state !== 'over' && state !== 'win') {
-      g.globalAlpha = Math.min(1, msgT * 3); text(msg, WW / 2, launchY() - 70, 26, PAPER); g.globalAlpha = 1;
+      text(msg, WW / 2, launchY() - 70, 26, PAPER);
     }
 
     if (state === 'win' || state === 'over') {
@@ -390,15 +377,10 @@ export function createSapan(root, onExit, start, onHome) {
     }
   }
   function fork(y) {
-    function path(dy, c, w) {
-      g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath();
-      g.moveTo(WW / 2 - 31, y - 4 + dy); g.bezierCurveTo(WW / 2 - 32, y + 34 + dy, WW / 2 + 32, y + 34 + dy, WW / 2 + 31, y - 4 + dy);
-      g.moveTo(WW / 2, y + 25 + dy); g.lineTo(WW / 2, y + 50 + dy); g.stroke();
-    }
-    path(5, INK, 12); path(0, '#D99A5B', 11);
-    g.strokeStyle = PAPER; g.lineWidth = 3; g.beginPath();
-    for (var k = 0; k < 3; k++) { g.moveTo(WW / 2 - 6, y + 35 + k * 6); g.lineTo(WW / 2 + 6, y + 32 + k * 6); }
-    g.stroke();
+    g.strokeStyle = theme()[1]; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+    g.moveTo(WW / 2 - 24, y); g.quadraticCurveTo(WW / 2 - 22, y + 24, WW / 2, y + 26);
+    g.quadraticCurveTo(WW / 2 + 22, y + 24, WW / 2 + 24, y);
+    g.moveTo(WW / 2, y + 26); g.lineTo(WW / 2, y + 44); g.stroke();
   }
   function round(x, y, w, h, r) {
     g.beginPath();

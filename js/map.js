@@ -12,28 +12,18 @@ export function createMap(root, onPick, onBack) {
   function arrow(d) { return '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; }
   function draw() {
     var t = THEMES[area % THEMES.length], first = area * 20 + 1, open = area === last;
-    var count = open ? max - first + 1 : 20, W = root.clientWidth, GAP = 104;
-    var H = Math.max(root.clientHeight, count * GAP + (open ? 330 : 230));
-    function X(i) { return W * (0.5 + 0.2 * Math.sin(i * 1.05)); }
-    function Y(i) { return H - 100 - i * GAP; }
-    function road(n) { var d = 'M' + X(0) + ' ' + Y(0); for (var k = 1; k <= n; k++) d += ' C' + X(k - 1) + ' ' + (Y(k - 1) - 52) + ' ' + X(k) + ' ' + (Y(k) + 52) + ' ' + X(k) + ' ' + Y(k); return d; }
-    var nodes = '', i;
-    for (i = 0; i < count; i++) {
+    var tiles = '', i;
+    for (i = 0; i < 20; i++) {
       var n = first + i, s = stars[n] || 0;
-      var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '';
-      nodes += '<label class="node' + (n === max ? ' now' : '') + '" data-a="' + n + '" style="left:' + X(i) + 'px;top:' + Y(i) + 'px"><span>' + n + '</span>' + star + HX + '</label>';
+      if (n > max) { tiles += '<div class="tile lock"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></div>'; continue; }
+      var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '<small>OYNA</small>';
+      tiles += '<label class="tile' + (n === max ? ' now' : '') + '" data-a="' + n + '" style="animation-delay:' + i * 18 + 'ms"><span>' + n + '</span>' + star + HX + '</label>';
     }
-    var fog = open ? '<div class="fog" style="height:' + (Y(count - 1) - 44) + 'px;--f:' + t[1] + '"><em>Devamı sisin ardında</em></div>' : '';
-    el.innerHTML = '<div class="map-scroll"><div class="path" style="height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' +
-      '<path d="' + road(count - (open ? 0 : 1)) + '" stroke="' + t[0] + '" stroke-width="16"/>' +
-      '<path d="' + road(count - 1) + '" stroke="#FFF6E4" stroke-width="4"/></svg>' + nodes + fog + '</div></div>' +
-      '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p></header>' +
-      (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '') + '';
-    el.style.background = document.body.style.background = document.documentElement.style.background = t[1];
-    el.style.setProperty('--h', t[1]);
-    var sc = el.firstChild, now = el.querySelector('.now');
-    sc.scrollTop = now ? now.offsetTop - sc.clientHeight * 0.55 : sc.scrollHeight;
-  }
+    el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p></header><div class="grid">' + tiles + '</div>' +
+      (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '');
+    el.style.setProperty('--d', t[1]);
+    el.style.background = document.body.style.background = document.documentElement.style.background = t[0];
+    }
   el.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return;
     var t = e.target.closest('[data-a]'); if (!t) return;
