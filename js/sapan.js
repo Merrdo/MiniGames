@@ -282,7 +282,7 @@ export function createSapan(root, onExit, start, onHome) {
       if (move(b, dt) && b.age > 0.05) { if (b.iron) thud(Math.min(7, fall / 110)); else tone(200, 0.05, 0.03, 'sine'); }
       collide(b);
       if (boss) boss.collide(b);
-      if (catcher && b.vy > 0 && prev <= cy && b.y > cy && Math.abs(b.x - cx) < 34) {
+      if (catcher && !boss && b.vy > 0 && prev <= cy && b.y > cy && Math.abs(b.x - cx) < 34) {
         if (b.own) { irons++; store('sapan-iron', irons); msg = '+1 balyoz'; } else { ammo++; msg = '+1 top'; }
         msgT = 1.1; rings.push({ x: cx, y: cy, t: 0, c: PAPER, to: 52 });
         tone(523, 0.15, 0.1); tone(784, 0.25, 0.1, 'triangle', 0.08); buzz(25);
@@ -558,7 +558,7 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
-    if (catcher) loose(cx, cy, function () {
+    if (catcher && !boss) loose(cx, cy, function () {
       g.fillStyle = INK; round(cx - 36, cy - 2, 72, 22, 11); g.fill();
       g.fillStyle = PAPER; round(cx - 36, cy - 6, 72, 22, 11); g.fill();
       text('+1', cx, cy + 6, 14, INK);

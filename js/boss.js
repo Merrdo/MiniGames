@@ -21,7 +21,7 @@ function shape(g, pts, fill, line) { // [x,y] köşe, [cx,cy,x,y] eğri
 }
 
 var ORDER = [0, 1, 2];          // sol, sağ, orta
-var SWORDS = [4, 4, 5];         // aşamaya göre kılıç sayısı
+var SWORDS = [5, 5, 6];         // aşamaya göre kılıç sayısı
 var HEAD_HP = 3, SWORD_HP = 3;
 
 // h: { tone, shake, spark, ring, score, say, bonus } oyun tarafındaki efektler
@@ -51,6 +51,7 @@ export function createBoss(level, WH, launchY, h) {
       var sway = Math.sin(time * 1.5 + i * 2.1), bob = Math.sin(time * 2.2 + i * 1.7);
       var tx = d.side ? d.side * 66 : 0, ty = d.side ? 2 : -54;
       tx += sway * 5 + d.kx; ty += bob * 5 + d.ky;
+      if (d.roam) { tx += Math.sin(time * 1.6) * (24 + 10 * Math.min(phase, 2)) * d.roam; ty += Math.sin(time * 2.7) * 14 * d.roam; } // hedef kafa kaçınır
       if (d.dying && !d.gone) { tx += Math.sin(d.dying * 70) * 5 * d.dying; ty -= d.dying * 10; } // patlamadan önce titrer
       if (d.gone) { ty += Math.min(1, d.gone / 0.5) * 14; tx += Math.sin(d.gone * 16) * 12 * Math.max(0, 1 - d.gone); } // kesilen boyun geri teper
       var hx = bx + tx * S * up, hy = by + (ty - 82) * S * up + (1 - intro) * 60;
@@ -110,6 +111,7 @@ export function createBoss(level, WH, launchY, h) {
     if (time - born > 0.9) spin += dt * (0.55 + phase * 0.2 + Math.min(0.2, tier * 0.05) + (SWORDS[Math.min(phase, 2)] - live) * 0.04);
     var cur = current();
     heads.forEach(function (d) {
+      d.roam = lerp(d.roam || 0, d === cur && !d.dying && time > 1.4 ? 1 : 0, Math.min(1, dt * 1.8));
       d.cool -= dt; d.hurt = Math.max(0, d.hurt - dt); d.kx *= Math.pow(0.02, dt); d.ky *= Math.pow(0.02, dt);
       d.blink -= dt; if (d.blink < -0.12) d.blink = 1.8 + Math.random() * 3;
       if (d.dying) { d.dying = Math.min(1, d.dying + dt / (phase > 2 ? 1.3 : 0.65)); if (d.dying >= 1 && !d.gone) explode(d); }
