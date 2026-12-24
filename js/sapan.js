@@ -2,6 +2,7 @@ import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
+import { openWiki, BOOK } from './wiki.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
@@ -771,12 +772,43 @@ export function createSapan(root, onExit, start, onHome) {
   cv.addEventListener('pointercancel', function (e) { if (e.pointerId === pid) { pid = null; aim = null; } });
 
 
+  function wikiIcon(name) { // wiki resimleri oyunun kendi çizimlerinden üretilir
+    var c = document.createElement('canvas'), main = g; c.width = c.height = 144; g = c.getContext('2d');
+    g.setTransform(3, 0, 0, 3, 72, 72);
+    var peg = { x: 0, y: 0, r: 15, pop: 1, hp: 2, col: 2, type: { peg: 'n', hard: 'h', bomb: 'b', split: 's' }[name] };
+    function tag(word, color) { disc(0, 0, 19, INK); disc(0, 0, 16, color); text(word, 0, 1, 16, color === '#FFC93C' ? INK : PAPER); }
+    if (name === 'bomb') { g.translate(-2, 4); drawPeg(peg); }
+    else if (peg.type) { g.scale(1.2, 1.2); drawPeg(peg); }
+    else if (name === 'ball') orb(0, 0, 18);
+    else if (name === 'iron') orb(0, 0, 18, 0, true);
+    else if (name === 'catcher') { g.fillStyle = INK; round(-22, -7, 44, 20, 10); g.fill(); g.fillStyle = PAPER; round(-22, -11, 44, 20, 10); g.fill(); text('+1', 0, -1, 13, INK); }
+    else if (name === 'coin') { g.scale(1.9, 1.9); disc(0, 0, 11.5, INK); coin(0, 0); }
+    else if (name === 'star') { g.scale(1.8, 1.8); star(0, 0); }
+    else if (name === 'combo') tag('x5', '#1780D0');
+    else if (name === 'easy') tag('1', '#2FA45A');
+    else if (name === 'tough') tag('8', '#E5432F');
+    else if (name === 'heal') tag('+1', '#2FB083');
+    else if (name === 'head') createBoss(20, WH, launchY(), hooks).icon(g, 0, 3, 0.52);
+    else if (name === 'fire') { g.translate(0, 6); flame(0, 0, 2, 0.4); }
+    else if (name === 'helmet') {
+      g.fillStyle = '#C3CCEA'; g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round';
+      g.beginPath(); g.arc(0, 5, 17, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+      round(-21, 4, 42, 8, 4); g.fillStyle = '#FFC93C'; g.fill(); g.stroke();
+    } else { // kılıç
+      g.rotate(-Math.PI / 4); g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round';
+      g.fillStyle = '#C3CCEA'; g.beginPath(); g.moveTo(-6, -5); g.lineTo(16, -5); g.lineTo(23, 0); g.lineTo(16, 5); g.lineTo(-6, 5); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#FFC93C'; round(-11, -12, 6, 24, 3); g.fill(); g.stroke(); round(-21, -3.5, 10, 7, 3); g.fill(); g.stroke();
+    }
+    g = main; return c.toDataURL();
+  }
+  function wiki() { openWiki(root, theme()[0], { chance: Math.round(coinChance() * 100), coin: COIN_VALUE, icon: wikiIcon }); }
+
   var pauseBtn = document.createElement('label'), menu = document.createElement('div');
   pauseBtn.className = 'pause'; pauseBtn.setAttribute('aria-label', 'Duraklat');
   menu.className = 'menu pattern';
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
-  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + STALL + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
+  menu.innerHTML = '<label data-a="wiki" class="wikitab">' + BOOK + '<span><b>Oyun Wikisi</b><small>Ne ne işe yarıyor?</small></span><em>›</em>' + hx + '</label><div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + STALL + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = '<span>Yeniden oyna</span>' + hx;
   retry.onclick = function (e) {
@@ -804,6 +836,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (a === 'exit') { onExit(); return; }
     if (a === 'home') { onHome(); return; }
     if (a === 'shop') { shop(); return; }
+    if (a === 'wiki') { if (!root.querySelector('.wiki')) wiki(); return; }
     setPause(false);
       if (a === 'again') slide(newGame); // bölüm baştan, parçalar aşağıdan dizilir
     }, 50);
