@@ -53,7 +53,7 @@ export function createSapan(root, onExit, start, onHome) {
   /* ---------- Bölümler ---------- */
   function p6(n) { return n % 8 === 7; } // zor bölümden önceki sınav
     function plan(n) {
-    if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 12, bombs: 0, splits: 0, armor: 0 };
+    if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 16, bombs: 0, splits: 0, armor: 0 };
     var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
       easy: easy, hard: hard,
@@ -107,7 +107,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (boss) pegs = [];
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; pops = []; combo = 0;
-    msg = boss ? 'kılıçları kır!' : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
+    msg = boss ? 'işaretli kafaya vur!' : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
   function theme() { if (isBoss(level)) return BOSS_THEME; return plan(level).hard ? HARD : THEMES[(level - 1) % THEMES.length]; }
@@ -119,14 +119,14 @@ export function createSapan(root, onExit, start, onHome) {
   function save() {
     store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [] } : {
       l: level, a: ammo + incoming, s: score, x: bought,
-      p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), bs: boss ? boss.hp() : undefined
+      p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), bs: boss ? boss.state() : undefined
     });
   }
   function restore() {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0;
-    if (isBoss(level) && d.bs) { // yarım kalan boss: kılıçların durumu korunur
+    if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
       var keep = { a: ammo, s: score, x: bought }; build(); boss.restore(d.bs);
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
     }
@@ -268,7 +268,9 @@ export function createSapan(root, onExit, start, onHome) {
     shake: function (n) { shake = Math.max(shake, n); },
     ring: function (x, y, c, to) { rings.push({ x: x, y: y, t: 0, c: c, to: to }); },
     spark: function (x, y, c, n) { for (var i = 0; i < n; i++) { var a = i / n * TAU + Math.random() * 0.5, s = 90 + Math.random() * 160; bits.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 50, t: 0, c: c, r: 2.5 + Math.random() * 3, a: a }); } },
-    score: function (v, x, y, word) { score += v; pops.push({ x: x, y: y, t: 0, v: v, word: word }); }
+    score: function (v, x, y) { score += v; pops.push({ x: x, y: y, t: 0, v: v }); },
+    say: function (s) { msg = s; msgT = 1.8; },
+    bonus: function (n, x, y) { ammo += n; pops.push({ x: x, y: y + 30, t: 0, word: '+' + n + ' top' }); }
   };
   function catcherX() { return WW / 2 + Math.sin(clock * 1.5) * (WW / 2 - 48); }
   function step(dt) {
@@ -504,9 +506,9 @@ export function createSapan(root, onExit, start, onHome) {
       });
     });
     if (more) popIn(x0 + list.length * 38, y + 138, 2.05, function () { text('+' + more, 0, 0, 17, PAPER); });
-    if (boss) for (var s = 0, m = boss.left(); s < m; s++) popIn(WW / 2 + (s - (m - 1) / 2) * 30, y + 142, 1.65 + s * 0.07, function () { boss.icon(g, 0, 0, 0.6); });
+    if (boss) for (var s = 0, m = boss.left(); s < m; s++) popIn(WW / 2 + (s - (m - 1) / 2) * 46, y + 143, 1.65 + s * 0.07, function () { boss.icon(g, 0, 0, 0.36); });
     var a = ease(1.8, 0.3);
-    g.globalAlpha = a; text(boss ? boss.left() + ' kılıç kaldı' : left.length + ' hedef kaldı', WW / 2, y + 170, 13, PAPER, 'center', 600); g.globalAlpha = 1;
+    g.globalAlpha = a; text(boss ? boss.left() + ' kafa kaldı' : left.length + ' hedef kaldı', WW / 2, y + 170, 13, PAPER, 'center', 600); g.globalAlpha = 1;
     var c = 1 - Math.pow(1 - ease(2, 0.8), 3); // sayılar akarak dolar
     card(WW / 2 - 74, y + 232, 1.85, Math.round(score * c), newBest ? 'YENİ REKOR' : 'en iyi ' + best, star, newBest);
     card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : Math.round(coins * c), 'cüzdan', coin);
@@ -540,6 +542,7 @@ export function createSapan(root, onExit, start, onHome) {
     g.setTransform(dpr * K, 0, 0, dpr * K, dpr * (OX + sx * K), dpr * (OY + sy * K));
     if (OX > 1) { g.fillStyle = t[1]; g.fillRect(-6, 0, 6, WH); g.fillRect(WW, 0, 6, WH); }
 
+    if (boss) boss.scenery(g);
     if (boss) { // kayıpta ejderha da diğer parçalar gibi aşağı dökülür
       var f = state === 'over' ? Math.max(0, stateT - QUAKE) : 0;
       if (f < 1.2) { g.save(); g.translate(state === 'over' && !f ? Math.sin(stateT * 60) * 3 : 0, 900 * f * f); boss.draw(g); g.restore(); }
@@ -606,13 +609,12 @@ export function createSapan(root, onExit, start, onHome) {
     text(dp.boss ? 'BOSS' : dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
-    text(targets() + (boss ? ' kılıç' : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
-    if (boss) { // kılıçların toplam canı
-      var full = boss.health();
-      g.fillStyle = INK; round(WW / 2 - 80, hy + 30, 160, 12, 6); g.fill();
-      if (full > 0) { g.fillStyle = '#FF6B57'; round(WW / 2 - 77, hy + 33, Math.max(6, 154 * full), 6, 3); g.fill(); }
-      for (i = 1; i < boss.total; i++) { g.fillStyle = INK; g.fillRect(WW / 2 - 77 + i * 154 / boss.total - 1, hy + 32, 2, 8); }
-    }
+    text(targets() + (boss ? ' kafa' : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
+    if (boss) boss.bars().forEach(function (v, i) { // her kafanın canı ayrı bölme
+      var x = WW / 2 - 80 + i * 55;
+      g.fillStyle = INK; round(x, hy + 30, 50, 12, 6); g.fill();
+      if (v > 0) { g.fillStyle = '#FF6B57'; round(x + 3, hy + 33, Math.max(6, 44 * v), 6, 3); g.fill(); }
+    });
     for (i = 0; i < Math.min(ammo, 12); i++) (function (x, y) { loose(x, y, function () { orb(x, y, worn === 'klasik' ? 5.5 : 6.5); }); })(20 + i * 15, launchY() + 30);
     if (ammo > 12) text('+' + (ammo - 12), 20 + 12 * 15 + 2, launchY() + 30, 13, PAPER, 'left');
 
