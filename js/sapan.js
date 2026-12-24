@@ -1,4 +1,4 @@
-import { openShop, STALL } from './shop.js';
+import { openShop, BAG } from './shop.js';
 export function createSapan(root, onExit, start, onHome) {
 
   var TAU = Math.PI * 2, WW = 360, GRAV = 620, BR = 9, STEP = 1 / 240;
@@ -40,6 +40,7 @@ export function createSapan(root, onExit, start, onHome) {
     OX = (W - WW * K) / 2; OY = (H - WH * K) / 2;
     sky = null;
     pauseBtn.style.top = (OY + 74 * K - 22) + 'px'; pauseBtn.style.right = (OX + 14) + 'px';
+    homeBtn.style.top = pauseBtn.style.top; homeBtn.style.right = pauseBtn.style.right;
   }
   function launchY() { return WH - 118; }
 
@@ -436,8 +437,46 @@ export function createSapan(root, onExit, start, onHome) {
     round(x - 38, y + 8, 76, 34, 14); g.fill();
     round(x - 27, y + 36 + jaw, 54, 24, 11); g.fill();
   }
+  function lostY() { return WH < 700 ? 158 : Math.max(180, WH * 0.27); }
+  function popIn(x, y, at, paint) { // zıplayarak belirir
+    var k = ease(at, 0.4); if (!k) return;
+    var s = back(k); g.save(); g.translate(x, y); g.scale(s, s); paint(); g.restore();
+  }
+  function card(x, y, at, big, small, icon, hot) { // puan / cüzdan kutusu
+    popIn(x, y, at, function () {
+      g.fillStyle = INK; round(-66, -38, 132, 88, 22); g.fill();
+      g.fillStyle = PAPER; round(-66, -44, 132, 88, 22); g.fill();
+      icon(0, -23);
+      text(String(big), 0, 6, 26, INK);
+      if (hot) { g.fillStyle = '#E5432F'; round(-46, 20, 92, 18, 9); g.fill(); }
+      text(small, 0, 29, 11, hot ? PAPER : '#6B6557', 'center', 700);
+    });
+  }
+  function star(x, y) {
+    g.fillStyle = '#F2A900'; g.beginPath();
+    for (var i = 0; i < 10; i++) { var a = i / 10 * TAU - TAU / 4, r = i % 2 ? 5 : 11; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    g.closePath(); g.fill();
+  }
+  function coin(x, y) { disc(x, y, 10, '#FFC93C'); g.strokeStyle = '#D99A1E'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.stroke(); }
+  function stats(y) { // kalan hedefler top olarak, puan ve cüzdan kutu olarak
+    var left = pegs.filter(function (p) { return !p.dead && p.type !== 'b' && p.type !== 's'; });
+    var more = left.length > 7 ? left.length - 6 : 0, list = more ? left.slice(0, 6) : left;
+    var n = list.length + (more ? 1 : 0), x0 = WW / 2 - (n - 1) * 19;
+    list.forEach(function (p, i) {
+      popIn(x0 + i * 38, y + 138, 1.65 + i * 0.07, function () {
+        var wob = 1 + Math.sin(stateT * 4 - i * 0.7) * 0.05; g.scale(wob, wob);
+        drawPeg({ x: 0, y: 0, r: 15, pop: 1, type: p.type, hp: p.hp, col: p.col });
+      });
+    });
+    if (more) popIn(x0 + list.length * 38, y + 138, 2.05, function () { text('+' + more, 0, 0, 17, PAPER); });
+    var a = ease(1.8, 0.3);
+    g.globalAlpha = a; text(left.length + ' hedef kaldı', WW / 2, y + 170, 13, PAPER, 'center', 600); g.globalAlpha = 1;
+    var c = 1 - Math.pow(1 - ease(2, 0.8), 3); // sayılar akarak dolar
+    card(WW / 2 - 74, y + 232, 1.85, Math.round(score * c), newBest ? 'YENİ REKOR' : 'en iyi ' + best, star, newBest);
+    card(WW / 2 + 74, y + 232, 1.97, Math.round(coins * c), 'cüzdan', coin);
+  }
   function lost() {
-    var t = theme(), y = WH * 0.34;
+    var t = theme(), y = lostY();
     g.fillStyle = 'rgba(20,20,43,' + 0.35 * ease(0.8, 0.5) + ')'; g.fillRect(-WW, -WH, WW * 3, WH * 3);
     var k = ease(1.15, 0.5);
     if (k > 0) {
@@ -452,13 +491,10 @@ export function createSapan(root, onExit, start, onHome) {
     var a = ease(1.55, 0.35);
     if (a > 0) {
       g.globalAlpha = a;
-      var up = (1 - back(a)) * 24;
-      text('olmadı!', WW / 2, y + 108 + up, 38, PAPER);
-      text(targets() + ' hedef kalmıştı', WW / 2, y + 142 + up, 16, PAPER, 'center', 600);
-      text(newBest ? 'yeni rekor: ' + score : score + ' puan  ·  en iyi ' + best, WW / 2, y + 166 + up, 14, PAPER, 'center', 600);
-      text('cüzdanda ' + coins + ' puan', WW / 2, y + 190 + up, 14, '#FFC93C');
+      text('olmadı!', WW / 2, y + 94 + (1 - back(a)) * 24, 38, PAPER);
       g.globalAlpha = 1;
     }
+    stats(y);
   }
   function draw() {
     var t = theme(), i;
@@ -582,7 +618,7 @@ export function createSapan(root, onExit, start, onHome) {
   menu.className = 'menu pattern';
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
-  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + STALL + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
+  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + BAG + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = '<span>Yeniden oyna</span>' + hx;
   retry.onclick = function (e) {
@@ -590,9 +626,13 @@ export function createSapan(root, onExit, start, onHome) {
     setTimeout(function () { if (!dead && state === 'over') slide(newGame); }, 50);
   };
   var shopBtn = document.createElement('label');
-  shopBtn.className = 'retry alt'; shopBtn.innerHTML = '<span>' + STALL + 'Dükkan</span>' + hx;
+  shopBtn.className = 'retry bag'; shopBtn.setAttribute('aria-label', 'Dükkan'); shopBtn.innerHTML = BAG + hx;
+  var homeBtn = document.createElement('label'); // kayıp ekranında duraklatın yerine
+  homeBtn.className = 'home'; homeBtn.setAttribute('aria-label', 'Ana menü');
+  homeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l9.5 8.2a1 1 0 0 1-.7 1.8H19v7a1 1 0 0 1-1 1h-4v-6h-4v6H6a1 1 0 0 1-1-1v-7H3.200a1 1 0 0 1-.7-1.800z"/></svg>' + hx;
+  homeBtn.onclick = function (e) { if (e.target.tagName !== 'INPUT') setTimeout(function () { if (!dead) onHome(); }, 50); };
   shopBtn.onclick = function (e) { if (e.target.tagName !== 'INPUT') setTimeout(function () { if (!dead && state === 'over') shop(); }, 50); };
-  root.appendChild(shopBtn);
+  root.appendChild(shopBtn); root.appendChild(homeBtn);
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('.snd');
   function setPause(v) { paused = v; aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
@@ -610,16 +650,18 @@ export function createSapan(root, onExit, start, onHome) {
       if (a === 'again') slide(newGame); // bölüm baştan, parçalar aşağıdan dizilir
     }, 50);
   };
-  function onHide() { if (document.hidden) setPause(true); }
+  function onHide() { if (document.hidden && state !== 'over') setPause(true); }
   document.addEventListener('visibilitychange', onHide);
   var last = 0;
   function frame(now) {
     if (dead) return;
     var dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
     if (!paused) update(dt);
-    var lostUi = state === 'over' && stateT > 1.9 && !paused, ly = OY + WH * 0.67 * K;
-    retry.style.display = shopBtn.style.display = lostUi ? 'block' : 'none';
-    retry.style.top = ly + 'px'; shopBtn.style.top = ly + 76 + 'px';
+    var lostUi = state === 'over' && stateT > 2.1 && !paused, ly = OY + Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) * K;
+    pauseBtn.style.display = state === 'over' ? 'none' : '';
+    homeBtn.style.display = state === 'over' && !paused ? 'grid' : 'none';
+    retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
+    retry.style.top = ly + 'px'; shopBtn.style.top = ly + (H < 700 ? 72 : 82) + 'px';
     draw();
     requestAnimationFrame(frame);
   }

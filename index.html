@@ -35,7 +35,7 @@ iframe{width:100%;height:100%;border:0;display:block}
 html,body{position:static;min-height:100%;overflow:hidden;overscroll-behavior:none}
 #rail{overflow:hidden;perspective:none}
 .card{box-shadow:0 10px 0 #14142B,0 20px 30px #14142B;padding:22px;border:0}
-.card+.card{transform:translateX(calc(100% + 18px)) scale(.86)}
+.card+.card{transform:translate3d(calc(100% + 18px),16px,0) rotate(3deg) scale(.86)}
 .art{min-height:0}.art svg{width:100%;height:100%;display:block}
 p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-height:44px}
 .go span{display:flex;flex-direction:column;opacity:.9}.go strong{font-size:19px}
@@ -105,42 +105,39 @@ p,.go span,.sapan p{opacity:1}.sapan p{color:#5B5A6B}
 @keyframes drift{to{transform:translate(200px,200px)}}
 .menu>div{position:relative;z-index:1}
 .menu>div{box-shadow:8px 10px 0 var(--s,#14142B)}
-.stall{display:block;pointer-events:none}.menu .stall{width:42px;height:42px}
-.retry .stall{display:inline-block;width:30px;height:30px;vertical-align:-7px;margin-right:8px}
-.map header .stall{width:30px;height:30px;fill:initial;stroke:none}
+.bagi{display:block;pointer-events:none}.bagi *{stroke:currentColor}
+.menu .bagi{width:36px;height:36px}
+.map header .rb .bagi{width:28px;height:28px}
+label.retry.bag{width:92px;height:92px;margin-left:-46px;padding:0;border-radius:50%;place-items:center}
+.retry.bag .bagi{width:52px;height:52px}
+.home{position:absolute;width:44px;height:44px;border-radius:50%;background:#FFF6E4;color:#14142B;box-shadow:0 4px 0 #14142B;display:none;place-items:center;animation:retry-in .5s cubic-bezier(.3,1.6,.5,1) backwards}
+.home svg{width:24px;height:24px;pointer-events:none;fill:currentColor}.home:active{transform:scale(.92)}
 /* dükkan */
-.shop{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;padding:0 20px calc(env(safe-area-inset-bottom) + 18px);color:#FFF6E4;touch-action:none}
+.shop{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;padding:54px 20px 34px;color:#FFF6E4;touch-action:none}
 .shop>*{position:relative;z-index:1}
-.awning{width:calc(100% + 40px);flex:none;height:calc(env(safe-area-inset-top) + 66px);background:repeating-linear-gradient(90deg,#E5432F 0 44px,#FFF6E4 44px 88px);transform-origin:top}
-.awning::after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;background:radial-gradient(circle at 22px 0,#E5432F 21.5px,transparent 22px) 0 0/88px 22px,radial-gradient(circle at 66px 0,#FFF6E4 21.5px,transparent 22px) 0 0/88px 22px;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2))}
-.shop header{inset:auto;width:100%;max-width:360px;display:flex;justify-content:space-between;align-items:center;margin-top:34px}
-.shop .x{width:48px;height:48px;border-radius:50%;background:#FFF6E4;color:#14142B;display:grid;place-items:center;box-shadow:0 4px 0 #14142B}
-.shop .x svg{width:22px;height:22px;stroke:currentColor;stroke-width:3;stroke-linecap:round;pointer-events:none}
-.wallet{display:flex;align-items:center;gap:9px;background:#14142B;border-radius:26px;padding:10px 18px 10px 12px;font-size:22px;font-variant-numeric:tabular-nums}
+.shop header{position:static;width:100%;max-width:360px;display:flex;justify-content:space-between;align-items:center}
+.shop .x{width:44px;height:44px;border-radius:50%;background:#FFF6E4;color:#14142B;display:grid;place-items:center;box-shadow:0 4px 0 #14142B}
+.shop .x svg{width:20px;height:20px;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;pointer-events:none}
+.wallet{display:flex;align-items:center;gap:9px;background:#14142B;border-radius:26px;padding:9px 18px 9px 11px;font-size:21px;font-variant-numeric:tabular-nums}
 .coin{display:inline-block;width:22px;height:22px;border-radius:50%;background:#FFC93C;box-shadow:inset 0 0 0 3px #FFC93C,inset 0 0 0 5px #D99A1E;flex:none}
-.shop h2{font-size:42px;margin:6px 0 14px;text-shadow:0 4px 0 rgba(0,0,0,.25)}
-.items{width:100%;max-width:360px;display:flex;align-items:flex-end;gap:12px;margin-top:auto;position:relative}
-.item{flex:1;position:relative;display:flex;flex-direction:column;align-items:center}
-.item>svg{width:100%;overflow:visible;transform-origin:50% 100%;display:block;position:relative;z-index:1}
-.item::after{content:"";position:absolute;left:-7px;right:-7px;bottom:66px;height:16px;background:#D9934A;border-top:4px solid #EFB46A;box-shadow:0 7px 0 #14142B}
-.item:first-child::after{border-radius:8px 0 0 8px}.item:last-child::after{border-radius:0 8px 8px 0}
-.bob{animation:bob 1.8s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-4px)}}
-.price{width:100%;height:60px;margin-top:22px;background:#FFF6E4;color:#14142B;border-radius:18px;box-shadow:0 5px 0 #14142B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800}
-.price b{font-size:13px;opacity:.6;pointer-events:none}
-.price span{display:flex;align-items:center;gap:6px;font-size:19px;pointer-events:none}
-.price .coin{width:18px;height:18px}
-.item u{position:absolute;left:50%;top:0;z-index:3;text-decoration:none;font-size:36px;font-weight:800;color:#FFC93C;text-shadow:0 3px 0 #14142B;pointer-events:none}
-.price:active,.shop .x:active{transform:scale(.94)}
-.price.no{background:#D8CFBE;color:#6B6557}
-.shop footer{margin-top:auto;margin-bottom:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:30px;font-weight:700;padding-top:16px;text-align:center}
-.basket{position:relative;width:170px;transform-origin:50% 100%}
-.basket>svg{display:block;width:100%;position:relative;z-index:1;overflow:visible}
-.heap{position:absolute;left:14px;right:14px;bottom:78%;display:flex;flex-wrap:wrap-reverse;justify-content:center}
-.heap i{width:24px;height:24px;margin:0 -1px -6px;border-radius:50%;background:#FFF6E4;border:3px solid #14142B}
-.basket strong{position:absolute;right:-12px;top:-8px;z-index:2;min-width:36px;padding:6px 9px;border-radius:20px;background:#E5432F;color:#FFF6E4;font-size:18px;box-shadow:0 3px 0 #14142B}
-.flyer{position:absolute;left:0;top:0;width:24px;height:24px;z-index:3;border-radius:50%;background:#FFF6E4;border:3px solid #14142B;pointer-events:none}
-@media (max-height:740px){.awning{height:calc(env(safe-area-inset-top) + 34px)}.shop header{margin-top:28px}.shop h2{font-size:32px;margin:0 0 4px}.shop footer{gap:24px;padding-top:6px}.basket{width:130px}.heap i{width:19px;height:19px}}
+.shop h2{font-size:38px;margin-top:18px}
+.deals{width:100%;max-width:360px;margin:auto 0;display:flex;flex-direction:column;gap:18px}
+.price{position:relative;display:flex;align-items:center;justify-content:space-between;height:88px;padding:0 14px 0 18px;border-radius:28px;background:#FFF6E4;color:#14142B;box-shadow:0 7px 0 #14142B;font-weight:800}
+.price *{pointer-events:none}
+.pack{display:flex;gap:4px}.pack i{width:30px;height:30px;border-radius:50%;background:#FFC93C;border:3px solid #14142B}
+.tag{display:flex;align-items:center;justify-content:center;gap:7px;min-width:96px;height:48px;border-radius:24px;background:#14142B;color:#FFF6E4;font-size:19px}
+.tag .coin{width:18px;height:18px}
+.price u{position:absolute;right:40px;top:0;text-decoration:none;font-size:34px;color:#FFC93C;text-shadow:0 3px 0 #14142B}
+.price:active,.shop .x:active{transform:scale(.95)}
+.price.no .tag{background:#D8CFBE;color:#6B6557}.price.no .pack{opacity:.4}
+.shop footer{display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:700;text-align:center}
+.shop footer>span{min-height:20px}
+.sling{width:120px;height:44px;overflow:visible;transform-origin:50% 100%}
+.slots{display:flex;gap:7px}.slots i{width:24px;height:24px;border-radius:50%;border:3px dashed #FFF6E4}
+.slots i.on{background:#FFC93C;border:3px solid #14142B}
+.flyer{position:absolute;left:0;top:0;width:24px;height:24px;z-index:3;border-radius:50%;background:#FFC93C;border:3px solid #14142B;pointer-events:none}
+@media (max-width:350px){.pack i{width:24px;height:24px}}
+@media (max-height:700px){label.retry.bag{width:72px;height:72px;margin-left:-36px}.retry.bag .bagi{width:40px;height:40px}.shop{padding-top:40px}.shop h2{font-size:30px;margin-top:4px}.price{height:70px}.deals{gap:14px}.sling{height:32px}}
 </style><script>
 /* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
@@ -148,6 +145,8 @@ document.documentElement.style.setProperty('--full-h',Math.max(innerHeight,docum
 full();addEventListener('resize',full);addEventListener('pageshow',full);
 addEventListener('orientationchange',function(){setTimeout(full,250)});
 </script></head><body>
-<h1>Minigames</h1><div id="rail"><div class="card sapan" style="--c:#1780D0"><div class="art"><svg viewBox="0 0 260 260" preserveAspectRatio="xMidYMid meet"><circle cx="38" cy="65" r="12" fill="#0F62A6"/><circle cx="35" cy="61" r="12" fill="#FFC93C"/><circle cx="38" cy="99" r="12" fill="#0F62A6"/><circle cx="35" cy="95" r="12" fill="#FF6B57"/><circle cx="76" cy="54" r="12" fill="#0F62A6"/><circle cx="73" cy="50" r="12" fill="#FFC93C"/><circle cx="76" cy="88" r="12" fill="#0F62A6"/><circle cx="73" cy="84" r="12" fill="#FF6B57"/><circle cx="114" cy="43" r="12" fill="#0F62A6"/><circle cx="111" cy="39" r="12" fill="#FFF6E4"/><circle cx="114" cy="77" r="12" fill="#0F62A6"/><circle cx="111" cy="73" r="12" fill="#FF6B57"/><circle cx="152" cy="43" r="12" fill="#0F62A6"/><circle cx="149" cy="39" r="12" fill="#FFC93C"/><circle cx="152" cy="77" r="12" fill="#0F62A6"/><circle cx="149" cy="73" r="12" fill="#FF6B57"/><circle cx="190" cy="54" r="12" fill="#0F62A6"/><circle cx="187" cy="50" r="12" fill="#FFC93C"/><circle cx="190" cy="88" r="12" fill="#0F62A6"/><circle cx="187" cy="84" r="12" fill="#14142B"/><circle cx="228" cy="65" r="12" fill="#0F62A6"/><circle cx="225" cy="61" r="12" fill="#FFC93C"/><circle cx="228" cy="99" r="12" fill="#0F62A6"/><circle cx="225" cy="95" r="12" fill="#FF6B57"/><g fill="#FFF6E4"><circle cx="139" cy="146" r="3"/><circle cx="145" cy="132" r="3.5"/><circle cx="152" cy="119" r="4"/></g><path d="M104 196L128 210L152 196" fill="none" stroke="#14142B" stroke-width="4"/><g fill="#FFF6E4"><circle cx="104" cy="196" r="7"/><circle cx="152" cy="196" r="7"/><circle cx="128" cy="208" r="12"/></g></svg></div><div class="info"><h2>Sapan</h2><p>Çek, nişan al, patlat.</p><div class="go"><span>Bölüm<strong id="lvl">1</strong></span><span>En iyi<strong id="best">0</strong></span><b>Oyna</b></div></div><label id="play"><input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true"></label></div><div class="card" style="--c:#2A2F45"><div class="art"><svg viewBox="0 0 240 250"><rect x="30" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="30" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><g fill="#FFF6E4" opacity=".55"><circle cx="72" cy="77" r="17"/><path d="M168 59l20 34h-40z"/><path d="M64 156h16v10h10v16H80v10H64v-10H54v-16h10z"/><rect x="152" y="157" width="32" height="32" rx="8"/></g></svg></div><h2>Yakında</h2><p>Yeni oyunlar hazırlanıyor.</p><div class="go"><span>Durum<strong>Geliştiriliyor</strong></span></div></div></div><div id="dots"></div>
+<h1>Minigames</h1><div id="rail"><div class="card sapan" style="--c:#1780D0"><div class="art"><svg viewBox="0 0 260 260" preserveAspectRatio="xMidYMid meet"><circle cx="38" cy="65" r="12" fill="#0F62A6"/><circle cx="35" cy="61" r="12" fill="#FFC93C"/><circle cx="38" cy="99" r="12" fill="#0F62A6"/><circle cx="35" cy="95" r="12" fill="#FF6B57"/><circle cx="76" cy="54" r="12" fill="#0F62A6"/><circle cx="73" cy="50" r="12" fill="#FFC93C"/><circle cx="76" cy="88" r="12" fill="#0F62A6"/><circle cx="73" cy="84" r="12" fill="#FF6B57"/><circle cx="114" cy="43" r="12" fill="#0F62A6"/><circle cx="111" cy="39" r="12" fill="#FFF6E4"/><circle cx="114" cy="77" r="12" fill="#0F62A6"/><circle cx="111" cy="73" r="12" fill="#FF6B57"/><circle cx="152" cy="43" r="12" fill="#0F62A6"/><circle cx="149" cy="39" r="12" fill="#FFC93C"/><circle cx="152" cy="77" r="12" fill="#0F62A6"/><circle cx="149" cy="73" r="12" fill="#FF6B57"/><circle cx="190" cy="54" r="12" fill="#0F62A6"/><circle cx="187" cy="50" r="12" fill="#FFC93C"/><circle cx="190" cy="88" r="12" fill="#0F62A6"/><circle cx="187" cy="84" r="12" fill="#14142B"/><circle cx="228" cy="65" r="12" fill="#0F62A6"/><circle cx="225" cy="61" r="12" fill="#FFC93C"/><circle cx="228" cy="99" r="12" fill="#0F62A6"/><circle cx="225" cy="95" r="12" fill="#FF6B57"/><g fill="#FFF6E4"><circle cx="139" cy="146" r="3"/><circle cx="145" cy="132" r="3.5"/><circle cx="152" cy="119" r="4"/></g><path d="M104 196L128 210L152 196" fill="none" stroke="#14142B" stroke-width="4"/><g fill="#FFF6E4"><circle cx="104" cy="196" r="7"/><circle cx="152" cy="196" r="7"/><circle cx="128" cy="208" r="12"/></g></svg></div><div class="info"><h2>Sapan</h2><p>Çek, nişan al, patlat.</p><div class="go"><span>Bölüm<strong id="lvl">1</strong></span><span>En iyi<strong id="best">0</strong></span><b>Oyna</b></div></div><label id="play"><input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true"></label></div><div class="card" style="--c:#2A2F45"><div class="art"><svg viewBox="0 0 240 250"><rect x="30" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="30" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="35" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><rect x="126" y="131" width="84" height="84" rx="22" fill="#FFF6E4" opacity=".08" stroke="#FFF6E4" stroke-width="3"/><g fill="#FFF6E4" opacity=".55"><circle cx="72" cy="77" r="17"/><path d="M168 59l20 34h-40z"/><path d="M64 156h16v10h10v16H80v10H64v-10H54v-16h10z"/><rect x="152" y="157" width="32" height="32" rx="8"/></g></svg></div><h2>Yakında</h2><p>Yeni oyunlar hazırlanıyor.</p><div class="go"><span>Durum<strong>Geliştiriliyor</strong></span></div></div></div><div id="dots"><i class="on"></i><i></i></div>
+<script>try{var s=JSON.parse(localStorage.getItem('sapan-save'));document.getElementById('best').textContent=+localStorage.getItem('sapan-best')||0;document.getElementById('lvl').textContent=Math.max(+localStorage.getItem('sapan-max')||1,s?s.l:1)}catch(e){}</script>
+
 <div id="layer"><div id="host"></div><div id="cover"></div></div>
 <script type="module" src="js/app.js"></script></body></html>
