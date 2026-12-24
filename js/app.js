@@ -66,7 +66,7 @@ addEventListener('popstate',function(){if(!open)return;busy=true;scores();
  layer.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.92)'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'}).onfinish=function(){
   game.destroy();layer.style.visibility='hidden';layer.style.pointerEvents='';this.cancel();open=busy=false;last=0;
   document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;scores();refresh();requestAnimationFrame(frame)}});
-document.addEventListener('touchmove',function(e){if(!e.target.closest('.map-scroll,.goods,.wiki-list'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',function(e){if(!e.target.closest('.map-scroll,.goods,.wiki-list,.wk-tabs'))e.preventDefault()},{passive:false});
 // yeni sürüm gelirse kendiliğinden yenilenir; oyun açıksa menüye dönünce
 var stale=false;function refresh(){if(stale&&!open)location.reload()}
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var sw=navigator.serviceWorker,had=!!sw.controller;

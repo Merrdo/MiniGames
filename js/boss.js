@@ -23,6 +23,7 @@ function shape(g, pts, fill, line) { // [x,y] köşe, [cx,cy,x,y] eğri
 var ORDER = [0, 1, 2];          // sol, sağ, orta
 var SWORDS = [5, 5, 6];         // aşamaya göre kılıç sayısı
 var HEAD_HP = 3, SWORD_HP = 3;
+export var BOSS_RULES = { headHp: HEAD_HP, swordHp: SWORD_HP, swords: SWORDS }; // wiki okur
 
 // h: { tone, shake, spark, ring, score, say, bonus } oyun tarafındaki efektler
 export function createBoss(level, WH, launchY, h) {
