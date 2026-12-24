@@ -75,7 +75,7 @@ export function createBoss(level, WH, launchY, h) {
       var intro = clamp((time - born - i * 0.09) / 0.8, 0, 1), k = intro ? outBack(intro) : 0;
       var a = s.a + spin - (1 - k) * 1.8, grow = 1 + (1 - k) * 1.3 + s.kr;
       s.in = intro;
-      s.x = cx + Math.cos(a) * RX * grow; s.back = Math.sin(a) > 0.25; s.y = cy + 20 * S + Math.sin(a) * (RY + 24) * grow + Math.sin(time * 3 + i) * 3;
+      s.x = cx + Math.cos(a) * RX * grow; s.y = cy + 20 * S + Math.sin(a) * (RY + 24) * grow + Math.sin(time * 3 + i) * 3;
       // kılıç yörüngeye teğet durur; darbe alınca savrulup toparlanır
       s.ang = Math.atan2(Math.cos(a) * RY, -Math.sin(a) * RX) + Math.sin(time * 2.4 + i * 1.3) * 0.1 + s.kw + (1 - k) * 6;
     });
@@ -329,24 +329,22 @@ export function createBoss(level, WH, launchY, h) {
   function blade(g, hurt) { // hasar arttıkça çentik ve çatlak artar
     var edge = [[-9, -6], [2, -5.6]];
     if (hurt > 1) edge.push([5, -1], [8, -5.3]);
-    edge.push([23, -4.8], [35, 0], [23, 4.8]);
+    if (hurt > 1) edge.push([23, -4.8], [28, -3], [24.5, 0], [28.5, 3.5]); else edge.push([23, -4.8], [35, 0], [23, 4.8]); // uç kopuk
     if (hurt > 0) edge.push([17, 5], [14, 1], [11, 5.2]);
     edge.push([-9, 6]);
-    shape(g, edge, hurt > 1 ? '#C9B7D6' : '#C3CCEA', 3);
-    shape(g, [[-9, -5], [2, -4.600], [23, -4], [34, 0], [-9, 0]], hurt > 1 ? '#EFE0EC' : '#F4F7FF');
+    shape(g, edge, '#C3CCEA', 3);
+    shape(g, hurt > 1 ? [[-9, -5], [2, -4.6], [5, 0], [8, -4.3], [23, -4], [27, -2.6], [24.5, 0], [-9, 0]] : [[-9, -5], [2, -4.6], [23, -4], [34, 0], [-9, 0]], '#F4F7FF');
     g.strokeStyle = '#8C97C2'; g.lineWidth = 1.500; g.beginPath(); g.moveTo(-6, 0); g.lineTo(22, 0); g.stroke();
   }
-  function crack(g, pts, hot) {
+  function crack(g, pts) {
     function path() { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); }
     g.lineJoin = 'miter'; path(); g.strokeStyle = INK; g.lineWidth = 2.4; g.stroke();
-    if (hot) { path(); g.strokeStyle = '#FF7A45'; g.lineWidth = 1; g.stroke(); }
   }
   function sword(g, x, y, ang, hurt, flash, k) {
     g.save(); g.translate(x, y); g.rotate(ang); if (k) g.scale(k, k);
-    if (hurt > 1) { g.globalAlpha *= 1; g.strokeStyle = 'rgba(255,107,87,' + (0.45 + 0.35 * Math.sin(time * 12)) + ')'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(-6, 0); g.lineTo(30, 0); g.stroke(); }
     blade(g, hurt);
-    if (hurt > 0) crack(g, [[14, 1], [11, -1.500], [13, -3], [10, -5]], hurt > 1);
-    if (hurt > 1) { crack(g, [[5, -1], [1, 1.500], [3, 3], [-1, 6]], true); crack(g, [[14, 1], [20, -1], [22, 2], [27, 0.500]], true); }
+    if (hurt > 0) crack(g, [[14, 1], [11, -1.5], [13, -3], [10, -5]]);
+    if (hurt > 1) crack(g, [[5, -1], [2, 1.5], [4, 3], [1, 6]]);
     shape(g, [[-24, -3.500], [-12, -3.500], [-12, 3.500], [-24, 3.500]], '#8E3B46', 2.500);
     g.strokeStyle = '#D9807A'; g.lineWidth = 1.500; g.beginPath(); for (var i = -21; i < -13; i += 4) { g.moveTo(i, -3); g.lineTo(i + 2, 3); } g.stroke();
     shape(g, [[-13, -13], [-8, -12, -7, -6], [-7, 6], [-8, 12, -13, 13], [-11, 0, -13, -13]], '#FFC93C', 2.500);
@@ -478,12 +476,12 @@ export function createBoss(level, WH, launchY, h) {
     if (t < 0.28) { var p = outBack(Math.min(1, t / 0.14)) * (t > 0.18 ? 1 - (t - 0.18) / 0.1 : 1); burst(g, f.x, f.y, 36 * p, '#E5432F', 0.2); burst(g, f.x, f.y, 24 * p, '#FF8A3D', 0.7); burst(g, f.x, f.y, 13 * p, '#FFC93C', 0.1); }
   }
 
-  function drawSwords(g, back) {
+  function drawSwords(g) {
     swords.forEach(function (s) {
-      if (s.dead || !s.in || !!s.back !== back) return;
-      var hurt = SWORD_HP - s.hp, shake = hurt > 1 ? Math.sin(time * 47) * 0.900 : 0;
+      if (s.dead || !s.in ) return;
+      var hurt = SWORD_HP - s.hp;
       g.save(); g.globalAlpha = 0.35; g.translate(s.x + 4, s.y + 7); g.rotate(s.ang); shape(g, [[-33, -7], [-7, -14], [-4, -6], [35, 0], [-4, 6], [-7, 14], [-33, 7]], '#0D0820'); g.restore();
-      sword(g, s.x + shake, s.y - shake, s.ang, hurt, s.flash);
+      sword(g, s.x, s.y, s.ang, hurt, s.flash);
     });
   }
 
@@ -492,7 +490,6 @@ export function createBoss(level, WH, launchY, h) {
       g.save(); g.globalAlpha = Math.min(1, (time - 0.15) * 4);
       var by = cy + 82 * S;
       by += slump() * slump() * 34 * S;
-      drawSwords(g, true);
       wings(g, cy + 82 * S + slump() * slump() * 34 * S);
       heads.forEach(function (d) { neck(g, d); if (d.gone) stump(g, d); });
       body(g, by);
@@ -508,7 +505,7 @@ export function createBoss(level, WH, launchY, h) {
       g.restore();
     }
     var cur = current(); if (cur && !nextAt && time > 1.400) marker(g, cur);
-    drawSwords(g, false);
+    drawSwords(g);
     debris.forEach(function (q) {
       g.save(); g.globalAlpha = Math.min(1, (q.life - q.t) * 3);
       g.translate(q.x, q.y); g.rotate(q.a);
