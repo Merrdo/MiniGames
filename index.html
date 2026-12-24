@@ -52,11 +52,15 @@ p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-h
 .hx{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .retry{position:absolute;left:50%;width:220px;margin-left:-110px;padding:17px;display:none;text-align:center;border-radius:32px;background:#FFF6E4;color:#14142B;box-shadow:0 6px 0 #14142B;font-size:20px;font-weight:800;animation:retry-in .5s cubic-bezier(.3,1.6,.5,1) backwards}
 .retry span{pointer-events:none}.retry:active{transform:translateY(4px);box-shadow:0 2px 0 #14142B}
+label.retry.alt{background:transparent;color:#FFF6E4;box-shadow:inset 0 0 0 2px #FFF6E4}
+.buy{position:absolute;width:116px;height:34px;display:none;align-items:center;justify-content:center;gap:7px;border-radius:17px;background:#FFF6E4;color:#14142B;box-shadow:0 4px 0 #14142B;font-size:14px;font-weight:800}
+.buy span{display:contents;pointer-events:none}.buy b{background:#FFC93C;border-radius:10px;padding:2px 7px;font-size:12px;pointer-events:none}
+.buy.no{opacity:.5}.buy:active{transform:translateY(3px);box-shadow:0 1px 0 #14142B}
 @keyframes retry-in{from{opacity:0;transform:translateY(40px) scale(.7)}}
 #play{position:absolute;inset:0;border-radius:inherit}
 .menu .icons{display:flex;justify-content:center;gap:16px;margin:2px 0;order:1}
 .menu label.ic{display:grid;place-items:center;width:64px;height:64px;padding:0;border-radius:50%}
-.ic[data-a=again] svg{display:block;width:34px;height:34px;pointer-events:none;fill:currentColor}
+.ic[data-a=again] svg{display:block;width:32px;height:32px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
 .snd svg{display:block;width:36px;height:36px;pointer-events:none;overflow:visible}
 .snd path{stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .snd .w1,.snd .w2{fill:none;transform-origin:18px 16px;transition:opacity .25s,transform .35s cubic-bezier(.3,1.8,.5,1);animation:wave 1.2s ease-in-out infinite}
