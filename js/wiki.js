@@ -151,12 +151,12 @@ export function openWiki(root, color, kit) {
       block('Bölüm kaşifi', 'Canlı', '<canvas class="wk-stage wk-map" data-scene="map" data-h="300" width="640" height="600"></canvas>' +
         '<div class="wk-step">' + [[-10, '−10'], [-1, '−1'], [1, '+1'], [10, '+10']].map(function (b) { return '<label data-a="lv" data-v="' + b[0] + '"><span>' + b[1] + '</span>' + HX + '</label>'; }).join('') + '</div><div class="wk-info"></div>'),
       block('Bölüm türleri', '', table(['Tür', 'Hangi bölüm', 'Özellik'], [
-          ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 9, 17…', '8 top, 3 bomba, az sert engel'],
-          ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'ilerledikçe top azalır'],
-          ['<i class="dot" style="background:#E5432F"></i>Zor', '8’in katları', 'az top, elle tasarlanmış diziliş'],
+          ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 6, 11, 16…', 'nefes bölümü'],
+          ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
+          ['<i class="dot" style="background:#E5432F"></i>Zor', '10, 30, 50…', 'daha sıkı toplar'],
           ['<i class="dot" style="background:#6236B8"></i>Boss', '20’nin katları', 'ejderha, 6 top']]) +
-        p('Her 8 bölümde bir tur döner: rahat başlar, giderek zorlaşır, zor bölümle biter. Aynı bölüm her açılışta aynı dizilir.')),
-      block('Dizilişler', '', table(['Normal bölüm', 'Zor bölüm'], [['Petek', 'Kale'], ['Halkalar', 'Elmas'], ['Dalgalar', 'Sıralı duvarlar'], ['Ok uçları', 'Çifte halka'], ['İki küme', '—']]) + p('Sırayla dönerler.')),
+        p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
+      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['20', 'Ejderha']])),
       block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az yarısı artsın'], ['★★', 'en az çeyreği artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 
@@ -215,9 +215,10 @@ export function openWiki(root, color, kit) {
     var d = kit.plan(level), info = el.querySelector('.wk-info');
     layout = d.boss ? null : kit.layout(level); preview = d.boss ? preview || kit.dragon(0) : preview;
     function count(t) { return layout.filter(function (q) { return q.type === t; }).length; }
+    var hand = level < 100 && !d.boss;
     var type = d.boss ? 'Boss' : d.hard ? 'Zor' : d.easy ? 'Rahat' : 'Normal';
     info.innerHTML = '<h4>Bölüm ' + level + ' · ' + type + '</h4>' + (d.boss ? chips([['Top', d.ammo], ['Rakip', 'Ejderha'], ['Ödül', econ.boss]]) :
-      chips([['Diziliş', d.hard ? HARDS[(level / 8 - 1) % 4] : KINDS[(level - 1) % 5]], ['Top', d.ammo], ['Hedef', count('n')], ['Sert', count('h')], ['Bomba', count('b')], ['Bölücü', count('s')]]));
+      chips([['Diziliş', hand ? 'Özel' : d.hard ? HARDS[(Math.floor(level / 8) + 3) % 4] : KINDS[(level - 1) % 5]], ['Top', d.ammo], ['Hedef', count('n')], ['Sert', count('h')], ['Bomba', count('b')], ['Bölücü', count('s')]]));
   }
   function drawDragon(boss, dt, h) {
     boss.update(dt, []);

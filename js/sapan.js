@@ -3,6 +3,7 @@ import { devOn } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
+import { LEVELS } from './levels.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
@@ -64,6 +65,10 @@ export function createSapan(root, onExit, start, onHome) {
   /* ---------- Bölümler ---------- */
     function plan(n) {
     if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 6, bombs: 0, splits: 0, armor: 0 };
+    if (LEVELS[n]) {
+      var grid = LEVELS[n][1], c = function (ch) { return grid.split(ch).length - 1; };
+      return { easy: n % 10 === 1 || n % 10 === 6, hard: n % 10 === 0, ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
+    }
     var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
       easy: easy, hard: hard,
@@ -76,7 +81,22 @@ export function createSapan(root, onExit, start, onHome) {
   function seeded(n) { var a = Math.imul(n, 2654435761) >>> 0; return function () {
     a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // elle çizilen bölüm: sütunlar 25 birim arayla, satırlar ekran boyuna göre sıkışır ve ortalanır
+  function handMade(grid) {
+    var rows = grid.split('|'), top = 150, bottom = launchY() - 150, mid = (138 + bottom) / 2;
+    var gap = Math.min(50, (bottom - top) / (rows.length - 1 || 1)), half = gap * (rows.length - 1) / 2, list = [];
+    var y0 = Math.min(bottom - half, Math.max((top + bottom) / 2, launchY() - 320)) - half; // uzun ekranda sapandan uzaklaşmasın
+    rows.forEach(function (row, i) {
+      row.split('').forEach(function (ch, j) {
+        if (ch === '.') return;
+        var y = y0 + i * gap;
+        list.push({ x: 30 + j * 25, y: y, r: 15, type: ch === 'o' ? 'n' : ch, hp: ch === 'h' ? 2 : 1, col: y < mid ? 2 : 3, pop: 0, cool: 0 });
+      });
+    });
+    return list;
+  }
   function layoutFor(level) { // bir bölümün dizilişi; oyun ve wiki önizlemesi aynısını kullanır
+    if (LEVELS[level] && !isBoss(level)) return handMade(LEVELS[level][1]);
     var rnd = seeded(level), squeeze = 0.9 + rnd() * 0.1, phase = rnd() * 6, gaps = {};
     var pts = [], kind = (level - 1) % 5, i, r, c;
     var top = 138, bottom = launchY() - 150, mid = (top + bottom) / 2, hh = bottom - top;
@@ -152,8 +172,8 @@ export function createSapan(root, onExit, start, onHome) {
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [] } : {
-      l: level, a: ammo + incoming, s: score, x: bought,
+    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 2 } : {
+      v: 2, l: level, a: ammo + incoming, s: score, x: bought,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), bs: boss ? boss.state() : undefined
     });
   }
@@ -161,6 +181,7 @@ export function createSapan(root, onExit, start, onHome) {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0;
+    if (d.v !== 2 && LEVELS[level]) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
       var keep = { a: ammo, s: score, x: bought }; build(); boss.restore(d.bs);
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
@@ -410,7 +431,7 @@ export function createSapan(root, onExit, start, onHome) {
       st[level] = Math.max(st[level] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
       store('sapan-stars', st);
       store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
-      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [] });
+      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 2 });
     }
   }
 
