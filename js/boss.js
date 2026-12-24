@@ -78,7 +78,7 @@ export function createBoss(level, WH, launchY, h) {
       s.in = intro;
       s.x = cx + Math.cos(a) * RX * grow; s.y = cy + 20 * S + Math.sin(a) * (RY + 24) * grow + Math.sin(time * 3 + i) * 3;
       // kılıç yörüngeye teğet durur; darbe alınca savrulup toparlanır
-      s.ang = Math.atan2(Math.cos(a) * RY, -Math.sin(a) * RX) + Math.sin(time * 2.4 + i * 1.3) * 0.1 + s.kw + (1 - k) * 6;
+      s.ang = Math.atan2(Math.cos(a) * RY, -Math.sin(a) * RX) + Math.sin(time * 2.4 + i * 1.3) * 0.1 + s.kw + (1 - k) * 6 + (phase === 1 ? Math.PI : 0); // ters dönerken uç yine önde
     });
   }
 
@@ -165,7 +165,7 @@ export function createBoss(level, WH, launchY, h) {
       if (at(2.7)) { h.shake(10); [392, 523, 659, 784].forEach(function (f, i) { h.tone(f, 0.7, 0.09, 'triangle', i * 0.1); }); }
     }
     var live = swords.length ? swords.filter(function (s) { return !s.dead; }).length : 0;
-    if (time - born > 0.9) spin += dt * (0.55 + phase * 0.2 + Math.min(0.2, tier * 0.05) + (SWORDS[Math.min(phase, 2)] - live) * 0.04);
+    if (time - born > 0.9) spin += dt * (phase === 1 ? -1 : 1) * (0.55 + phase * 0.2 + Math.min(0.2, tier * 0.05) + (SWORDS[Math.min(phase, 2)] - live) * 0.04);
     var cur = current();
     heads.forEach(function (d) {
       d.roam = lerp(d.roam || 0, d === cur && !d.dying && time > 1.4 ? 1 : 0, Math.min(1, dt * 1.8));

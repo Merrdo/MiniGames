@@ -174,7 +174,7 @@ export function openWiki(root, color, kit) {
           '<b>Kafayı indir, +4 top al.</b> Kılıçlar yeniden dizilir.',
           '<b>Üç kafa da düşünce</b> ejderha yenilir.'])),
         block('Aşamalar', '', table(['', '1.', '2.', '3.'], [
-          ['Hedef kafa', 'sol', 'sağ', 'orta'], ['Kılıç'].concat(R.swords), ['Miğfer açık', '1,9 sn', '1,6 sn', '1,3 sn'], ['Miğfer kapalı', '1,5 sn', '1,5 sn', '1,5 sn'], ['Alev', 'yok', '2,2 sn’de bir', '1,5 sn’de bir']]) +
+          ['Hedef kafa', 'sol', 'sağ', 'orta'], ['Kılıç'].concat(R.swords), ['Dönüş', 'düz', 'ters', 'düz'], ['Miğfer açık', '1,9 sn', '1,6 sn', '1,3 sn'], ['Miğfer kapalı', '1,5 sn', '1,5 sn', '1,5 sn'], ['Alev', 'yok', '2,2 sn’de bir', '1,5 sn’de bir']]) +
           p('Alev normal topu yakar, balyoz ise ezip geçer.')),
         block('Boss türleri', '', table(['Bölüm', 'Boss', 'Fark'], [['20', 'Ejderha', 'temel hız'], ['40, 60, 80', 'Ejderha', 'kılıçlar her seferinde biraz daha hızlı'], ['100+', 'Ejderha', 'en yüksek hız']]) +
           p('Şu an oyunda tek boss türü var. Yeni boss eklendikçe burada yer alacak.'))
