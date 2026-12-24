@@ -1,4 +1,4 @@
-import { sfx, tone as playTone, music } from './audio.js';
+import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
@@ -176,15 +176,10 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Ses, titreşim ---------- */
   var ac = null;
-  document.addEventListener('visibilitychange', function () { if (document.hidden) music(null); });
-  function unlock() {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
-    return ac;
-  }
+  function unlock() { return (ac = ctx()); }
   function tone(f, dur, vol, type, delay) { if (soundOn) try { playTone(unlock(), f, type || 'triangle', vol, delay); } catch (e) {} }
   function jingle(n, delay) { if (soundOn) try { sfx(unlock(), n, 0.8, delay); } catch (e) {} }
-  function score_music(retry) { music(!soundOn || paused || document.hidden || state === 'over' || state === 'win' ? null : boss ? 'battle' : 'calm', retry); }
+  function score_music() { gameScene(paused ? 'menu' : state === 'over' ? 'over' : state === 'win' ? null : boss ? 'battle' : 'calm'); }
   var shotAt = null;
   function buzz() {} // oyun içi titreşim yok; yalnızca dokunulan düğmelerde
 
@@ -667,7 +662,7 @@ export function createSapan(root, onExit, start, onHome) {
   var pid = null;
   function ironX() { return WW - 46; }
   cv.addEventListener('pointerdown', function (e) {
-    if (soundOn) { try { sfx(unlock(), '', 0); } catch (x) {} score_music(true); }
+    if (soundOn) { try { sfx(unlock(), '', 0); } catch (x) {} score_music(); }
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
