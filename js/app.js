@@ -52,9 +52,14 @@ function launch(){if(busy||open||GAMES[cur].id==='soon'){buzz(30);return}busy=op
  history.pushState({g:1},'');try{sessionStorage.setItem('dd-i',cur)}catch(e){}
  cover.style.transition='opacity .16s';requestAnimationFrame(function(){cover.style.opacity=0});
  anim(from,FULL,function(){busy=false})}
-addEventListener('popstate',function(){if(!open)return;busy=true;cover.style.transition='opacity .25s';cover.style.opacity=1;
- anim(FULL,from,function(){game.destroy();scores();document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;layer.style.visibility='hidden';open=busy=false;last=0;requestAnimationFrame(frame);
-  document.querySelector('meta[name=theme-color]').content=GAMES[cur].bg})});
+addEventListener('popstate',function(){if(!open)return;busy=true;scores();
+ document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;
+ document.querySelector('meta[name=theme-color]').content=GAMES[cur].bg;
+ layer.getAnimations().forEach(function(x){x.cancel()});cover.style.opacity=0;layer.style.pointerEvents='none';
+ // kartlar altta hazır: katman yalnızca solup çekilir
+ layer.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.92)'}],{duration:200,easing:'ease-out',fill:'forwards'}).onfinish=function(){
+  game.destroy();layer.style.visibility='hidden';layer.style.pointerEvents='';this.cancel();open=busy=false;last=0;
+  document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;scores();requestAnimationFrame(frame)}});
 document.addEventListener('touchmove',function(e){if(!e.target.closest('.map-scroll'))e.preventDefault()},{passive:false});
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 scores();requestAnimationFrame(frame);

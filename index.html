@@ -34,7 +34,7 @@ iframe{width:100%;height:100%;border:0;display:block}
 .pause:active,.menu label:active{transform:scale(.94)}
 html,body{position:static;min-height:100%;overflow:hidden;overscroll-behavior:none}
 #rail{overflow:hidden;perspective:none}
-.card{box-shadow:0 10px 0 #0003,0 20px 30px #0003;padding:22px;border:3px solid #FFF6E422}
+.card{box-shadow:0 10px 0 #0003,0 20px 30px #0003;padding:22px;border:0}
 .card+.card{transform:translateX(calc(100% + 18px)) scale(.86)}
 .art{min-height:0}.art svg{width:100%;height:100%;display:block}
 p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-height:44px}
@@ -63,16 +63,21 @@ p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-h
 @keyframes wave{50%{opacity:.35;transform:scale(.88)}}
 .map,.map-scroll{position:absolute;inset:0}
 .map-scroll{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.path{position:relative;height:1868px;margin:120px 0 30px}.path svg{width:100%;height:100%}
-.path path{fill:none;stroke:#FFF6E455;stroke-width:8;stroke-linecap:round;stroke-dasharray:1 18;vector-effect:non-scaling-stroke}
-.node{position:absolute;width:62px;height:62px;margin:-31px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;font-size:21px;font-weight:800;box-shadow:0 6px 0 #0004}
+.path{position:relative;overflow:hidden}.path svg{display:block}.path path{fill:none;stroke-linecap:round}
+.node{position:absolute;width:66px;height:66px;margin:-33px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;font-size:23px;font-weight:800;border:5px solid #14142B;box-shadow:0 7px 0 #14142B}
 .node span,.rb span,.node small{pointer-events:none}
-.node small{position:absolute;top:66px;color:#FFC93C;font-size:15px;letter-spacing:2px}.node small i{font-style:normal;color:#0005}
-.node.now{background:#FFC93C;animation:now 1.4s ease-in-out infinite}.node.lock{background:#0003;color:#FFF6E466;box-shadow:none}
-.node:active{scale:.9}@keyframes now{50%{transform:scale(1.14)}}
-header{position:absolute;top:0;left:0;right:0;padding:54px 16px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 0 #0002}
-header div{flex:1}header h2{font-size:24px}header p{margin:0;font-size:13px}
-.rb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;font-size:24px;font-weight:800;box-shadow:0 4px 0 #0004}.rb.off{opacity:.3}
+.node small{position:absolute;top:64px;display:flex;gap:2px;padding:2px 9px;border-radius:20px;background:#14142B;font-size:14px}
+.node small b{color:#FFC93C}.node small i{font-style:normal;color:#55586f}
+.node.now{background:#FFC93C;animation:now 1.4s ease-in-out infinite}.node:active{scale:.9}@keyframes now{50%{transform:scale(1.12)}}
+.fog{position:absolute;top:0;left:0;right:0;background:var(--f)}
+.fog u{position:absolute;bottom:-38px;aspect-ratio:1;border-radius:50%;background:var(--f);animation:drift 5s ease-in-out infinite alternate}
+.fog em{position:absolute;bottom:26px;width:100%;text-align:center;font-style:normal;font-weight:800;font-size:15px;z-index:1}
+@keyframes drift{to{transform:translate(14px,6px)}}
+header{position:absolute;top:52px;left:14px;right:14px;padding:10px 12px;display:flex;align-items:center;gap:12px;background:#FFF6E4;color:#14142B;border-radius:28px;box-shadow:0 7px 0 #14142B}
+header div{flex:1}header h2{font-size:22px}header p{margin:0;font-size:13px;font-weight:700;opacity:1}
+header nav{display:flex;align-items:center;gap:6px}
+.rb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#14142B;color:#FFF6E4}.rb.off{opacity:.25}.rb:active{scale:.9}
+.rb svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 </style><script>
 /* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
