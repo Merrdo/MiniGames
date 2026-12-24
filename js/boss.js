@@ -104,7 +104,7 @@ export function createBoss(level, WH, launchY, h) {
       [0.15, 0.55, 0.88].forEach(function (t, i) { if (at(t)) { h.tone(52, 0.3, 0.2, 'sine'); h.shake(4 + i * 3); } }); // kalp atışı
       if (at(1.05)) h.tone(1760, 0.28, 0.09, 'sawtooth');
       if (at(1.31)) { flashT = 1.6; h.shake(24); h.tone(36, 1.1, 0.25, 'sine'); }
-      if (at(2.7)) { h.shake(10); [392, 523, 659, 784].forEach(function (f, i) { h.tone(f, 0.7, 0.09, 'triangle', i * 0.1); }); h.ring(cx, cy + 90 * S, '#FFC93C', 220); }
+      if (at(2.7)) { h.shake(10); [392, 523, 659, 784].forEach(function (f, i) { h.tone(f, 0.7, 0.09, 'triangle', i * 0.1); }); }
     }
     var live = swords.length ? swords.filter(function (s) { return !s.dead; }).length : 0;
     if (time - born > 0.9) spin += dt * (0.55 + phase * 0.2 + Math.min(0.2, tier * 0.05) + (SWORDS[Math.min(phase, 2)] - live) * 0.04);
@@ -378,10 +378,11 @@ export function createBoss(level, WH, launchY, h) {
   function poly(g, p, fill, line, x, y) { shape(g, p.map(function (q) { return [x + q[0] * S, y + q[1] * S]; }), fill, line); }
   function oval(g, x, y, rx, ry, c, a) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a || 0, 0, TAU); g.fill(); }
   function lair(g, y) { // boyunların çıktığı lav çukuru
-    var glow = 0.16 + Math.sin(time * 2.5) * 0.05;
+    var hot = dieT < 0 ? 1 : clamp((3.5 - dieT) / 1.1, 0, 1); // ejderha ölünce lav söner
+    var glow = (0.16 + Math.sin(time * 2.5) * 0.05) * hot;
     oval(g, cx, y + 12 * S, 92 * S, 34 * S, 'rgba(255,122,69,' + glow + ')');
     poly(g, [[-76, 16], [-60, -6], [-48, 6], [-30, -2], [0, 4], [34, -4], [50, 6], [64, -8], [78, 16]], '#35235F', 3, cx, y);
-    oval(g, cx, y + 15 * S, 60 * S, 13 * S, INK); oval(g, cx, y + 17 * S, 48 * S, 8 * S, '#FF7A45');
+    oval(g, cx, y + 15 * S, 60 * S, 13 * S, INK); if (hot) oval(g, cx, y + 17 * S, 48 * S * hot, 8 * S * hot, '#FF7A45');
   }
   function crag(g, y) { // ön kaya: havada duran sivri ada
     poly(g, [[-84, 14], [-62, 7], [-42, 19], [-16, 25], [12, 21], [38, 26], [60, 8], [86, 15], [70, 38], [48, 45], [36, 66], [16, 55], [2, 86], [-16, 57], [-38, 68], [-48, 43], [-72, 36]], '#4B3380', 3.5, cx, y);
@@ -430,20 +431,12 @@ export function createBoss(level, WH, launchY, h) {
       g.restore();
     }
   }
-  function beam(g, y) { // boyunlar çukura batınca yükselen ışık
-    var k = (dieT - 2.65) / 1.35; if (k <= 0 || k >= 1) return;
-    var w = Math.sin(k * Math.PI) * 52 * S;
-    [[1.5, 'rgba(255,122,69,.3)'], [1, 'rgba(255,201,60,.55)'], [0.4, 'rgba(255,246,228,.9)']].forEach(function (l) { g.fillStyle = l[1]; g.beginPath(); g.moveTo(cx - w * l[0] * 0.7, y + 17 * S); g.lineTo(cx - w * l[0] * 1.4, -40); g.lineTo(cx + w * l[0] * 1.4, -40); g.lineTo(cx + w * l[0] * 0.7, y + 17 * S); g.fill(); });
-    for (var i = 0; i < 16; i++) { var u = (k * 1.6 + i * 0.137) % 1; disc(g, cx + Math.sin(i * 2.4) * (30 + u * 110), y - u * 300, (1 - u) * 4, i % 2 ? '#FFC93C' : '#FF7A45'); }
-  }
-
   function draw(g) {
     if (time > 0.15) {
       g.save(); g.globalAlpha = Math.min(1, (time - 0.15) * 4);
       var by = cy + 82 * S;
       if (dieT >= 0) { g.fillStyle = 'rgba(8,4,20,' + 0.68 * clamp(dieT / 0.35, 0, 1) * clamp((3.4 - dieT) / 0.8, 0, 1) + ')'; g.fillRect(-40, -40, 440, WH + 80); }
       lair(g, by);
-      beam(g, by);
       g.save(); g.beginPath(); g.rect(-40, -40, 440, by + 18 * S + 40); g.clip();
       heads.forEach(function (d, i) { // son darbeden sonra boyunlar tek tek çukura batar
         var sink = dieT < 0 ? 0 : clamp((dieT - 2 - i * 0.18) / 0.7, 0, 1);
