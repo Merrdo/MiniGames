@@ -4,6 +4,7 @@ function dot(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 
 
 var PAINT = {
   klasik: function (g, r) { dot(g, 0, 0, r, PAPER); },
+  iron: function (g, r) { dot(g, 0, 0, r, '#666C85'); dot(g, -r * 0.34, -r * 0.34, r * 0.22, '#C9CEDF'); }, // dükkan resmi
   karpuz: function (g, r) {
     dot(g, 0, 0, r, '#2FA45A'); dot(g, 0, 0, r * 0.82, '#E9F7C9'); dot(g, 0, 0, r * 0.68, '#F4533F');
     for (var i = 0; i < 5; i++) { var a = i / 5 * TAU; dot(g, Math.cos(a) * r * 0.38, Math.sin(a) * r * 0.38, r * 0.09, INK); }
@@ -62,3 +63,11 @@ export function owned() { try { return JSON.parse(localStorage.getItem('sapan-ow
 export function off() { try { return JSON.parse(localStorage.getItem('sapan-off')) || []; } catch (e) { return []; } }
 export function active(id) { return owned().indexOf(id) >= 0 && off().indexOf(id) < 0; }
 export function skin() { try { return localStorage.getItem('sapan-skin') || 'klasik'; } catch (e) { return 'klasik'; } }
+
+// eskiden kalıcı yetenek olan balyozu almış olana 5 balyoz top verilir (bir kez)
+try {
+  if (owned().indexOf('hammer') >= 0) {
+    localStorage.setItem('sapan-iron', 5);
+    localStorage.setItem('sapan-owned', JSON.stringify(owned().filter(function (x) { return x !== 'hammer'; })));
+  }
+} catch (e) {}

@@ -1,6 +1,6 @@
 import { CATEGORIES, INVENTORY, ITEMS, ABILITIES, SKINS } from './catalog.js';
 import { devOn } from './dev.js';
-import { paintBall, paintIron, ballImage, owned, off, active, skin } from './skins.js';
+import { paintBall, ballImage, owned, off, active, skin } from './skins.js';
 // Dükkan: ürünler catalog.js'ten gelir; alınanlar çantaya yazılır, oyun ekranında eklenir
 // renkli, konturlu tezgâh ikonu
 export var STALL = '<svg class="stall" viewBox="0 0 48 48"><g stroke="#14142B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 22h32v20H8z" fill="#FFC93C"/><path d="M13 42V32a4.500 4.500 0 0 1 9 0v10z" fill="#1780D0"/><rect x="26.5" y="28.5" width="9" height="8" rx="2" fill="#5CE1C6"/><path d="M9 6H16.5L14 19H4z" fill="#E5432F"/><path d="M16.5 6H24L24 19H14z" fill="#FFF6E4"/><path d="M24 6H31.5L34 19H24z" fill="#E5432F"/><path d="M31.5 6H39L44 19H34z" fill="#FFF6E4"/><path d="M4 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M14 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M24 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M34 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M5 43h38" fill="none" stroke-width="3.5"/></g></svg>';
@@ -23,7 +23,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
     return '<label class="tab' + (c.id === cat ? ' on' : '') + '" data-cat="' + c.id + '"><span>' + c.name + '</span>' + HX + '</label>';
   }).join('');
   var bag = Object.keys(INVENTORY).map(function (k) {
-    return '<div class="slot" data-k="' + k + '"><span class="ic"><img alt="" src="' + ballImage(skin()) + '"></span><div class="meter">' + repeat('<i></i>', cap(k)) + '</div><b></b></div>';
+    return '<div class="slot" data-k="' + k + '"><span class="ic"><img alt="" src="' + art(k) + '"></span><div class="meter">' + repeat('<i></i>', cap(k)) + '</div><b></b></div>';
   }).join('');
   el.innerHTML = '<div class="awning">' + repeat('<i></i>', 9) + '</div>' +
     '<header><label class="x" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' + HX + '</label>' +
@@ -33,8 +33,9 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   var wallet = el.querySelector('.wallet b'), note = el.querySelector('.note'), goods = el.querySelector('.goods');
 
   var picked = skin(), stage = null, born = 0;
+  function art(k) { return ballImage(k === 'iron' ? 'iron' : skin()); }
   function pile(i) {
-    var img = ballImage(skin()), s = i.r * 160 / 54; // resimdeki topun yarıçapı 54/160
+    var img = art(i.gives), s = i.r * 160 / 54; // resimdeki topun yarıçapı 54/160
     return '<svg viewBox="0 0 ' + i.box + ' 100">' + i.spots.map(function (p) {
       return '<ellipse cx="' + (p[0] + 2) + '" cy="' + (p[1] + 7) + '" rx="' + i.r + '" ry="' + i.r + '" fill="#000" opacity=".2"/><image class="b" href="' + img + '" x="' + (p[0] - s / 2) + '" y="' + (p[1] - s / 2) + '" width="' + s + '" height="' + s + '"/>';
     }).join('') + '</svg>';
@@ -57,7 +58,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   }
   function paint(said) {
     var mine = owned(), worn = skin();
-    note.textContent = said || (cat === 'skins' && active('hammer') ? 'Balyoz açıkken kaplamalar görünmez' : '');
+    note.textContent = said || '';
     goods.querySelectorAll('.price').forEach(function (b) {
       var i = find(ITEMS, b.getAttribute('data-id')), full = i.qty > room(i.gives);
       b.querySelector('.tag').innerHTML = tag(i.price, full && 'yer yok');
@@ -122,24 +123,6 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
         g.strokeStyle = 'rgba(255,246,228,' + (1 - q) + ')'; g.lineWidth = 5 * (1 - q); g.beginPath(); g.arc(tx, 118, 14 + q * 44, 0, TAU); g.stroke();
         g.globalAlpha = 1 - q; g.fillStyle = '#FFF6E4'; g.font = '800 28px system-ui'; g.fillText('+1', x, 88 - q * 34); g.globalAlpha = 1;
       }
-    } else if (cat === 'powers') { // balyoz: vurur, kırar, seker
-      var u = (t % 2) / 2, hit = 0.45, hx = 160, hy = 52;
-      var bx = u < hit ? 40 + 112 * (u / hit) : 152 + 118 * ((u - hit) / (1 - hit));
-      var by = u < hit ? 140 - 66 * (u / hit) : 74 + 70 * Math.pow((u - hit) / (1 - hit), 1.4);
-      [[88, 40], [232, 40]].forEach(function (d) { armor(d[0], d[1]); });
-      if (u < hit) armor(hx, hy);
-      else {
-        var f = (u - hit) / (1 - hit);
-        g.globalAlpha = Math.max(0, 1 - f * 1.6);
-        for (var n = 0; n < 9; n++) { var an = n / 9 * TAU; disc(hx + Math.cos(an) * f * 90, hy + Math.sin(an) * f * 90 + f * f * 40, 6 * (1 - f), n % 2 ? '#8D93AD' : '#FFF6E4'); }
-        g.strokeStyle = '#FF9F1C'; g.lineWidth = 6 * (1 - f); g.beginPath(); g.arc(hx, hy, 18 + f * 60, 0, TAU); g.stroke();
-        g.globalAlpha = 1;
-      }
-      g.save(); g.translate(bx, by); g.rotate(t * 7); paintIron(g, 12); g.restore();
-    }
-    function armor(x, y) {
-      disc(x + 3, y + 5, 18, 'rgba(0,0,0,.2)'); disc(x, y, 20, '#14142B'); disc(x, y, 17, '#FFF6E4'); disc(x, y, 13, '#8D93AD');
-      g.strokeStyle = '#14142B'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke();
     }
     if (cat === 'skins') {
       var hop = Math.abs(Math.sin(t * 3)), sq = Math.max(0, 1 - hop * 5) * 0.18, pop = Math.min(1, (now - born) / 500);
@@ -169,7 +152,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   function fly(from, it, i, at) { // ürün karttan çantadaki yerine uçar
     var parts = from.querySelectorAll('.pack .b'), a = parts[i % parts.length].getBoundingClientRect();
     var slot = el.querySelector('.slot[data-k="' + it.gives + '"]'), b = slot.querySelectorAll('.meter i')[at].getBoundingClientRect(), o = el.getBoundingClientRect();
-    var f = document.createElement('i'); f.className = 'flyer'; f.innerHTML = '<img alt="" src="' + ballImage(skin()) + '">'; el.appendChild(f);
+    var f = document.createElement('i'); f.className = 'flyer'; f.innerHTML = '<img alt="" src="' + art(it.gives) + '">'; el.appendChild(f);
     function pos(x, y, s) { return 'translate(' + (x - o.left - 16) + 'px,' + (y - o.top - 16) + 'px) scale(' + s + ')'; }
     var x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
     f.animate([{ transform: pos(x0, y0, 1.3) }, { transform: pos(x0 + (i - (it.qty - 1) / 2) * 16, y0 - 50, 1.5), offset: 0.3 }, { transform: pos(x1, y1, 0.7) }],
