@@ -418,9 +418,10 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* üst bilgi */
     var hy = 74;
-    var dp = plan(level), ink = dp.hard ? theme()[0] : INK;
+    var dp = plan(level), ink = dp.hard ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
-    g.fillStyle = PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
+    g.fillStyle = dp.hard ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
+    if (dp.hard) { g.strokeStyle = PAPER; g.lineWidth = 2.5; g.stroke(); } // kırmızı zeminde kart seçilsin
     text(dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
