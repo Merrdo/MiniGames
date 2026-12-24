@@ -5,7 +5,7 @@ export function createSapan(root, onExit, start, onHome) {
   var INK = '#14142B', PAPER = '#FFF6E4';
   // zemin, gölge, hedef renkleri
   var THEMES = [
-    ['#3F5E78', '#2E475D', '#FFC93C', '#FF6B57'],
+    ['#1780D0', '#0F62A6', '#FFC93C', '#FF6B57'],
     ['#0B7F70', '#076156', '#FFD166', '#FF7A8A'],
     ['#C7432F', '#9E3022', '#FFD24A', '#7FE0C3'],
     ['#6236B8', '#4A2791', '#5CE1C6', '#FFB03A'],
@@ -38,14 +38,15 @@ export function createSapan(root, onExit, start, onHome) {
   function launchY() { return WH - 118; }
 
   /* ---------- Bölümler ---------- */
-  function plan(n) {
+  function p6(n) { return n % 8 === 7; } // zor bölümden önceki sınav
+    function plan(n) {
     var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
       easy: easy, hard: hard,
-      ammo: easy ? 9 : hard ? Math.max(6, 8 - Math.floor(tier / 3)) : Math.max(5, 8 - Math.floor(tier / 2)),
-      bombs: easy ? 4 : Math.max(1, 3 - Math.floor(tier / 2)),
-      splits: easy ? 2 : 1,
-      armor: n < 3 ? 0 : easy ? Math.min(3, tier) : Math.min(16, tier * 3 + p * 2) // kırılmaz sayısı
+      ammo: easy ? 8 : hard ? (tier ? 5 : 6) : Math.max(4, 7 - Math.floor((tier + 1) / 2)),
+      bombs: easy ? 3 : tier ? 1 : 2,
+      splits: 1,
+      armor: n < 3 ? 0 : easy ? Math.min(4, tier + 1) : Math.min(19, 3 + tier * 3 + p * 2) // kırılmaz sayısı
     };
   }
   function seeded(n) { var a = Math.imul(n, 2654435761) >>> 0; return function () {
@@ -86,7 +87,7 @@ export function createSapan(root, onExit, start, onHome) {
     var d = plan(level);
     give('b', d.bombs);
     give('s', d.splits);
-    give('h', Math.min(d.armor, Math.floor(pegs.length * 0.55)));
+    give('h', Math.min(d.armor, Math.floor(pegs.length * (p6(level) ? 0.75 : 0.65))));
     if (d.hard) pegs = special(level, mid);
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; pops = []; combo = 0;
@@ -263,7 +264,7 @@ export function createSapan(root, onExit, start, onHome) {
       if (fuses[i].t <= 0) blast(fuses.splice(i, 1)[0]);
     }
     if (state === 'fly' && !balls.length && !fuses.length) endShot();
-        if (state === 'win' && stateT > 1.7) { level++; build(); save(); }
+        if (state === 'win' && stateT > 1.7) { slide(function () { level++; build(); save(); }); }
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
@@ -287,7 +288,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   // Elle tasarlanmış zor bölümler: n normal, h kırılmaz, b bomba, s bölücü
   function special(n, mid) {
-    var list = [], k = n / 8 - 1, extra = Math.floor(k / 4);
+    var list = [], k = n / 8 - 1, extra = Math.min(3, 1 + Math.floor(k / 4));
     function put(type, x, dy) {
       if (type === 'n' && extra && (list.length % 4) < extra) type = 'h'; // sonraki turlarda daha sert
       list.push({ x: x, y: mid + dy, r: 15, type: type, hp: type === 'h' ? 2 : 1, col: dy < 0 ? 2 : 3, pop: 1, cool: 0 });
@@ -307,6 +308,15 @@ export function createSapan(root, onExit, start, onHome) {
       ring('hnhnhnhnhnhn', 138, 0); ring('hnhnhn', 70, Math.PI / 6); put('b', 180, 0);
     }
     return list;
+  }
+  var sliding = false;
+  function slide(change) { // eski bölüm sola çekilir, yenisi sağdan gelir
+    if (sliding) return; sliding = true;
+    var out = cv.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-60px) scale(.96)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    out.onfinish = function () {
+      if (dead) return; change(); draw(); out.cancel();
+      cv.animate([{ opacity: 0, transform: 'translateX(60px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = function () { sliding = false; };
+    };
   }
   function targets() { return pegs.filter(function (p) { return !p.dead && p.type !== 'b' && p.type !== 's'; }).length; }
   function flame(x, y, k, t) { // titreşen alev ve sıçrayan kıvılcımlar
@@ -477,7 +487,7 @@ export function createSapan(root, onExit, start, onHome) {
   retry.className = 'retry'; retry.innerHTML = hx;
   retry.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return;
-    setTimeout(function () { if (!dead && state === 'over') newGame(); }, 50);
+    setTimeout(function () { if (!dead && state === 'over') slide(newGame); }, 50);
   };
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('.snd');

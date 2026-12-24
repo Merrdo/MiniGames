@@ -6,11 +6,13 @@ function openSapan(host,exit){var view,box,busy=false,dead=false,root=document.d
  function map(b){return createMap(b,function(n){go(game(n))},function(){go(game())})}
  // yeni ekran hazırlanıp üstte belirir, eskisi ancak sonra kaldırılır
  function go(make){if(busy||dead)return;busy=true;var old={box:box,view:view},next=mount(make);box=next.box;view=next.view;
-  box.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}).onfinish=function(){
+  var ease='cubic-bezier(.22,1,.36,1)';
+  old.box.animate([{transform:'none'},{transform:'scale(.95)'}],{duration:380,easing:ease,fill:'forwards'});
+  box.animate([{opacity:0,transform:'translateY(36px) scale(.98)'},{opacity:1,transform:'none'}],{duration:380,easing:ease,fill:'backwards'}).onfinish=function(){
    if(dead)return;var bg=root.style.background;old.view.destroy();old.box.remove();root.style.background=document.body.style.background=bg;busy=false}}
  var first=mount(game());box=first.box;view=first.view;
  return{destroy:function(){dead=true;view.destroy();host.innerHTML=''}}}
-var GAMES=[{id:'sapan',n:'Sapan',c:'#3F5E78',bg:'#2E475D'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
+var GAMES=[{id:'sapan',n:'Sapan',c:'#1780D0',bg:'#0F62A6'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
 var $=function(i){return document.getElementById(i)},rail=$('rail'),layer=$('layer'),cover=$('cover');
 var cards=[].slice.call(rail.children);GAMES.forEach(function(){$('dots').appendChild(document.createElement('i'))});
 function scores(){var b=0,l=1;try{b=+localStorage.getItem('sapan-best')||0;var s=JSON.parse(localStorage.getItem('sapan-save'));l=Math.max(+localStorage.getItem('sapan-max')||1,s?s.l:1)}catch(e){}$('best').textContent=b;$('lvl').textContent=l}
@@ -61,7 +63,7 @@ addEventListener('popstate',function(){if(!open)return;busy=true;scores();
  document.querySelector('meta[name=theme-color]').content=GAMES[cur].bg;
  layer.getAnimations().forEach(function(x){x.cancel()});cover.style.opacity=0;layer.style.pointerEvents='none';
  // kartlar altta hazır: katman yalnızca solup çekilir
- layer.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.92)'}],{duration:200,easing:'ease-out',fill:'forwards'}).onfinish=function(){
+ layer.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.92)'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'}).onfinish=function(){
   game.destroy();layer.style.visibility='hidden';layer.style.pointerEvents='';this.cancel();open=busy=false;last=0;
   document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;scores();requestAnimationFrame(frame)}});
 document.addEventListener('touchmove',function(e){if(!e.target.closest('.map-scroll'))e.preventDefault()},{passive:false});

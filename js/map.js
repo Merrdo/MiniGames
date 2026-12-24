@@ -1,6 +1,6 @@
 // Yol haritası: 20'lik bölgeler, sonsuz bölüm
 // zemin, koyu ton, sis
-var THEMES = [['#3F5E78','#2E475D','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], ['#7A3FB5','#592C87','#EBDCF8'], ['#C7432F','#96301F','#FFE0D8'], ['#1E2A4A','#121A30','#D5DBEC']];
+var THEMES = [['#1780D0','#0F62A6','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], ['#7A3FB5','#592C87','#EBDCF8'], ['#C7432F','#96301F','#FFE0D8'], ['#1E2A4A','#121A30','#D5DBEC']];
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 export function createMap(root, onPick, onBack) {
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -24,6 +24,7 @@ export function createMap(root, onPick, onBack) {
     el.style.setProperty('--d', t[1]);
     el.style.background = document.body.style.background = document.documentElement.style.background = t[0];
     }
+  function enter(dir) { el.querySelector('.grid').animate([{ opacity: 0, transform: 'translateX(' + 70 * dir + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   el.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return;
     var t = e.target.closest('[data-a]'); if (!t) return;
@@ -31,8 +32,8 @@ export function createMap(root, onPick, onBack) {
     setTimeout(function () { // önce titreşim
       if (dead) return;
       if (a === 'back') onBack();
-      else if (a === 'prev') { if (area) { area--; draw(); } }
-      else if (a === 'next') { if (area < last) { area++; draw(); } }
+      else if (a === 'prev') { if (area) { area--; draw(); enter(-1); } }
+      else if (a === 'next') { if (area < last) { area++; draw(); enter(1); } }
       else onPick(+a);
     }, 50);
   };
