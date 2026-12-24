@@ -67,12 +67,11 @@ p{margin:2px 0 14px}.go{gap:18px;justify-content:flex-start;font-size:12px;min-h
 header{position:absolute;top:54px;left:20px;right:20px;display:flex;align-items:center;gap:14px}
 header h2{flex:1;font-size:26px}header p{margin:0;padding:9px 15px;border-radius:20px;background:var(--d);font-weight:800;color:#FFC93C;opacity:1}
 .grid{position:absolute;left:20px;right:20px;top:128px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 12px}
-.tile{aspect-ratio:1/1.12;border-radius:20px;background:#FFF6E4;color:#14142B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 5px 0 var(--d);animation:tile .35s cubic-bezier(.3,1.5,.5,1) both}
+.tile{aspect-ratio:1/1.12;border-radius:20px;background:#FFF6E4;color:#14142B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 5px 0 var(--d)}
 .tile span{font-size:26px;font-weight:800}.tile span,.tile small,.rb span{pointer-events:none}
 .tile small{display:flex;gap:1px;font-size:13px;font-weight:800}.tile small b{color:#F2A900}.tile small i{font-style:normal;color:#D8CFBE}
 .tile.now{background:#FFC93C}.tile:active{scale:.93}
 .tile.lock{background:var(--d);box-shadow:none}.tile.lock svg{width:22px;height:22px;fill:#FFF6E4}
-@keyframes tile{from{transform:scale(.7)}}
 .map nav{position:absolute;bottom:26px;right:16px;display:flex;align-items:center;gap:8px}.map nav p{margin:0;font-weight:800}
 .rb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B}.rb.off{opacity:.3}.rb:active{scale:.9}
 .rb svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
@@ -87,6 +86,7 @@ p,.go span,.sapan p{opacity:1}.sapan p{color:#5B5A6B}
 @keyframes wave{50%{transform:scale(.85)}}
 .card svg [opacity]{opacity:1;fill:#3D4466;stroke:none}
 .card svg g[opacity]{fill:#B9BDD1}
+.view{position:absolute;inset:0;overflow:hidden}
 </style><script>
 /* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);

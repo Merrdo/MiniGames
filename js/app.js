@@ -1,15 +1,15 @@
 import { createSapan } from './sapan.js';
 import { createMap } from './map.js';
-function openSapan(host,exit){var view,busy=false,dead=false,layer=host.parentNode;
- var ease='cubic-bezier(.22,1,.36,1)';
- function game(n){return createSapan(host,function(){go(map)},n,exit)}
- function map(){return createMap(host,function(n){go(function(){return game(n)})},function(){go(game)})}
- function go(make){if(busy||dead)return;busy=true;layer.style.background=document.documentElement.style.background;
-  var out=host.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.96)'}],{duration:160,easing:'ease-in',fill:'forwards'});
-  out.onfinish=function(){if(dead)return;view.destroy();view=make();layer.style.background=document.documentElement.style.background;out.cancel();
-   host.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:340,easing:ease}).onfinish=function(){busy=false}}}
- view=game();
- return{destroy:function(){dead=true;layer.style.background='';view.destroy()}}}
+function openSapan(host,exit){var view,box,busy=false,dead=false,root=document.documentElement;
+ function mount(make){var b=document.createElement('div');b.className='view';host.appendChild(b);return{box:b,view:make(b)}}
+ function game(n){return function(b){return createSapan(b,function(){go(map)},n,exit)}}
+ function map(b){return createMap(b,function(n){go(game(n))},function(){go(game())})}
+ // yeni ekran hazırlanıp üstte belirir, eskisi ancak sonra kaldırılır
+ function go(make){if(busy||dead)return;busy=true;var old={box:box,view:view},next=mount(make);box=next.box;view=next.view;
+  box.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}).onfinish=function(){
+   if(dead)return;var bg=root.style.background;old.view.destroy();old.box.remove();root.style.background=document.body.style.background=bg;busy=false}}
+ var first=mount(game());box=first.box;view=first.view;
+ return{destroy:function(){dead=true;view.destroy();host.innerHTML=''}}}
 var GAMES=[{id:'sapan',n:'Sapan',c:'#2B46D9',bg:'#1F34AC'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
 var $=function(i){return document.getElementById(i)},rail=$('rail'),layer=$('layer'),cover=$('cover');
 var cards=[].slice.call(rail.children);GAMES.forEach(function(){$('dots').appendChild(document.createElement('i'))});

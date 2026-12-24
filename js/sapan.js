@@ -120,6 +120,7 @@ export function createSapan(root, onExit, start, onHome) {
       o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) {}
   }
+  var shotAt = null;
   function buzz() {} // oyun içi titreşim yok; yalnızca dokunulan düğmelerde
 
   /* ---------- Fizik ---------- */
@@ -327,6 +328,10 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* sapan */
     var ly = launchY(), v = velocity(), px = WW / 2, py = ly;
+    if (state === 'aim') shotAt = null; else if (shotAt === null) shotAt = clock;
+    if (state !== 'aim') {
+      var tw = Math.max(0, 1 - (clock - shotAt) / 0.45), by = ly + Math.sin((clock - shotAt) * 38) * 22 * tw * tw;
+      g.lineWidth = 4; g.strokeStyle = INK; g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.quadraticCurveTo(WW / 2, by, WW / 2 + 24, ly); g.stroke(); }
     if (state !== 'aim') { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
     if (state === 'aim') {
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }

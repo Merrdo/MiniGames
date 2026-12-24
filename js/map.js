@@ -17,7 +17,7 @@ export function createMap(root, onPick, onBack) {
       var n = first + i, s = stars[n] || 0;
       if (n > max) { tiles += '<div class="tile lock"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></div>'; continue; }
       var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '<small>OYNA</small>';
-      tiles += '<label class="tile' + (n === max ? ' now' : '') + '" data-a="' + n + '" style="animation-delay:' + i * 18 + 'ms"><span>' + n + '</span>' + star + HX + '</label>';
+      tiles += '<label class="tile' + (n === max ? ' now' : '') + '" data-a="' + n + '"><span>' + n + '</span>' + star + HX + '</label>';
     }
     el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p></header><div class="grid">' + tiles + '</div>' +
       (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '');
