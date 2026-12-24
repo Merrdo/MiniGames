@@ -645,7 +645,7 @@ export function createSapan(root, onExit, start, onHome) {
     });
 
     drawFlyers();
-    if (boss) boss.intro(g, WW, WH, FONT);
+    if (boss) boss.intro(g, WW, WH, FONT, theme()[1]);
     if (state === 'over') lost();
     if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;

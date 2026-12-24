@@ -101,41 +101,62 @@ export function createBoss(level, WH, launchY, h) {
     h.score(500, d.x, d.y);
   }
 
-  var CARD = 2.5, card = 0; // giriş kartı bitene kadar dövüş zamanı başlamaz
-  function intro(g, W, H, font) {
-    if (card >= CARD) return;
-    var out = clamp((card - 2.1) / 0.4, 0, 1), x = W / 2, y = H * 0.4;
-    function pop(at, px, py, k, paint) {
-      var p = clamp((card - at) / 0.35, 0, 1); if (!p) return;
-      var z = outBack(p) * k;
-      g.save(); g.translate(px, py); g.scale(z, z); paint(); g.restore();
-    }
-    function head(side, ang) { // miğfersiz, sakin kafa; S ölçeğinden bağımsız
-      g.scale(1 / S, 1 / S);
-      (side ? sideHead : frontHead)(g, { x: 0, y: 0, side: side, ang: ang, open: card > 1.1 && card < 1.7 ? 0.8 : 0, hurt: 0, kx: 0, blink: 1, hp: 9, dying: 0 });
-    }
-    g.save(); g.globalAlpha = 1 - out * out;
-    g.fillStyle = 'rgba(20,20,43,' + 0.86 * clamp(card / 0.25, 0, 1) + ')'; g.fillRect(-W, -H, W * 3, H * 3);
-    g.translate(x, y - out * out * 140); g.scale(1 - out * 0.25, 1 - out * 0.25);
-    pop(0.3, -92, 18, 1.5, function () { head(-1, Math.PI + 0.25); });
-    pop(0.45, 92, 18, 1.5, function () { head(1, -0.25); });
-    pop(0.65, 0, -28, 2, function () { head(0, 0); });
-    pop(1.05, 0, 128, 1, function () {
-      g.font = '900 84px ' + font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-      g.fillStyle = INK; g.fillText('BOSS', 0, 8);
-      g.lineWidth = 10; g.strokeStyle = INK; g.strokeText('BOSS', 0, 0);
-      g.fillStyle = '#E5432F'; g.fillText('BOSS', 0, 0);
+  var CARD = 4.2, card = 0; // giriş kartı bitene kadar dövüş zamanı başlamaz
+  function emblem(g, jaw, c, detail) { // kuru kafa dilinde: tek renk, üç başlı amblem
+    function fill(p, col) { shape(g, p, col || c); }
+    g.strokeStyle = c; g.lineWidth = 26; g.lineCap = 'round';
+    [-1, 1].forEach(function (m) {
+      g.beginPath(); g.moveTo(m * 8, 76); g.quadraticCurveTo(m * 80, 78, m * 76, 40); g.stroke();
+      g.save(); g.scale(m, 1); g.translate(10, 26);
+      fill([[52, -8], [42, -30, 32, -46], [58, -36, 70, -18]]); // boynuz
+      fill([[50, 8], [46, -20, 74, -20], [88, -18, 92, -7], [116, -4], [124, 4, 114, 12], [78, 14], [56, 24, 50, 8]]);
+      fill([[64, 19 + jaw], [108, 17 + jaw], [104, 29 + jaw, 86, 29 + jaw], [68, 30 + jaw, 64, 19 + jaw]]);
+      if (detail) { fill([[69, -9], [88, -3], [80, 3, 71, -2]], INK); disc(g, 113, 3, 2.5, INK); }
+      g.restore();
     });
+    g.beginPath(); g.moveTo(0, 76); g.lineTo(0, 10); g.lineWidth = 30; g.stroke();
+    [-1, 1].forEach(function (m) { g.save(); g.scale(m, 1);
+      fill([[14, -46], [44, -56, 40, -96], [66, -62, 32, -28]]);
+      fill([[24, -24], [56, -32], [42, -14], [52, 0], [24, 4]]);
+      g.restore(); });
+    if (detail) shape(g, [[0, -56], [34, -56, 38, -30], [40, -10, 24, 2], [22, 24, 0, 25], [-22, 24, -24, 2], [-40, -10, -38, -30], [-34, -56, 0, -56]], c, 7);
+    fill([[0, -56], [34, -56, 38, -30], [40, -10, 24, 2], [22, 24, 0, 25], [-22, 24, -24, 2], [-40, -10, -38, -30], [-34, -56, 0, -56]]);
+    if (detail) fill([[-17, 21], [17, 21], [15, 36 + jaw], [-15, 36 + jaw]], INK);
+    fill([[-17, 31 + jaw], [17, 31 + jaw], [14, 46 + jaw, 0, 46 + jaw], [-14, 46 + jaw, -17, 31 + jaw]]);
+    if (!detail) return;
+    [-1, 1].forEach(function (m) { g.save(); g.scale(m, 1);
+      fill([[6, -24], [31, -37], [29, -21, 18, -17], [8, -17, 6, -24]], INK);
+      disc(g, 7, 11, 3, INK); fill([[6, 22], [10, 32], [15, 21]]);
+      g.restore(); });
+  }
+  function intro(g, W, H, font, shade) {
+    if (card >= CARD) return;
+    function k(a, b) { return clamp((card - a) / b, 0, 1); }
+    var out = k(3.55, 0.65), drop = k(0.5, 0.8), x = W / 2, y = Math.max(190, H * 0.34);
+    g.save(); g.globalAlpha = 1 - out * out;
+    g.fillStyle = 'rgba(20,20,43,' + 0.6 * k(0, 0.5) + ')'; g.fillRect(-W, -H, W * 3, H * 3);
+    if (drop) {
+      var land = card - 1.3, jaw = land > 0 && land < 0.9 ? Math.abs(Math.sin(land * 15)) * 9 * (1 - land / 0.9) : 0;
+      g.save(); g.translate(x, y - (1 - outBack(drop)) * (y + 140) - out * out * 90); g.rotate(Math.sin(drop * 9) * 0.12 * (1 - drop)); g.scale(1.25, 1.25);
+      g.save(); g.translate(5, 7); emblem(g, jaw, shade, false); g.restore();
+      emblem(g, jaw, PAPER, true);
+      g.restore();
+    }
+    var a = k(1.9, 0.5);
+    if (a) {
+      g.globalAlpha *= a; g.font = '800 58px ' + font; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = PAPER; g.fillText('BOSS', x, y + 158 + (1 - outBack(a)) * 24);
+    }
     g.restore();
   }
 
   function update(dt) {
     if (card < CARD) {
       var was0 = card; card += dt;
-      [[0.3, 110], [0.45, 98], [0.65, 82], [1.05, 55]].forEach(function (c) { if (was0 < c[0] && card >= c[0]) { h.tone(c[1], 0.3, 0.16, 'sine'); h.shake(c[0] > 1 ? 8 : 3); } });
+      [[1.3, 60], [1.9, 90]].forEach(function (c) { if (was0 < c[0] && card >= c[0]) { h.tone(c[1], 0.3, 0.16, 'sine'); h.shake(c[0] < 1.5 ? 7 : 3); } });
       return;
     }
-    if (time < 1.15 && time + dt >= 1.15) { h.shake(10); h.tone(48, 0.45, 0.22, 'sine'); } // yere konma
+    if (time < 1.8 && time + dt >= 1.8) { h.shake(10); h.tone(48, 0.45, 0.22, 'sine'); } // yere konma
     time += dt; flashT = Math.max(0, flashT - dt * 3.5);
     if (dieT >= 0) {
       var was = dieT; dieT += dt;
@@ -537,7 +558,7 @@ export function createBoss(level, WH, launchY, h) {
   function draw(g) {
     if (time > 0.15) {
       g.save(); g.globalAlpha = Math.min(1, (time - 0.15) * 4);
-      var drop = 1 - clamp((time - 0.15) / 1.0, 0, 1);
+      var drop = 1 - clamp((time - 0.15) / 1.65, 0, 1);
       g.translate(0, -drop * drop * (cy + 200));
       var by = cy + 82 * S;
       by += slump() * slump() * 34 * S;
@@ -555,7 +576,7 @@ export function createBoss(level, WH, launchY, h) {
       booms.forEach(function (f) { boom(g, f); });
       g.restore();
     }
-    var cur = current(); if (cur && !nextAt && time > 1.400) marker(g, cur);
+    var cur = current(); if (cur && !nextAt && time > 2) marker(g, cur);
     drawSwords(g);
     debris.forEach(function (q) {
       g.save(); g.globalAlpha = Math.min(1, (q.life - q.t) * 3);
