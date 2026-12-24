@@ -1,3 +1,4 @@
+import { openShop, BAG } from './shop.js';
 export function createSapan(root, onExit, start, onHome) {
 
   var TAU = Math.PI * 2, WW = 360, GRAV = 620, BR = 9, STEP = 1 / 240;
@@ -19,12 +20,13 @@ export function createSapan(root, onExit, start, onHome) {
 
   var pegs = [], balls = [], bits = [], rings = [], fuses = [];
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
-  var PRICE = 300, coins = load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
+  var coins = load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
+  var pending = load('sapan-stock') || 0, incoming = 0, flyers = [], shopping = false;
   var soundOn = !!load('sapan-sound'), combo = 0, comboT = 0, shake = 0, clock = 0;
   var born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0;
 
   /* ---------- Yerleşim ---------- */
-  var buyBtn, contBtn, stage = root, dead = false, paused = false, pops = [], sky = null, tick = 0;
+  var stage = root, dead = false, paused = false, pops = [], sky = null, tick = 0;
   var cv = document.createElement('canvas'), g = cv.getContext('2d');
   stage.appendChild(cv);
   var W, H, K, OX, OY, WH, dpr;
@@ -58,7 +60,7 @@ export function createSapan(root, onExit, start, onHome) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function build() {
     var rnd = seeded(level), squeeze = 0.9 + rnd() * 0.1, phase = rnd() * 6, gaps = {};
-    ammo = plan(level).ammo; score = shown = 0; newBest = false; bought = 0;
+    ammo = plan(level).ammo; score = shown = 0; newBest = false; bought = 0; incoming = 0; flyers = []; pending = load('sapan-stock') || 0;
     var pts = [], kind = (level - 1) % 5, i, r, c;
     var top = 138, bottom = launchY() - 150, mid = (top + bottom) / 2, hh = bottom - top;
     function add(x, y) {
@@ -106,7 +108,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function save() {
     store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [] } : {
-      l: level, a: ammo, s: score, x: bought,
+      l: level, a: ammo + incoming, s: score, x: bought,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; })
     });
   }
@@ -119,13 +121,38 @@ export function createSapan(root, onExit, start, onHome) {
     msg = 'bölüm ' + level; msgT = 1.2; paintTheme();
     return true;
   }
-  function buy() { // 300 puana bir top; toplar bitmişse bölüm kaldığı yerden sürer
-    if (dead || paused || sliding || (state !== 'aim' && state !== 'over')) return;
-    if (coins < PRICE) { msg = 'yetersiz puan'; msgT = 1.2; shots = shots || 1; return; }
-    coins -= PRICE; store('sapan-coins', coins); ammo++; bought++; shots = shots || 1;
-    if (state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; aim = null; pid = null; }
-    msg = '+1 top'; msgT = 1.3; save();
-    tone(523, 0.15, 0.1); tone(784, 0.25, 0.1, 'triangle', 0.08);
+  function deliver() { // dükkandan alınan toplar uçarak sıraya girer
+    var n = pending; pending = 0; store('sapan-stock', 0);
+    for (var i = 0; i < n; i++) flyers.push({ t: -i * 0.13, i: i, n: n, slot: Math.min(11, ammo + i) });
+    incoming += n; bought += n; msg = '+' + n + ' top'; msgT = 1.6; shots = shots || 1; aim = null; pid = null; save();
+  }
+  function slot(i) { return { x: 20 + i * 15, y: launchY() + 30 }; }
+  function land(dt) {
+    for (var i = 0; i < flyers.length; i++) {
+      var f = flyers[i]; f.t += dt;
+      if (f.t < 0.8) continue;
+      var to = slot(f.slot); flyers.splice(i--, 1); incoming--; ammo++;
+      rings.push({ x: to.x, y: to.y, t: 0, c: PAPER, to: 26 }); tone(523 * Math.pow(2, f.i % 8 / 12), 0.14, 0.09);
+    }
+  }
+  function drawFlyers() {
+    flyers.forEach(function (f) {
+      var k = Math.max(0, Math.min(1, f.t / 0.8)), to = slot(f.slot);
+      var sx = WW / 2 + (f.i - (f.n - 1) / 2) * Math.min(42, 260 / f.n), sy = WH * 0.5;
+      var pop = f.t < 0 ? 0 : Math.min(1, f.t / 0.2), go = Math.max(0, (k - 0.3) / 0.7), e = go * go * (3 - 2 * go);
+      var x = sx + (to.x - sx) * e, y = sy + (to.y - sy) * e - Math.sin(e * Math.PI) * 90 - Math.sin(Math.min(1, k / 0.3) * Math.PI) * 22;
+      var r = (17 - 11.5 * e) * pop;
+      if (r > 0) { disc(x + 3 * (1 - e), y + 5 * (1 - e), r, INK); disc(x, y, r, PAPER); }
+    });
+  }
+  function shop() { // duraklatma menüsünden ya da kayıp ekranından
+    if (shopping) return;
+    shopping = true; paused = true; aim = null; pid = null; menu.classList.remove('on');
+    openShop(root, theme()[0], function () {
+      if (dead) return;
+      shopping = false; paused = false; coins = load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
+      if (pending && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
+    });
   }
   function newGame() { build(); save(); } // aynı bölümü tekrar oyna
 
@@ -233,7 +260,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function fire() {
     var v = velocity(); aim = null;
-    if (!v || state !== 'aim' || ammo <= 0) return;
+    if (!v || state !== 'aim' || ammo <= 0 || incoming) return;
     ammo--; shots++; combo = 0; msgT = 0; state = 'fly';
     balls = [{ x: WW / 2, y: launchY(), vx: v.x, vy: v.y, trail: [], squash: 1, age: 0 }];
     tone(150, 0.14, 0.12, 'sine'); buzz(12);
@@ -245,7 +272,7 @@ export function createSapan(root, onExit, start, onHome) {
       state = 'win'; stateT = 0; score += ammo * 250;
       coins += score; store('sapan-coins', coins);
       [0, 4, 7, 12].forEach(function (s, i) { tone(392 * Math.pow(2, s / 12), 0.3, 0.1, 'triangle', i * 0.09); });
-    } else if (ammo <= 0) {
+    } else if (ammo <= 0 && !pending && !incoming) {
       state = 'over'; stateT = 0;
       [0, -3, -7, -12].forEach(function (s, i) { tone(262 * Math.pow(2, s / 12), i < 3 ? 0.22 : 0.6, 0.1, 'triangle', 0.95 + i * 0.17); });
     } else state = 'aim';
@@ -265,6 +292,8 @@ export function createSapan(root, onExit, start, onHome) {
   var acc = 0;
   function update(dt) {
     clock += dt; stateT += dt;
+    if (pending && state === 'aim' && !sliding && clock - born > 1.1) deliver();
+    land(dt);
     if (state === 'fly') {
       acc += dt;
       while (acc >= STEP) { step(STEP); acc -= STEP; }
@@ -497,14 +526,15 @@ export function createSapan(root, onExit, start, onHome) {
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
     text(targets() + ' hedef', 20, hy + 13, 12, PAPER, 'left', 600);
-    if (state === 'aim' || state === 'fly') loose(WW - 62, launchY() + 57, function () { text('cüzdan ' + coins, WW - 62, launchY() + 57, 12, PAPER, 'center', 700); });
     for (i = 0; i < Math.min(ammo, 12); i++) (function (x, y) { loose(x, y, function () { disc(x, y, 5.5, PAPER); }); })(20 + i * 15, launchY() + 30);
+    if (ammo > 12) text('+' + (ammo - 12), 20 + 12 * 15 + 2, launchY() + 30, 13, PAPER, 'left');
 
     if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
     else if (msgT > 0 && (shots > 0 || state !== 'aim') && state !== 'over' && state !== 'win') {
       text(msg, WW / 2, launchY() - 70, 26, PAPER);
     }
 
+    drawFlyers();
     if (state === 'over') lost();
     if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;
@@ -545,26 +575,23 @@ export function createSapan(root, onExit, start, onHome) {
 
   var pauseBtn = document.createElement('label'), menu = document.createElement('div');
   pauseBtn.className = 'pause'; pauseBtn.setAttribute('aria-label', 'Duraklat');
-  menu.className = 'menu';
+  menu.className = 'menu pattern';
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
-  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
+  menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + BAG + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = '<span>Yeniden oyna</span>' + hx;
   retry.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return;
     setTimeout(function () { if (!dead && state === 'over') slide(newGame); }, 50);
   };
-  function shopButton(cls, html) {
-    var b = document.createElement('label'); b.className = cls; b.innerHTML = '<span>' + html + '</span>' + hx;
-    b.onclick = function (e) { if (e.target.tagName !== 'INPUT') setTimeout(buy, 50); };
-    root.appendChild(b); return b;
-  }
-  buyBtn = shopButton('buy', '+1 top<b>' + PRICE + '</b>');
-  contBtn = shopButton('retry', '+1 top al · ' + PRICE);
+  var shopBtn = document.createElement('label');
+  shopBtn.className = 'retry alt'; shopBtn.innerHTML = '<span>' + BAG + 'Dükkan</span>' + hx;
+  shopBtn.onclick = function (e) { if (e.target.tagName !== 'INPUT') setTimeout(function () { if (!dead && state === 'over') shop(); }, 50); };
+  root.appendChild(shopBtn);
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('.snd');
-  function setPause(v) { paused = v; aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.classList.toggle('on', v); }
+  function setPause(v) { paused = v; aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
   pauseBtn.onclick = function () { setPause(true); };
   menu.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return; // anahtarın ikinci tıklaması
@@ -574,6 +601,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (a === 'snd') { soundOn = !soundOn; store('sapan-sound', soundOn); setPause(true); tone(523, 0.15, 0.1); return; }
     if (a === 'exit') { onExit(); return; }
     if (a === 'home') { onHome(); return; }
+    if (a === 'shop') { shop(); return; }
     setPause(false);
       if (a === 'again') slide(newGame); // bölüm baştan, parçalar aşağıdan dizilir
     }, 50);
@@ -585,13 +613,9 @@ export function createSapan(root, onExit, start, onHome) {
     if (dead) return;
     var dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
     if (!paused) update(dt);
-    var lostUi = state === 'over' && stateT > 1.9 && !paused, more = coins >= PRICE, ly = OY + WH * 0.67 * K;
-    contBtn.style.display = lostUi && more ? 'block' : 'none'; contBtn.style.top = ly + 'px';
-    retry.style.display = lostUi ? 'block' : 'none'; retry.style.top = ly + (more ? 76 : 0) + 'px';
-    retry.classList.toggle('alt', more);
-    buyBtn.style.display = (state === 'aim' || state === 'fly') && !paused && clock - born > 1 ? 'flex' : 'none';
-    buyBtn.classList.toggle('no', !more || state !== 'aim');
-    buyBtn.style.top = OY + (launchY() + 30) * K - 17 + 'px'; buyBtn.style.right = OX + 62 * K - 58 + 'px';
+    var lostUi = state === 'over' && stateT > 1.9 && !paused, ly = OY + WH * 0.67 * K;
+    retry.style.display = shopBtn.style.display = lostUi ? 'block' : 'none';
+    retry.style.top = ly + 'px'; shopBtn.style.top = ly + 76 + 'px';
     draw();
     requestAnimationFrame(frame);
   }

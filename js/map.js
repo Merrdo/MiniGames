@@ -2,6 +2,7 @@
 // zemin, koyu ton, sis
 var THEMES = [['#1780D0','#0F62A6','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], ['#7A3FB5','#592C87','#EBDCF8'], ['#C7432F','#96301F','#FFE0D8'], ['#1E2A4A','#121A30','#D5DBEC']];
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
+import { openShop, BAG } from './shop.js';
 export function createMap(root, onPick, onBack) {
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   var save = read('sapan-save'), stars = read('sapan-stars') || {}, max = Math.max(read('sapan-max') || 1, save ? save.l : 1);
@@ -19,7 +20,7 @@ export function createMap(root, onPick, onBack) {
       var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '<small>OYNA</small>';
       tiles += '<label class="tile' + (n === max ? ' now' : '') + hard + '" data-a="' + n + '"><span>' + n + '</span>' + star + HX + '</label>';
     }
-    el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p></header><div class="grid">' + tiles + '</div>' +
+    el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p>' + btn('shop', 'rb bag', BAG) + '</header><div class="grid">' + tiles + '</div>' +
       (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '');
     el.style.setProperty('--d', t[1]);
     el.style.background = document.body.style.background = document.documentElement.style.background = t[0];
@@ -65,6 +66,7 @@ export function createMap(root, onPick, onBack) {
       if (a === 'back') onBack();
       else if (a === 'prev') turn(-1, 0);
       else if (a === 'next') turn(1, 0);
+      else if (a === 'shop') { if (!root.querySelector('.shop')) openShop(root, THEMES[area % THEMES.length][0], function () {}); }
       else onPick(+a);
     }, 50);
   };
