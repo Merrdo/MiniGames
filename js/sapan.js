@@ -98,6 +98,39 @@ export function createSapan(root, onExit, start, onHome) {
     return list;
   }
   function shapeTop() { return Math.max(140, Math.max(launchY() / 2, launchY() - 320) - 135); }
+  var charge = 0, flash = 0, zaps = [];
+  function sparksLeft() { return pegs.filter(function (p) { return p.type === 'q' && !p.dead; }).length; }
+  function orbit(dt) { // kıvılcımlar elips üzerinde döner; açı konumdan bulunur, ayrıca kaydedilmez
+    var art = SPECIAL[level] && SPECIAL[level].art; flash = Math.max(0, flash - dt * 2.2);
+    zaps = zaps.filter(function (z) { return (z.t += dt) < 0.4; });
+    if (!art) return;
+    charge += (1 - sparksLeft() / 6 - charge) * Math.min(1, dt * 7);
+    if ((state !== 'aim' && state !== 'fly') || clock - born < 1.6) return;
+    var cy = shapeTop() + art.cy;
+    pegs.forEach(function (p) {
+      if (p.type !== 'q') return;
+      var a = Math.atan2((p.y - cy) / 110, (p.x - 180) / 56) + dt * 0.7;
+      p.x = 180 + Math.cos(a) * 56; p.y = cy + Math.sin(a) * 110;
+    });
+  }
+  function strike(f) { // tam şarj: her harften şimşeğe en yakın üç top patlar
+    flash = 1; shake = 14; buzz(60); tone(60, 0.5, 0.2, 'sine'); tone(880, 0.2, 0.08, 'square');
+    [3, 4].forEach(function (col) {
+      pegs.filter(function (p) { return !p.dead && p.type === 'n' && p.col === col; })
+        .sort(function (a, b) { return Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y); })
+        .slice(0, 3).forEach(function (p) { zaps.push({ x0: f.x, y0: f.y, x: p.x, y: p.y, t: 0 }); damage(p); });
+    });
+    msg = 'ŞİMŞEK ÇAKTI!'; msgT = 1.4;
+  }
+  function drawZaps() {
+    zaps.forEach(function (z) {
+      g.beginPath(); g.moveTo(z.x0, z.y0);
+      for (var i = 1; i < 5; i++) g.lineTo(z.x0 + (z.x - z.x0) * i / 5 + (Math.random() - 0.5) * 16, z.y0 + (z.y - z.y0) * i / 5 + (Math.random() - 0.5) * 16);
+      g.lineTo(z.x, z.y); g.lineJoin = 'round'; g.globalAlpha = 1 - z.t / 0.4;
+      g.strokeStyle = '#FFD21F'; g.lineWidth = 7; g.stroke(); g.strokeStyle = PAPER; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1;
+    });
+    if (flash > 0) { g.fillStyle = 'rgba(255,246,228,' + 0.6 * flash * flash + ')'; g.fillRect(-WW, -WH, WW * 3, WH * 3); }
+  }
   function drawArt(art) { // özel bölümün zemin süsü: toplar içinden geçer
     var y0 = shapeTop(), cy = y0 + art.cy;
     function poly(pts, color, dx, dy, line) {
@@ -110,20 +143,19 @@ export function createSapan(root, onExit, start, onHome) {
     poly(bolt, 'rgba(0,0,0,.35)', 6, 9, 14);
     poly(bolt, PAPER, 0, 0, 14); // krem dış hat
     poly(bolt, INK, 0, 0, 6);
-    poly(bolt, '#FFD21F');
-    poly(at([[36, -86], [8, -18], [44, -18], [-24, 86], [20, -8], [-4, -8], [26, -86]]), '#F2A900'); // gölgeli yüz
-    var ry = y0 + art.cy + 162; // şerit
-    var band = [[68, ry - 15], [292, ry - 15], [280, ry], [292, ry + 15], [68, ry + 15], [80, ry]];
-    poly(band, 'rgba(0,0,0,.35)', 4, 6);
-    poly(band, PAPER);
-    g.fillStyle = '#B3121C'; g.fillRect(92, ry - 11, 176, 2); g.fillStyle = INK; g.fillRect(92, ry + 9, 176, 2);
-    text(art.ribbon.split('').join('\u2009'), 180, ry + 0.5, 15, INK, 'center', 900);
+    poly(bolt, '#4A3D14'); // sönük
+    if (charge > 0.01) {
+      g.save(); g.beginPath(); g.rect(100, cy + 86 - 172 * charge, 160, 172 * charge + 2); g.clip();
+      poly(bolt, '#FFD21F');
+      poly(at([[36, -86], [8, -18], [44, -18], [-24, 86], [20, -8], [-4, -8], [26, -86]]), '#F2A900'); // gölgeli yüz
+      g.restore();
+    }
   }
   function shaped(points) { // özel şekil: serbest koordinatlar (270 birim yüksek), ekrana göre ortalanır
     var y0 = shapeTop();
     return points.map(function (q) {
       var paint = { y: 2, r: 3, k: 4 }[q[2]];
-      return { x: q[0], y: y0 + q[1], r: 15, type: paint ? 'n' : q[2], hp: 1, col: paint || 2, pop: 0, cool: 0 };
+      return { x: q[0], y: y0 + q[1], r: q[2] === 'q' ? 11 : 15, type: paint ? 'n' : q[2], hp: 1, col: paint || 2, pop: 0, cool: 0 };
     });
   }
   function layoutFor(level) { // bir bölümün dizilişi; oyun ve wiki önizlemesi aynısını kullanır
@@ -172,7 +204,7 @@ export function createSapan(root, onExit, start, onHome) {
     pegs = isBoss(level) ? [] : layoutFor(level);
     boss = isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
-    balls = []; bits = []; rings = []; fuses = []; pops = []; drops = []; walletT = 0; combo = 0;
+    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; pops = []; drops = []; walletT = 0; combo = 0;
     msg = boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
@@ -205,7 +237,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function save() {
     store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 4 } : {
-      v: 4, sp: SPECIAL[level] ? 5 : 0, l: level, a: ammo + incoming, s: score, x: bought,
+      v: 4, sp: SPECIAL[level] ? 6 : 0, l: level, a: ammo + incoming, s: score, x: bought,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), bs: boss ? boss.state() : undefined
     });
   }
@@ -213,14 +245,14 @@ export function createSapan(root, onExit, start, onHome) {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0;
-    if ((d.v !== 4 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 5 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
+    if ((d.v !== 4 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 6 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
       var keep = { a: ammo, s: score, x: bought }; build(); boss.restore(d.bs);
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
     }
     if (!d.p.length) { build(); save(); return true; }
     boss = null;
-    pegs = d.p.map(function (p) { return { x: p[0], y: p[1], type: p[2], hp: p[3], col: p[4], r: 15, pop: 1, cool: 0 }; });
+    pegs = d.p.map(function (p) { return { x: p[0], y: p[1], type: p[2], hp: p[3], col: p[4], r: p[2] === 'q' ? 11 : 15, pop: 1, cool: 0 }; });
     msg = 'bölüm ' + level; msgT = 1.2; paintTheme();
     return true;
   }
@@ -306,6 +338,7 @@ export function createSapan(root, onExit, start, onHome) {
     shake = Math.min(7, shake + 1.2);
     if (p.type === 'h' && Math.random() < coinChance()) dropCoin(p.x, p.y);
     if (p.type === 'b') fuses.push({ x: p.x, y: p.y, t: 0.09 });
+    if (p.type === 'q' && !sparksLeft()) fuses.push({ strike: true, x: 180, y: shapeTop() + SPECIAL[level].art.cy, t: 0.35 });
   }
   function dropCoin(x, y) { // para hemen cüzdana yazılır (çıkılsa da kaybolmaz), ekranda sonra görünür
     coins += COIN_VALUE; if (!devOn()) store('sapan-coins', coins);
@@ -362,6 +395,7 @@ export function createSapan(root, onExit, start, onHome) {
     });
   }
   function blast(f) {
+    if (f.strike) return strike(f);
     rings.push({ x: f.x, y: f.y, t: 0, c: PAPER, to: 82, fill: true });
     shake = 11; buzz(30); tone(70, 0.35, 0.16, 'sine');
     pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < 82) { p.hp = 1; damage(p); } });
@@ -471,6 +505,7 @@ export function createSapan(root, onExit, start, onHome) {
   var acc = 0;
   function update(dt) {
     clock += dt; stateT += dt;
+    orbit(dt);
     if (pending && state === 'aim' && !sliding && clock - born > 1.1) deliver();
     land(dt);
     if (state === 'fly') {
@@ -589,6 +624,10 @@ export function createSapan(root, onExit, start, onHome) {
       if (p.hp > 1) { g.moveTo(p.x - 4, p.y - 4); g.lineTo(p.x + 4, p.y + 4); g.moveTo(p.x + 4, p.y - 4); g.lineTo(p.x - 4, p.y + 4); }
       else { g.moveTo(p.x - 2, p.y - r + 2); g.lineTo(p.x + 3, p.y - 3); g.lineTo(p.x - 3, p.y + 3); g.lineTo(p.x + 2, p.y + r - 2); } // çatlak
       g.stroke();
+    } else if (p.type === 'q') { // kıvılcım: dört köşeli yıldız
+      g.beginPath();
+      for (var j = 0; j < 8; j++) { var an = j / 8 * TAU + clock * 2, d = j % 2 ? r * 0.48 : r * 1.25; g.lineTo(p.x + Math.cos(an) * d, p.y + Math.sin(an) * d); }
+      g.closePath(); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = t[2]; g.fill();
     } else {
       disc(p.x, p.y, r, t[p.col]);
     }
@@ -700,6 +739,7 @@ export function createSapan(root, onExit, start, onHome) {
       if (f < 1.2) { g.save(); g.translate(state === 'over' && !f ? Math.sin(stateT * 60) * 3 : 0, 900 * f * f); boss.draw(g); g.restore(); }
     }
     pegs.forEach(function (p) { if (!p.dead) loose(p.x, p.y, function () { drawPeg(p); }); });
+    drawZaps();
     rings.forEach(function (q) {
       var k = Math.min(1, q.t / 0.35), r = 10 + (q.to - 10) * (1 - Math.pow(1 - k, 3));
       g.strokeStyle = q.c; g.lineWidth = 5 * (1 - k) + 0.01; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
