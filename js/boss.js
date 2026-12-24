@@ -47,18 +47,20 @@ export function createBoss(level, WH, launchY, h) {
 
   function pose() {
     var intro = clamp((time - 0.15) / 1.0, 0, 1), up = intro ? outBack(intro) : 0;
-    var bx = cx, by = cy + 82 * S;
+    var bx = cx, by = cy + 82 * S + slump() * slump() * 34 * S;
     heads.forEach(function (d, i) {
       var sway = Math.sin(time * 1.5 + i * 2.1), bob = Math.sin(time * 2.2 + i * 1.7);
       var tx = d.side ? d.side * 66 : 0, ty = d.side ? 2 : -54;
       tx += sway * 5 + d.kx; ty += bob * 5 + d.ky;
       if (d.roam) { tx += Math.sin(time * 1.6) * (24 + 10 * Math.min(phase, 2)) * d.roam; ty += Math.sin(time * 2.7) * 14 * d.roam; } // hedef kafa kaçınır
+      if (d.gone && dieT > 2) { var f = slump(); tx += (d.side ? d.side * 50 : 100) * f; ty += (d.side ? 112 : 165) * f * f; } // yığılan boyun
       if (d.dying && !d.gone) { tx += Math.sin(d.dying * 70) * 5 * d.dying; ty -= d.dying * 10; } // patlamadan önce titrer
       if (d.gone) { ty += Math.min(1, d.gone / 0.5) * 14; tx += Math.sin(d.gone * 16) * 12 * Math.max(0, 1 - d.gone); } // kesilen boyun geri teper
       var hx = bx + tx * S * up, hy = by + (ty - 82) * S * up + (1 - intro) * 60;
       var sx = bx + d.side * 20 * S, sy = by + (d.side ? 8 : 14) * S;
+      var arch = d.gone ? slump() * 34 * S : 0;
       var mx = bx + (d.side ? d.side * 74 + sway * 9 : -sway * 16) * S;
-      var my = by + (d.side ? -4 + bob * 6 : -40) * S;
+      var my = by + (d.side ? -4 + bob * 6 : -40) * S - arch;
       d.neck.length = 0;
       for (var k = 0; k <= (d.gone ? 9 : 12); k++) {
         var t = k / 12, u = 1 - t;
@@ -397,22 +399,33 @@ export function createBoss(level, WH, launchY, h) {
   }
 
   function marker(g, d) { // sıradaki hedef: kafanın üstünde zıplayan ok
-    var y = d.y - (d.side ? 92 : 100) * S + Math.sin(time * 6) * 4;
+    var y = d.y - (d.side ? 70 : 90) * S + Math.sin(time * 6) * 4;
     shape(g, [[d.x - 10, y - 11], [d.x + 10, y - 11], [d.x, y + 3]], '#FFC93C', 3);
   }
 
   function poly(g, p, fill, line, x, y) { shape(g, p.map(function (q) { return q.map(function (v, i) { return (i % 2 ? y : x) + v * S; }); }), fill, line); }
   function oval(g, x, y, rx, ry, c, a) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a || 0, 0, TAU); g.fill(); }
-  function lair(g, y) { oval(g, cx, y + 12 * S, 74 * S, 11 * S, INK); }
-  function crag(g, y) { // yıkık kule: gövde, tek korniş, iki köşe mazgalı
-    var h0 = (launchY - 44 - y) / S, row, yy, x;
-    poly(g, [[-76, 30], [76, 30], [84, h0], [-84, h0]], '#4D4078', 3.5, cx, y);
-    g.strokeStyle = '#3B3062'; g.lineWidth = 2.5; g.beginPath();
-    for (row = 0, yy = 60; yy < h0 - 8; row++, yy += 24) for (x = -48 + (row % 2) * 24; x < 60; x += 48) { g.moveTo(cx + (x - 11) * S, y + yy * S); g.lineTo(cx + (x + 11) * S, y + yy * S); }
-    g.stroke();
-    poly(g, [[-12, h0], [-12, h0 - 22], [0, h0 - 38, 12, h0 - 22], [12, h0]], INK, 0, cx, y);
-    [-1, 1].forEach(function (m) { poly(g, [[m * 84, 14], [m * 84, -6], [m * 62, -6], [m * 62, 14]], '#6A5A99', 3, cx, y); });
-    poly(g, [[-86, 12], [86, 12], [86, 32], [-86, 32]], '#6A5A99', 3, cx, y);
+  function slump() { return dieT < 0 ? 0 : clamp((dieT - 2) / 0.8, 0, 1); } // ölünce gövde çöker
+  function wings(g, y) {
+    var k = slump();
+    [-1, 1].forEach(function (m) {
+      g.save(); g.translate(cx + m * 30 * S, y + 24 * S); g.scale(m * S, S); g.rotate(Math.sin(time * 3.2) * 0.14 * (1 - k) + k * 0.75);
+      shape(g, [[0, -6], [30, -44, 98, -40], [86, -18, 92, 4], [72, -6, 62, 18], [46, 2, 32, 24], [18, 12, 0, 18]], SKIN_D, 3.5);
+      g.strokeStyle = INK; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath();
+      [[92, 4], [62, 18], [32, 24]].forEach(function (p) { g.moveTo(4, -2); g.quadraticCurveTo(44, -28, p[0], p[1]); }); g.stroke();
+      g.restore();
+    });
+  }
+  function body(g, y) {
+    shape(g, [[cx + 30 * S, y + 50 * S], [cx + 86 * S, y + 78 * S, cx + 96 * S, y + 40 * S], [cx + 76 * S, y + 58 * S, cx + 42 * S, y + 32 * S]], SKIN_D, 3.5); // kuyruk
+    poly(g, [[0, -4], [48, -4, 52, 30], [56, 66, 0, 68], [-56, 66, -52, 30], [-48, -4, 0, -4]], SKIN, 4, cx, y);
+    poly(g, [[0, 8], [27, 10, 28, 36], [28, 62, 0, 63], [-28, 62, -28, 36], [-27, 10, 0, 8]], BELLY, 0, cx, y);
+    g.strokeStyle = BELLY_D; g.lineWidth = 2.5; g.lineCap = 'round';
+    [22, 35, 48].forEach(function (v) { g.beginPath(); g.moveTo(cx - 22 * S, y + v * S); g.quadraticCurveTo(cx, y + (v + 9) * S, cx + 22 * S, y + v * S); g.stroke(); });
+    [-1, 1].forEach(function (m) {
+      poly(g, [[m * 26, 52], [m * 56, 46, m * 58, 68], [m * 40, 76, m * 24, 68]], SKIN_D, 3.5, cx, y);
+      [30, 41, 52].forEach(function (x) { poly(g, [[m * (x - 4), 70], [m * x, 80], [m * (x + 4), 70]], HORN, 2, cx, y); });
+    });
   }
   function flesh(g, x, y, a, r) { oval(g, x, y, r * 0.55 + 2.5, r + 2.5, INK, a); oval(g, x, y, r * 0.55, r, '#E8746A', a); oval(g, x, y, r * 0.2, r * 0.36, PAPER, a); }
   function stump(g, d) { var n = d.neck, e = n[n.length - 1], p = n[n.length - 2]; flesh(g, e.x, e.y, Math.atan2(e.y - p.y, e.x - p.x), e.r); }
@@ -466,15 +479,10 @@ export function createBoss(level, WH, launchY, h) {
     if (time > 0.15) {
       g.save(); g.globalAlpha = Math.min(1, (time - 0.15) * 4);
       var by = cy + 82 * S;
-      lair(g, by);
-      g.save(); g.beginPath(); g.rect(-40, -40, 440, by + 18 * S + 40); g.clip();
-      heads.forEach(function (d, i) { // son darbeden sonra boyunlar tek tek çukura batar
-        var sink = dieT < 0 ? 0 : clamp((dieT - 2 - i * 0.18) / 0.7, 0, 1);
-        if (sink >= 1) return;
-        g.save(); g.translate(0, sink * sink * 240 * S); neck(g, d); if (d.gone) stump(g, d); g.restore();
-      });
-      g.restore();
-      crag(g, by);
+      by += slump() * slump() * 34 * S;
+      wings(g, cy + 82 * S + slump() * slump() * 34 * S);
+      heads.forEach(function (d) { neck(g, d); if (d.gone) stump(g, d); });
+      body(g, by);
       heads.forEach(function (d, i) {
         if (d.gone) return;
         g.save(); if (d.dying && phase > 2) g.translate(Math.sin(dieT * 55) * 4 * d.dying, 0);
