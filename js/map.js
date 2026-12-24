@@ -1,6 +1,6 @@
 // Yol haritası: 20'lik bölgeler, sonsuz bölüm
 // zemin, koyu ton, sis
-var THEMES = [['#2B46D9','#1F34AC','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], ['#7A3FB5','#592C87','#EBDCF8'], ['#C7432F','#96301F','#FFE0D8'], ['#1E2A4A','#121A30','#D5DBEC']];
+var THEMES = [['#3F5E78','#2E475D','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], ['#7A3FB5','#592C87','#EBDCF8'], ['#C7432F','#96301F','#FFE0D8'], ['#1E2A4A','#121A30','#D5DBEC']];
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 export function createMap(root, onPick, onBack) {
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -14,10 +14,10 @@ export function createMap(root, onPick, onBack) {
     var t = THEMES[area % THEMES.length], first = area * 20 + 1, open = area === last;
     var tiles = '', i;
     for (i = 0; i < 20; i++) {
-      var n = first + i, s = stars[n] || 0;
-      if (n > max) { tiles += '<div class="tile lock"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></div>'; continue; }
+      var n = first + i, s = stars[n] || 0, hard = n % 8 === 0 ? ' hard' : '';
+      if (n > max) { tiles += '<div class="tile lock' + hard + '"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></div>'; continue; }
       var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '<small>OYNA</small>';
-      tiles += '<label class="tile' + (n === max ? ' now' : '') + '" data-a="' + n + '"><span>' + n + '</span>' + star + HX + '</label>';
+      tiles += '<label class="tile' + (n === max ? ' now' : '') + hard + '" data-a="' + n + '"><span>' + n + '</span>' + star + HX + '</label>';
     }
     el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p></header><div class="grid">' + tiles + '</div>' +
       (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '');

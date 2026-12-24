@@ -5,7 +5,7 @@ export function createSapan(root, onExit, start, onHome) {
   var INK = '#14142B', PAPER = '#FFF6E4';
   // zemin, gölge, hedef renkleri
   var THEMES = [
-    ['#2B46D9', '#1F34AC', '#FFC93C', '#FF6B57'],
+    ['#3F5E78', '#2E475D', '#FFC93C', '#FF6B57'],
     ['#0B7F70', '#076156', '#FFD166', '#FF7A8A'],
     ['#C7432F', '#9E3022', '#FFD24A', '#7FE0C3'],
     ['#6236B8', '#4A2791', '#5CE1C6', '#FFB03A'],
@@ -39,13 +39,13 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Bölümler ---------- */
   function plan(n) {
-    var p = (n - 1) % 5, tier = Math.floor((n - 1) / 5), easy = p === 0, hard = p === 4;
+    var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
       easy: easy, hard: hard,
-      ammo: easy ? 9 : Math.max(5, 8 - Math.floor(tier / 2) - (hard ? 1 : 0)),
+      ammo: easy ? 9 : hard ? Math.max(6, 8 - Math.floor(tier / 3)) : Math.max(5, 8 - Math.floor(tier / 2)),
       bombs: easy ? 4 : Math.max(1, 3 - Math.floor(tier / 2)),
       splits: easy ? 2 : 1,
-      armor: n < 3 ? 0 : easy ? Math.min(3, tier) : Math.min(16, tier * 2 + p * 2 + (hard ? 3 : 0)) // kırılmaz sayısı
+      armor: n < 3 ? 0 : easy ? Math.min(3, tier) : Math.min(16, tier * 3 + p * 2) // kırılmaz sayısı
     };
   }
   function seeded(n) { var a = Math.imul(n, 2654435761) >>> 0; return function () {
@@ -87,6 +87,7 @@ export function createSapan(root, onExit, start, onHome) {
     give('b', d.bombs);
     give('s', d.splits);
     give('h', Math.min(d.armor, Math.floor(pegs.length * 0.55)));
+    if (d.hard) pegs = special(level, mid);
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; pops = []; combo = 0;
     msg = 'bölüm ' + level; msgT = 1.4; state = 'aim'; stateT = 0;
@@ -284,6 +285,29 @@ export function createSapan(root, onExit, start, onHome) {
     g.fillStyle = color; g.textAlign = align || 'center'; g.textBaseline = 'middle';
     g.fillText(s, x, y);
   }
+  // Elle tasarlanmış zor bölümler: n normal, h kırılmaz, b bomba, s bölücü
+  function special(n, mid) {
+    var list = [], k = n / 8 - 1, extra = Math.floor(k / 4);
+    function put(type, x, dy) {
+      if (type === 'n' && extra && (list.length % 4) < extra) type = 'h'; // sonraki turlarda daha sert
+      list.push({ x: x, y: mid + dy, r: 15, type: type, hp: type === 'h' ? 2 : 1, col: dy < 0 ? 2 : 3, pop: 1, cool: 0 });
+    }
+    function row(types, x, step, dy) { for (var i = 0; i < types.length; i++) if (types[i] !== ' ') put(types[i], x + i * step, dy); }
+    function ring(types, radius, turn) { for (var i = 0; i < types.length; i++) { var a = i / types.length * TAU + turn; put(types[i], 180 + Math.cos(a) * radius, Math.sin(a) * radius); } }
+    if (k % 4 === 0) { // kale: tek kapı bombayla açılır
+      put('s', 180, -125); row('nnn', 126, 54, -65); row('nnn', 126, 54, -15); row('nnn', 126, 54, 35);
+      row('hhbhh', 72, 54, 100); [-65, -10, 45].forEach(function (y) { put('h', 60, y); put('h', 300, y); });
+    } else if (k % 4 === 1) { // elmas
+      put('h', 180, -140); row('n n', 126, 54, -95); row('h s h', 72, 54, -48); row('b n n b', 36, 48, 0);
+      row('h n h', 72, 54, 48); row('n n', 126, 54, 95); put('h', 180, 140);
+    } else if (k % 4 === 2) { // sıralı duvarlar
+      row('nnnnnn', 45, 54, -115); row('hhh hhh', 36, 48, -55); row('b n s n b', 36, 36, 5);
+      row('hh hh', 72, 54, 65); row('nnnn', 99, 54, 125);
+    } else { // çifte halka
+      ring('hnhnhnhnhnhn', 138, 0); ring('hnhnhn', 70, Math.PI / 6); put('b', 180, 0);
+    }
+    return list;
+  }
   function targets() { return pegs.filter(function (p) { return !p.dead && p.type !== 'b' && p.type !== 's'; }).length; }
   function flame(x, y, k, t) { // titreşen alev ve sıçrayan kıvılcımlar
     var sway = Math.sin(t * 11) * 1.6 * k, h = (9 + Math.sin(t * 17) * 1.8 + Math.sin(t * 29) * 1) * k;
@@ -384,11 +408,11 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* üst bilgi */
     var hy = 74;
+    var dp = plan(level), ink = dp.hard ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
-    g.fillStyle = PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
-    var dp = plan(level);
-    text(dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, dp.hard ? '#D93A26' : INK);
-    text(String(level), WW / 2, hy + 4, 30, INK);
+    g.fillStyle = dp.hard ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
+    text(dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
+    text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
     text(targets() + ' hedef', 20, hy + 13, 12, PAPER, 'left', 600);
     for (i = 0; i < Math.min(ammo, 12); i++) disc(20 + i * 15, launchY() + 30, 5.5, PAPER);

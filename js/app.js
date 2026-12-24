@@ -10,7 +10,7 @@ function openSapan(host,exit){var view,box,busy=false,dead=false,root=document.d
    if(dead)return;var bg=root.style.background;old.view.destroy();old.box.remove();root.style.background=document.body.style.background=bg;busy=false}}
  var first=mount(game());box=first.box;view=first.view;
  return{destroy:function(){dead=true;view.destroy();host.innerHTML=''}}}
-var GAMES=[{id:'sapan',n:'Sapan',c:'#2B46D9',bg:'#1F34AC'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
+var GAMES=[{id:'sapan',n:'Sapan',c:'#3F5E78',bg:'#2E475D'},{id:'soon',n:'Yakında',c:'#2A2F45',bg:'#151929'}];
 var $=function(i){return document.getElementById(i)},rail=$('rail'),layer=$('layer'),cover=$('cover');
 var cards=[].slice.call(rail.children);GAMES.forEach(function(){$('dots').appendChild(document.createElement('i'))});
 function scores(){var b=0,l=1;try{b=+localStorage.getItem('sapan-best')||0;var s=JSON.parse(localStorage.getItem('sapan-save'));l=Math.max(+localStorage.getItem('sapan-max')||1,s?s.l:1)}catch(e){}$('best').textContent=b;$('lvl').textContent=l}
