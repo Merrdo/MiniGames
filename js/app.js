@@ -65,9 +65,14 @@ addEventListener('popstate',function(){if(!open)return;busy=true;scores();
  // kartlar altta hazır: katman yalnızca solup çekilir
  layer.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.92)'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'}).onfinish=function(){
   game.destroy();layer.style.visibility='hidden';layer.style.pointerEvents='';this.cancel();open=busy=false;last=0;
-  document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;scores();requestAnimationFrame(frame)}});
+  document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;scores();refresh();requestAnimationFrame(frame)}});
 document.addEventListener('touchmove',function(e){if(!e.target.closest('.map-scroll'))e.preventDefault()},{passive:false});
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
+// yeni sürüm gelirse kendiliğinden yenilenir; oyun açıksa menüye dönünce
+var stale=false;function refresh(){if(stale&&!open)location.reload()}
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var sw=navigator.serviceWorker,had=!!sw.controller;
+ sw.addEventListener('controllerchange',function(){if(had){stale=true;refresh()}had=true});
+ sw.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){reg.update().catch(function(){});refresh()}})}).catch(function(){})}
 scores();requestAnimationFrame(frame);
 addEventListener('scroll',function(){scrollTo(0,0)});
 // iOS dokunuş titreşimi yalnızca gerçek dokunuşla çalışır

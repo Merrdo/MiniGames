@@ -1,4 +1,4 @@
-const CACHE = 'dd-v37'; // dosyaları değiştirince sürümü artır
+const CACHE = 'dd-v38'; // dosyaları değiştirince sürümü artır
 const ASSETS = [
   './', './index.html', './manifest.json', './js/app.js', './js/sapan.js', './js/map.js',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -17,8 +17,16 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Önce önbellek: anında açılır. Dosya değiştirince yukarıdaki sürümü artır.
+// Önce ağ: güncelleme ilk açılışta gelir. İnternet yoksa ya da çok yavaşsa önbellekten açılır.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request)));
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const net = fetch(req.url, { cache: 'no-cache' }).then(async res => {
+    if (res.ok) await (await caches.open(CACHE)).put(req, res.clone());
+    return res;
+  });
+  const cached = () => caches.match(req, { ignoreSearch: true });
+  const slow = new Promise(done => setTimeout(done, 3000)).then(cached);
+  e.respondWith(Promise.race([net, slow.then(hit => hit || net)]).catch(() => cached()));
+  e.waitUntil(net.catch(() => {}));
 });
