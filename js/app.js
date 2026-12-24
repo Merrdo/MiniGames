@@ -1,10 +1,11 @@
 import { createSapan } from './sapan.js';
 import { createMap } from './map.js';
+import { music } from './audio.js';
 import { devOn, setDev } from './dev.js';
 function openSapan(host,exit){var view,box,busy=false,dead=false,root=document.documentElement;
  function mount(make){var b=document.createElement('div');b.className='view';host.appendChild(b);return{box:b,view:make(b)}}
  function game(n){return function(b){return createSapan(b,function(){go(map)},n,exit)}}
- function map(b){return createMap(b,function(n){go(game(n))},function(){go(game())})}
+ function map(b){music('map');return createMap(b,function(n){go(game(n))},function(){go(game())})}
  // yeni ekran hazırlanıp üstte belirir, eskisi ancak sonra kaldırılır
  function go(make){if(busy||dead)return;busy=true;var old={box:box,view:view},next=mount(make);box=next.box;view=next.view;
   var ease='cubic-bezier(.22,1,.36,1)';
@@ -58,7 +59,7 @@ function launch(){if(busy||open||GAMES[cur].id==='soon'){buzz(30);return}busy=op
  history.pushState({g:1},'');try{sessionStorage.setItem('dd-i',cur)}catch(e){}
  cover.style.transition='opacity .28s';requestAnimationFrame(function(){cover.style.opacity=0});
  anim(from,FULL,function(){busy=false})}
-addEventListener('popstate',function(){if(!open)return;busy=true;scores();
+addEventListener('popstate',function(){if(!open)return;busy=true;scores();music('hub');
  document.documentElement.style.background=document.body.style.background=GAMES[cur].bg;
  document.querySelector('meta[name=theme-color]').content=GAMES[cur].bg;
  layer.getAnimations().forEach(function(x){x.cancel()});cover.style.opacity=0;layer.style.pointerEvents='none';
@@ -73,7 +74,7 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var sw=n
  sw.addEventListener('controllerchange',function(){if(had){stale=true;refresh()}had=true});
  sw.register('sw.js',{updateViaCache:'none'}).then(function(reg){
   document.addEventListener('visibilitychange',function(){if(!document.hidden){reg.update().catch(function(){});refresh()}})}).catch(function(){})}
-scores();requestAnimationFrame(frame);
+music('hub');scores();requestAnimationFrame(frame);
 var devBtn=$('dev');function devShow(){devBtn.setAttribute('aria-pressed',devOn())}
 devBtn.onclick=function(){setDev(!devOn());devShow();buzz(14)};
 devBtn.onkeydown=function(e){e.stopPropagation()};devShow();

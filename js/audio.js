@@ -1,70 +1,59 @@
-// Sesler: CC0 kayıtlar. Efektler tek tek, müzikler ekrana göre yumuşak geçişle çalar.
+// Gerçek ses kayıtları (CC0). tone(f) çağrıları buradaki kayıtlara eşlenir.
 const SFX = 'throw pop wood boom bounce thud coin split clang break helmet chop wound drum fire win lose death click'.split(' ');
 const MAP = { '150|sine': 'throw', '160|square': 'wood', '70|sine': 'boom', '200|sine': 'bounce', '75|sine': 'thud', '55|sine': 'thud', '523|': 'coin', '784|': '', '660|': 'split', '990|triangle': '',
   '1500|sawtooth': 'break', '90|sine': '', '1400|triangle': 'clang', '990|square': 'helmet', '320|square': 'helmet', '180|sine': 'bounce', '1175|': 'wound', '587|triangle': '', '240|square': '',
   '150|square': 'chop', '95|sine': '', '70|sawtooth': 'drum', '62|sine': 'fire', '130|sawtooth': '', '48|square': '', '48|sine': 'drum', '52|sine': 'drum' };
-let ac = null, master, buf = {}, last = {}, tracks = {}, now = null, game = 'calm', overAt = 0;
-const on = () => { try { return localStorage.getItem('sapan-sound') === 'true'; } catch (e) { return false; } };
-export function ctx() {
-  if (!ac) {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createDynamicsCompressor(); master.connect(ac.destination);
-    SFX.forEach(n => fetch('./audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => ac.decodeAudioData(a, b => { buf[n] = b; })).catch(() => {}));
-  }
-  if (ac.state !== 'running') ac.resume();
-  return ac;
+let buf = {}, loading = false, last = {}, now = null, mc = null, cur = null, data = {};
+function out(ac) { // efektler üst üste binince bozulmasın
+  if (!ac.bus) { ac.bus = ac.createDynamicsCompressor(); ac.bus.threshold.value = -6; ac.bus.connect(ac.destination); }
+  return ac.bus;
 }
-export function sfx(_, name, vol, delay) {
-  ctx();
+export function sfx(ac, name, vol, delay) {
+  if (!loading) { loading = true; SFX.forEach(n => fetch('./audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => ac.decodeAudioData(a, b => { buf[n] = b; })).catch(() => {})); }
   const t = ac.currentTime + (delay || 0);
-  if (!buf[name] || t - (last[name] || -1) < 0.05) return;
+  if (!buf[name] || t - (last[name] || -1) < 0.05) return; // aynı ses üst üste patlamasın
   last[name] = t;
   const s = ac.createBufferSource(), g = ac.createGain();
-  s.buffer = buf[name]; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = vol;
-  s.connect(g); g.connect(master); s.start(t);
+  s.buffer = buf[name]; s.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = vol;
+  s.connect(g); g.connect(out(ac)); s.start(t);
 }
-export function tone(c, f, type, vol, delay) {
+export function tone(ac, f, type, vol, delay) {
   const k = Math.round(f) + '|', m = MAP[k + type] ?? MAP[k];
   const name = m ?? (type === 'square' ? 'clang' : 'pop');
-  if (name) sfx(c, name, name === 'pop' || name === 'bounce' ? 0.7 : 1, delay);
+  if (name) sfx(ac, name, Math.min(1, 0.7 + vol * 2), delay);
 }
-export function gameScene(s) {
-  if (s === 'over' && game !== 'over') { overAt = Date.now(); if (on()) sfx(null, 'death', 1); }
-  game = s;
+// Buton tıklama sesi
+let ui = null;
+addEventListener('click', e => {
+  if (localStorage.getItem('sapan-sound') === 'false' || !e.target.closest('button,[data-a]')) return;
+  ui = ui || new (window.AudioContext || window.webkitAudioContext)();
+  ui.resume(); sfx(ui, 'click', 0.6);
+}, true);
+// Müzik Web Audio ile çalar: iPhone'da da yumuşak geçiş olur.
+const LEVEL = { pause: 0.35, gameover: 0.55, battle: 0.45 };
+function fade(t, to, sec) {
+  const g = t.g.gain, n = mc.currentTime;
+  g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(to, n + sec);
 }
-function scene() {
-  if (!on() || document.hidden) return null;
-  if (document.querySelector('.shop')) return 'shop';
-  const view = document.querySelector('#host .view:last-child');
-  if (!view) return 'hub';
-  if (view.querySelector('.map')) return 'menu';
-  return game === 'over' && Date.now() - overAt < 2200 ? null : game;
-}
-function fade(t, to, secs) {
-  const p = t.gain.gain, n = ac.currentTime;
-  p.cancelScheduledValues(n); p.setValueAtTime(p.value, n); p.linearRampToValueAtTime(to, n + secs);
-}
-function track(name) {
-  const el = new Audio(), gain = ac.createGain(), t = tracks[name] = { el, gain };
-  el.loop = true; gain.gain.value = 0;
-  ac.createMediaElementSource(el).connect(gain); gain.connect(ac.destination);
-  fetch('./audio/' + name + '.mp3').then(r => r.blob()).then(b => { el.src = URL.createObjectURL(b); if (now === name) el.play().catch(() => {}); }).catch(() => {});
-  return t;
-}
-function tick() {
-  if (!ac) return;
-  const want = scene();
-  if (want !== now) {
-    const old = tracks[now];
-    if (old) { fade(old, 0, 1.4); setTimeout(() => { if (tracks[now] !== old) old.el.pause(); }, 1500); }
-    now = want;
+export function music(name) { // 'hub','map','calm','battle','shop','pause','gameover' ya da null
+  if (name && localStorage.getItem('sapan-sound') === 'false') name = null;
+  if (name === now) return;
+  now = name;
+  if (!mc) {
+    if (!name) return;
+    mc = new (window.AudioContext || window.webkitAudioContext)();
+    const wake = () => { if (mc.state !== 'running' && !document.hidden) mc.resume(); };
+    ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, wake, true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) mc.suspend(); else mc.resume(); });
   }
-  if (!want) return;
-  const t = tracks[want] || track(want);
-  if (t.el.paused && t.el.src) { t.el.play().catch(() => {}); t.faded = false; }
-  if (t.wanted !== now || !t.faded) { fade(t, 0.5, 1.4); t.faded = true; t.wanted = now; }
-  for (const n in tracks) if (n !== want) tracks[n].faded = false;
+  if (cur) { const old = cur; cur = null; fade(old, 0, 1.2); old.s.stop(mc.currentTime + 1.25); }
+  if (!name) return;
+  data[name] = data[name] || fetch('./audio/' + name + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => mc.decodeAudioData(a, ok, no)));
+  data[name].then(b => {
+    if (now !== name || cur) return;
+    const s = mc.createBufferSource(), g = mc.createGain(), t = { s: s, g: g, name: name };
+    s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = b.duration - 0.06;
+    g.gain.value = 0; s.connect(g); g.connect(mc.destination); s.start();
+    cur = t; fade(t, LEVEL[name] || 0.5, 1.2);
+  }).catch(() => { delete data[name]; if (now === name) now = null; });
 }
-setInterval(tick, 200);
-document.addEventListener('pointerdown', () => { if (on()) { ctx(); tick(); } }, true);
-document.addEventListener('click', e => { if (on() && e.target.closest('button,[data-a]')) sfx(null, 'click', 0.6); }, true);
