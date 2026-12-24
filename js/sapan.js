@@ -94,7 +94,7 @@ export function createSapan(root, onExit, start, onHome) {
     msg = 'bölüm ' + level; msgT = 1.4; state = 'aim'; stateT = 0;
     paintTheme();
   }
-  function theme() { return THEMES[(level - 1) % THEMES.length]; }
+  function theme() { return THEMES[plan(level).hard ? 2 : (level - 1) % THEMES.length]; } // zor bölüm: hep kırmızı
   function paintTheme() {
     var c = theme()[0];
     document.documentElement.style.background = document.body.style.background = stage.style.background = c;
@@ -418,9 +418,9 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* üst bilgi */
     var hy = 74;
-    var dp = plan(level), ink = dp.hard ? PAPER : INK;
+    var dp = plan(level), ink = dp.hard ? theme()[0] : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
-    g.fillStyle = dp.hard ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
+    g.fillStyle = PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
     text(dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
