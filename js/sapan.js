@@ -1,3 +1,4 @@
+import { devOn } from './dev.js';
 import { openShop, STALL } from './shop.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 export function createSapan(root, onExit, start, onHome) {
@@ -22,7 +23,7 @@ export function createSapan(root, onExit, start, onHome) {
 
   var pegs = [], balls = [], bits = [], rings = [], fuses = [];
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
-  var coins = load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
+  var coins = devOn() ? Infinity : load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
   var pending = load('sapan-stock') || 0, incoming = 0, flyers = [], shopping = false;
   var soundOn = !!load('sapan-sound'), combo = 0, comboT = 0, shake = 0, clock = 0;
   var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0;
@@ -153,7 +154,7 @@ export function createSapan(root, onExit, start, onHome) {
     shopping = true; paused = true; aim = null; pid = null; menu.classList.remove('on');
     openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () { // kapanmaya başlarken
       if (dead) return;
-      shopping = false; paused = false; worn = skin(); catcher = active('catcher'); hammer = active('hammer'); coins = load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
+      shopping = false; paused = false; worn = skin(); catcher = active('catcher'); hammer = active('hammer'); coins = devOn() ? Infinity : load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
       if (pending && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
     });
   }
@@ -278,7 +279,7 @@ export function createSapan(root, onExit, start, onHome) {
       old = !!(load('sapan-stars') || {})[level] || (load('sapan-max') || 1) > level;
       bonus = old ? 0 : Math.max(0, Math.min(plan(level).ammo, ammo - bought)) * 250;
       earned = old ? Math.min(40, Math.round(score / 50)) : Math.min(450, Math.round((score + bonus) / 5));
-      score += bonus; coins += earned; store('sapan-coins', coins);
+      score += bonus; coins += earned; if (!devOn()) store('sapan-coins', coins);
       [0, 4, 7, 12].forEach(function (s, i) { tone(392 * Math.pow(2, s / 12), 0.3, 0.1, 'triangle', i * 0.09); });
     } else if (ammo <= 0 && !pending && !incoming) {
       state = 'over'; stateT = 0;
@@ -477,7 +478,7 @@ export function createSapan(root, onExit, start, onHome) {
     g.globalAlpha = a; text(left.length + ' hedef kaldı', WW / 2, y + 170, 13, PAPER, 'center', 600); g.globalAlpha = 1;
     var c = 1 - Math.pow(1 - ease(2, 0.8), 3); // sayılar akarak dolar
     card(WW / 2 - 74, y + 232, 1.85, Math.round(score * c), newBest ? 'YENİ REKOR' : 'en iyi ' + best, star, newBest);
-    card(WW / 2 + 74, y + 232, 1.97, Math.round(coins * c), 'cüzdan', coin);
+    card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : Math.round(coins * c), 'cüzdan', coin);
   }
   function lost() {
     var t = theme(), y = lostY();

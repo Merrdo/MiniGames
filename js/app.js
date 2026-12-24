@@ -1,5 +1,6 @@
 import { createSapan } from './sapan.js';
 import { createMap } from './map.js';
+import { devOn, setDev } from './dev.js';
 function openSapan(host,exit){var view,box,busy=false,dead=false,root=document.documentElement;
  function mount(make){var b=document.createElement('div');b.className='view';host.appendChild(b);return{box:b,view:make(b)}}
  function game(n){return function(b){return createSapan(b,function(){go(map)},n,exit)}}
@@ -73,6 +74,9 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var sw=n
  sw.register('sw.js',{updateViaCache:'none'}).then(function(reg){
   document.addEventListener('visibilitychange',function(){if(!document.hidden){reg.update().catch(function(){});refresh()}})}).catch(function(){})}
 scores();requestAnimationFrame(frame);
+var devBtn=$('dev');function devShow(){devBtn.setAttribute('aria-pressed',devOn())}
+devBtn.onclick=function(){setDev(!devOn());devShow();buzz(14)};
+devBtn.onkeydown=function(e){e.stopPropagation()};devShow();
 addEventListener('scroll',function(){scrollTo(0,0)});
 // iOS dokunuş titreşimi yalnızca gerçek dokunuşla çalışır
 $('play').onclick=function(e){if(e.target.tagName==='INPUT'||dragged)return;if(cur===0)setTimeout(launch,50);else target=0}; // önce titreşim, sonra açılış

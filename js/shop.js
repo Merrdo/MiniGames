@@ -1,4 +1,5 @@
 import { CATEGORIES, INVENTORY, ITEMS, ABILITIES, SKINS } from './catalog.js';
+import { devOn } from './dev.js';
 import { paintBall, paintIron, ballImage, owned, off, active, skin } from './skins.js';
 // Dükkan: ürünler catalog.js'ten gelir; alınanlar çantaya yazılır, oyun ekranında eklenir
 // renkli, konturlu tezgâh ikonu
@@ -9,7 +10,7 @@ function write(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function repeat(s, n) { return new Array(n + 1).join(s); }
 
 export function openShop(root, color, have, onClosing) { // have: bölümdeki top sayısı (bölüm dışında null)
-  var el = document.createElement('div'), closing = false, coins = read('sapan-coins'), shown = coins;
+  var el = document.createElement('div'), closing = false, dev = devOn(), coins = dev ? Infinity : read('sapan-coins'), shown = coins;
   var held = { ball: have }, landed = {}, cat = CATEGORIES[0].id;
   Object.keys(INVENTORY).forEach(function (k) { landed[k] = read(INVENTORY[k].key); });
   el.className = 'shop pattern'; el.style.setProperty('--c', color);
@@ -26,7 +27,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   }).join('');
   el.innerHTML = '<div class="awning">' + repeat('<i></i>', 9) + '</div>' +
     '<header><label class="x" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' + HX + '</label>' +
-    '<h2>Dükkan</h2><div class="wallet"><em class="coin"></em><b>' + coins + '</b></div></header>' +
+    '<h2>Dükkan</h2><div class="wallet"><em class="coin"></em><b>' + (dev ? '∞' : coins) + '</b></div></header>' +
     '<nav class="tabs">' + tabs + '</nav><div class="goods"></div><p class="note"></p><footer>' + bag + '</footer>';
   root.appendChild(el);
   var wallet = el.querySelector('.wallet b'), note = el.querySelector('.note'), goods = el.querySelector('.goods');
@@ -80,7 +81,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
     act.classList.toggle('done', worn === k.id); act.classList.toggle('no', !has && coins < k.price);
   }
   function shake(node) { node.animate([{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 340 }); }
-  function spend(price) { coins -= price; write('sapan-coins', coins); count(); }
+  function spend(price) { coins -= price; if (!dev) write('sapan-coins', coins); count(); }
   function unlock(id) { write('sapan-owned', JSON.stringify(owned().concat(id))); }
   function wear(id) {
     write('sapan-skin', id);
@@ -160,6 +161,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   }
   function count() { // cüzdan sayacı akarak azalır
     if (!el.isConnected) return;
+    if (dev) { wallet.textContent = '∞'; return; }
     shown += (coins - shown) * 0.18; if (Math.abs(shown - coins) < 1) shown = coins;
     wallet.textContent = Math.round(shown);
     if (shown !== coins) requestAnimationFrame(count);
@@ -183,7 +185,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
       paint(it.qty > room(it.gives) ? 'çantada yer yok' : (it.price - coins) + ' puan daha lazım'); return;
     }
     var first = (held[it.gives] || 0) + read(inv.key);
-    coins -= it.price; write('sapan-coins', coins); write(inv.key, read(inv.key) + it.qty); count();
+    coins -= it.price; if (!dev) write('sapan-coins', coins); write(inv.key, read(inv.key) + it.qty); count();
     btn.animate([{ transform: 'none' }, { transform: 'scale(1.05,.93)' }, { transform: 'scale(.97,1.04)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
     for (var i = 0; i < it.qty; i++) fly(btn, it, i, first + i);
     paint();
