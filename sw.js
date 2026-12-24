@@ -1,6 +1,6 @@
-const CACHE = 'dd-v75'; // dosyaları değiştirince sürümü artır
+const CACHE = 'dd-v76'; // dosyaları değiştirince sürümü artır
 const ASSETS = [
-  './', './index.html', './manifest.json', './js/app.js', './js/dev.js', './js/boss.js', './js/sapan.js', './js/map.js', './js/shop.js', './js/catalog.js', './js/skins.js',
+  './', './index.html', './manifest.json', './js/app.js', './js/dev.js', './js/boss.js', './js/sapan.js', './js/map.js', './js/shop.js', './js/catalog.js', './js/skins.js', './js/audio.js', './audio/battle.mp3', './audio/boom.mp3', './audio/bounce.mp3', './audio/break.mp3', './audio/calm.mp3', './audio/chop.mp3', './audio/clang.mp3', './audio/coin.mp3', './audio/drum.mp3', './audio/fire.mp3', './audio/helmet.mp3', './audio/lose.mp3', './audio/pop.mp3', './audio/split.mp3', './audio/throw.mp3', './audio/thud.mp3', './audio/win.mp3', './audio/wood.mp3', './audio/wound.mp3',
   './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];

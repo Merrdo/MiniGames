@@ -1,3 +1,4 @@
+import { sfx, tone as playTone, music } from './audio.js';
 import { devOn } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
@@ -175,19 +176,15 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Ses, titreşim ---------- */
   var ac = null;
-  function tone(f, dur, vol, type, delay) {
-    if (!soundOn) return;
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
-      var t = ac.currentTime + (delay || 0), o = ac.createOscillator(), a = ac.createGain();
-      o.type = type || 'triangle'; o.frequency.value = f;
-      a.gain.setValueAtTime(0.0001, t);
-      a.gain.exponentialRampToValueAtTime(vol, t + 0.006);
-      a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
-    } catch (e) {}
+  document.addEventListener('visibilitychange', function () { if (document.hidden) music(null); });
+  function unlock() {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
   }
+  function tone(f, dur, vol, type, delay) { if (soundOn) try { playTone(unlock(), f, type || 'triangle', vol, delay); } catch (e) {} }
+  function jingle(n, delay) { if (soundOn) try { sfx(unlock(), n, 0.8, delay); } catch (e) {} }
+  function score_music(retry) { music(!soundOn || paused || document.hidden || state === 'over' || state === 'win' ? null : boss ? 'battle' : 'calm', retry); }
   var shotAt = null;
   function buzz() {} // oyun içi titreşim yok; yalnızca dokunulan düğmelerde
 
@@ -315,10 +312,10 @@ export function createSapan(root, onExit, start, onHome) {
       bonus = old ? 0 : Math.max(0, Math.min(plan(level).ammo, ammo - bought)) * 250;
       earned = old ? Math.min(40, Math.round(score / 50)) : boss ? 1000 : Math.min(450, Math.round((score + bonus) / 5));
       score += bonus; coins += earned; if (!devOn()) store('sapan-coins', coins);
-      [0, 4, 7, 12].forEach(function (s, i) { tone(392 * Math.pow(2, s / 12), 0.3, 0.1, 'triangle', i * 0.09); });
+      jingle('win');
     } else if (ammo <= 0 && !pending && !incoming && !irons) {
       state = 'over'; stateT = 0;
-      [0, -3, -7, -12].forEach(function (s, i) { tone(262 * Math.pow(2, s / 12), i < 3 ? 0.22 : 0.6, 0.1, 'triangle', 0.95 + i * 0.17); });
+      jingle('lose', 0.95);
     } else { state = 'aim'; }
     if (score > best) { best = score; newBest = true; store('sapan-best', best); }
     if (state !== 'win') save();
@@ -539,6 +536,7 @@ export function createSapan(root, onExit, start, onHome) {
     stats(y);
   }
   function draw() {
+    score_music();
     var t = theme(), i;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = t[0]; g.fillRect(0, 0, W, H);
@@ -669,6 +667,7 @@ export function createSapan(root, onExit, start, onHome) {
   var pid = null;
   function ironX() { return WW - 46; }
   cv.addEventListener('pointerdown', function (e) {
+    if (soundOn) { try { sfx(unlock(), '', 0); } catch (x) {} score_music(true); }
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
@@ -711,7 +710,7 @@ export function createSapan(root, onExit, start, onHome) {
   root.appendChild(shopBtn); root.appendChild(homeBtn);
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('.snd');
-  function setPause(v) { paused = v; aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
+  function setPause(v) { paused = v; setTimeout(score_music); aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
   pauseBtn.onclick = function () { setPause(true); };
   menu.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return; // anahtarın ikinci tıklaması
