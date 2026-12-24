@@ -12,6 +12,8 @@ export function createSapan(root, onExit, start, onHome) {
     ['#1E2A4A', '#121A31', '#FF5D73', '#59C3FF']
   ];
 
+  var HARD = ['#6E121C', '#4C0A12', '#FFC247', '#F4533F']; // zor bölüm: koyu bordo
+
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -33,7 +35,8 @@ export function createSapan(root, onExit, start, onHome) {
     WH = Math.max(640, Math.min(900, H / W * WW));
     K = Math.min(W / WW, H / WH);
     OX = (W - WW * K) / 2; OY = (H - WH * K) / 2;
-    sky = null; pauseBtn.style.top = (OY + 74 * K - 22) + 'px'; pauseBtn.style.right = (OX + 14) + 'px';
+    sky = null; retry.style.top = (OY + WH * 0.68 * K) + 'px';
+    pauseBtn.style.top = (OY + 74 * K - 22) + 'px'; pauseBtn.style.right = (OX + 14) + 'px';
   }
   function launchY() { return WH - 118; }
 
@@ -94,7 +97,7 @@ export function createSapan(root, onExit, start, onHome) {
     msg = 'bölüm ' + level; msgT = 1.4; state = 'aim'; stateT = 0;
     paintTheme();
   }
-  function theme() { return THEMES[plan(level).hard ? 2 : (level - 1) % THEMES.length]; } // zor bölüm: hep kırmızı
+  function theme() { return plan(level).hard ? HARD : THEMES[(level - 1) % THEMES.length]; }
   function paintTheme() {
     var c = theme()[0];
     document.documentElement.style.background = document.body.style.background = stage.style.background = c;
@@ -234,6 +237,7 @@ export function createSapan(root, onExit, start, onHome) {
       [0, 4, 7, 12].forEach(function (s, i) { tone(392 * Math.pow(2, s / 12), 0.3, 0.1, 'triangle', i * 0.09); });
     } else if (ammo <= 0) {
       state = 'over'; stateT = 0;
+      [0, -3, -7, -12].forEach(function (s, i) { tone(262 * Math.pow(2, s / 12), i < 3 ? 0.22 : 0.6, 0.1, 'triangle', 0.95 + i * 0.17); });
     } else state = 'aim';
     if (score > best) { best = score; newBest = true; store('sapan-best', best); }
     if (state !== 'win') save();
@@ -359,6 +363,49 @@ export function createSapan(root, onExit, start, onHome) {
       disc(p.x, p.y, r, t[p.col]);
     }
   }
+  /* ---------- Kayıp: titre, dökül, kuru kafa ---------- */
+  var QUAKE = 0.7; // dökülmeden önceki titreme süresi
+  function ease(a, b) { return Math.max(0, Math.min(1, (stateT - a) / b)); }
+  function back(k) { return 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); }
+  function loose(x, y, paint) { // kayıpta parça yerinden oynar ve düşer
+    if (state !== 'over') { paint(); return; }
+    var seed = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 437.5) % 1;
+    var f = stateT - QUAKE - (1 - y / WH) * 0.35 - seed * 0.16; // alttakiler önce düşer
+    var amp = ease(0, QUAKE) * 3.5, dx, dy, a = 0;
+    if (f < 0) { dx = Math.sin(stateT * 61 + seed * 40) * amp; dy = Math.cos(stateT * 53 + seed * 70) * amp * 0.6; }
+    else { dx = (seed - 0.5) * 90 * f; dy = 1500 * f * f - 120 * f; a = (seed - 0.5) * 7 * f; }
+    if (y + dy > WH + 140) return;
+    g.save(); g.translate(x + dx, y + dy); g.rotate(a); g.translate(-x, -y); paint(); g.restore();
+  }
+  function skull(x, y, jaw, color) {
+    g.fillStyle = color;
+    g.beginPath(); g.arc(x, y - 10, 52, 0, TAU); g.fill();
+    round(x - 38, y + 8, 76, 34, 14); g.fill();
+    round(x - 27, y + 36 + jaw, 54, 24, 11); g.fill();
+  }
+  function lost() {
+    var t = theme(), y = WH * 0.34;
+    g.fillStyle = 'rgba(20,20,43,' + 0.35 * ease(0.8, 0.5) + ')'; g.fillRect(-WW, -WH, WW * 3, WH * 3);
+    var k = ease(1.15, 0.5);
+    if (k > 0) {
+      var land = stateT - 1.65, jaw = land > 0 && land < 0.6 ? Math.abs(Math.sin(land * 21)) * 11 * (1 - land / 0.6) : 0;
+      g.save(); g.translate(WW / 2, y - (1 - back(k)) * -170); g.rotate(Math.sin(k * 9) * 0.16 * (1 - k));
+      skull(7, 9, jaw, t[1]); skull(0, 0, jaw, PAPER);
+      disc(-21, -6, 15, INK); disc(21, -6, 15, INK);
+      g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
+      for (var i = -1; i <= 1; i++) { round(i * 13 - 2, 40 + jaw, 4, 13, 2); g.fill(); }
+      g.restore();
+    }
+    var a = ease(1.55, 0.35);
+    if (a > 0) {
+      g.globalAlpha = a;
+      var up = (1 - back(a)) * 24;
+      text('olmadı!', WW / 2, y + 108 + up, 38, PAPER);
+      text(targets() + ' hedef kalmıştı', WW / 2, y + 142 + up, 16, PAPER, 'center', 600);
+      text(newBest ? 'yeni rekor: ' + score : score + ' puan  ·  en iyi ' + best, WW / 2, y + 166 + up, 14, PAPER, 'center', 600);
+      g.globalAlpha = 1;
+    }
+  }
   function draw() {
     var t = theme(), i;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -367,7 +414,7 @@ export function createSapan(root, onExit, start, onHome) {
     g.setTransform(dpr * K, 0, 0, dpr * K, dpr * (OX + sx * K), dpr * (OY + sy * K));
     if (OX > 1) { g.fillStyle = t[1]; g.fillRect(-6, 0, 6, WH); g.fillRect(WW, 0, 6, WH); }
 
-    pegs.forEach(function (p) { if (!p.dead) drawPeg(p); });
+    pegs.forEach(function (p) { if (!p.dead) loose(p.x, p.y, function () { drawPeg(p); }); });
     rings.forEach(function (q) {
       var k = Math.min(1, q.t / 0.35), r = 10 + (q.to - 10) * (1 - Math.pow(1 - k, 3));
       g.strokeStyle = q.c; g.lineWidth = 5 * (1 - k) + 0.01; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
@@ -377,9 +424,11 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
-    g.fillStyle = INK; round(cx - 36, cy - 2, 72, 22, 11); g.fill();
-    g.fillStyle = PAPER; round(cx - 36, cy - 6, 72, 22, 11); g.fill();
-    text('+1', cx, cy + 6, 14, INK);
+    loose(cx, cy, function () {
+      g.fillStyle = INK; round(cx - 36, cy - 2, 72, 22, 11); g.fill();
+      g.fillStyle = PAPER; round(cx - 36, cy - 6, 72, 22, 11); g.fill();
+      text('+1', cx, cy + 6, 14, INK);
+    });
 
     /* toplar */
     balls.forEach(function (b) {
@@ -396,10 +445,12 @@ export function createSapan(root, onExit, start, onHome) {
     /* sapan */
     var ly = launchY(), v = velocity(), px = WW / 2, py = ly;
     if (state === 'aim') shotAt = null; else if (shotAt === null) shotAt = clock;
+    loose(WW / 2, ly, function () {
     if (state !== 'aim') {
       var tw = Math.max(0, 1 - (clock - shotAt) / 0.45), by = ly + Math.sin((clock - shotAt) * 38) * 22 * tw * tw;
       g.lineWidth = 4; g.strokeStyle = INK; g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.quadraticCurveTo(WW / 2, by, WW / 2 + 24, ly); g.stroke(); }
     if (state !== 'aim') { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
+    });
     if (state === 'aim') {
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }
       g.lineWidth = 4; g.strokeStyle = INK;
@@ -421,7 +472,6 @@ export function createSapan(root, onExit, start, onHome) {
     var dp = plan(level), ink = dp.hard ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
     g.fillStyle = dp.hard ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
-    if (dp.hard) { g.strokeStyle = PAPER; g.lineWidth = 2.5; g.stroke(); } // kırmızı zeminde kart seçilsin
     text(dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
@@ -433,21 +483,15 @@ export function createSapan(root, onExit, start, onHome) {
       text(msg, WW / 2, launchY() - 70, 26, PAPER);
     }
 
-    if (state === 'win' || state === 'over') {
+    if (state === 'over') lost();
+    if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;
       g.save(); g.translate(WW / 2, y); g.scale(o, o);
       g.fillStyle = t[1]; round(-134, -88, 268, 196, 30); g.fill();
       g.fillStyle = PAPER; round(-140, -98, 268, 196, 30); g.fill();
-      if (state === 'win') {
-        text('temizlendi!', -6, -38, 30, INK);
-        text('kalan top bonusu +' + ammo * 250, -6, 6, 15, INK, 'center', 600);
-        text('sıradaki bölüm geliyor', -6, 48, 14, INK, 'center', 600);
-      } else {
-        text(String(score), -6, -44, 48, INK);
-        text(newBest ? 'yeni rekor!' : 'en iyi ' + best, -6, 0, 16, INK);
-        text('bölüm ' + level, -6, 26, 14, INK, 'center', 600);
-        text('tekrar için dokun', -6, 66, 14, t[0]);
-      }
+      text('temizlendi!', -6, -38, 30, INK);
+      text('kalan top bonusu +' + ammo * 250, -6, 6, 15, INK, 'center', 600);
+      text('sıradaki bölüm geliyor', -6, 48, 14, INK, 'center', 600);
       g.restore();
     }
   }
@@ -463,7 +507,6 @@ export function createSapan(root, onExit, start, onHome) {
   cv.addEventListener('pointerdown', function (e) {
     var p = pos(e);
     if (paused) return;
-    if (state === 'over') { if (stateT > 0.8) newGame(); return; }
     if (state !== 'aim' || pid !== null) return;
     pid = e.pointerId;
     try { cv.setPointerCapture(pid); } catch (err) {}
@@ -485,7 +528,7 @@ export function createSapan(root, onExit, start, onHome) {
   pauseBtn.innerHTML = hx;
   menu.innerHTML = '<div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><label data-a="snd" class="snd" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
   var retry = document.createElement('label');
-  retry.className = 'retry'; retry.innerHTML = hx;
+  retry.className = 'retry'; retry.innerHTML = '<span>Yeniden oyna</span>' + hx;
   retry.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return;
     setTimeout(function () { if (!dead && state === 'over') slide(newGame); }, 50);
@@ -512,7 +555,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (dead) return;
     var dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
     if (!paused) update(dt);
-    retry.style.display = state === 'over' && stateT > 0.8 && !paused ? 'block' : 'none';
+    retry.style.display = state === 'over' && stateT > 1.9 && !paused ? 'block' : 'none';
     draw();
     requestAnimationFrame(frame);
   }
