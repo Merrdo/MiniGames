@@ -53,7 +53,7 @@ export function createSapan(root, onExit, start, onHome) {
   /* ---------- Bölümler ---------- */
   function p6(n) { return n % 8 === 7; } // zor bölümden önceki sınav
     function plan(n) {
-    if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 20, bombs: 0, splits: 0, armor: 0 };
+    if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 10, bombs: 0, splits: 0, armor: 0 };
     var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
       easy: easy, hard: hard,
@@ -593,7 +593,7 @@ export function createSapan(root, onExit, start, onHome) {
       orb(px, py, armed() ? IR + 2 : BR + 2, 0, armed());
       if (v) { // yol tahmini
         var b = { x: WW / 2, y: ly, vx: v.x, vy: v.y, iron: armed() }, n = 0;
-        for (i = 1; i <= 170 && n < 14; i++) {
+        for (i = 1; i <= 170 && n < (boss ? 6 : 14); i++) {
           move(b, STEP);
           if ((boss && boss.hits(b.x, b.y, BR)) || pegs.some(function (p) { return Math.hypot(p.x - b.x, p.y - b.y) < p.r + (armed() ? IR : BR); })) { disc(b.x, b.y, 6, PAPER); break; }
           if (i % 12 === 0) { disc(b.x, b.y, 4 - n * 0.2, PAPER); n++; }
