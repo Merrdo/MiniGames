@@ -138,9 +138,11 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function deliver() { // dükkandan alınan toplar uçarak sıraya girer
     var n = pending; pending = 0; store('sapan-stock', 0);
-    for (var i = 0; i < n; i++) flyers.push({ t: -i * 0.13, i: i, n: n, slot: Math.min(11, ammo + i) });
+    for (var i = 0; i < n; i++) flyers.push({ t: -i * 0.13, i: i, n: n, slot: Math.min(11, reserve() + i) });
     incoming += n; bought += n; msg = '+' + n + ' top'; msgT = 1.6; shots = shots || 1; aim = null; pid = null; save();
   }
+  var seat = null, seatT = 0; // yaya oturan top
+  function reserve() { return Math.max(0, ammo - (state === 'aim' && !armed() && ammo > 0 ? 1 : 0)); }
   function slot(i) { return { x: 20 + i * 15, y: launchY() + 30 }; }
   function land(dt) {
     for (var i = 0; i < flyers.length; i++) {
@@ -580,6 +582,7 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* sapan */
     var ly = launchY(), v = velocity(), px = WW / 2, py = ly;
+    if (state !== 'aim') seat = null;
     if (state === 'aim') shotAt = null; else if (shotAt === null) shotAt = clock;
     loose(WW / 2, ly, function () {
     if (state !== 'aim') {
@@ -588,12 +591,19 @@ export function createSapan(root, onExit, start, onHome) {
     if (state !== 'aim') { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
     });
     if (state === 'aim') loose(WW / 2, ly, function () {
-      if (armed()) py += 9; // ağırlık lastiği sarkıtır
+      var kind = armed() ? 'iron' : ammo > 0 ? 'ball' : null;
+      if (kind !== seat) { seat = kind; seatT = clock; }
+      var k = aim ? 1 : Math.min(1, Math.max(0, (clock - seatT) / 0.42)), e = k * k * (3 - 2 * k);
+      if (armed()) py += 9 * e; // ağırlık lastiği sarkıtır
+      else py += Math.sin(Math.max(0, Math.min(1, (clock - seatT - 0.42) / 0.22)) * Math.PI) * 4; // yumuşak oturma
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }
       g.lineWidth = armed() ? 6 : 4; g.strokeStyle = INK;
       g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.lineTo(px, py); g.lineTo(WW / 2 + 24, ly); g.stroke();
       disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER);
-      orb(px, py, armed() ? IR + 2 : BR + 2, 0, armed());
+      if (kind) {
+        var from = armed() ? { x: ironX(), y: ly } : slot(Math.min(11, ammo - 1)), r0 = armed() ? 13 : 6;
+        orb(from.x + (px - from.x) * e, from.y + (py - from.y) * e - Math.sin(e * Math.PI) * 46, r0 + ((armed() ? IR + 2 : BR + 2) - r0) * e, (e - 1) * 5, armed());
+      }
       if (v) { // yol tahmini
         var b = { x: WW / 2, y: ly, vx: v.x, vy: v.y, iron: armed() }, n = 0;
         for (i = 1; i <= 170 && n < (boss ? 5 : 14); i++) {
@@ -618,8 +628,8 @@ export function createSapan(root, onExit, start, onHome) {
       g.fillStyle = INK; round(x, hy + 30, 50, 12, 6); g.fill();
       if (v > 0) { g.fillStyle = '#FF6B57'; round(x + 3, hy + 33, Math.max(6, 44 * v), 6, 3); g.fill(); }
     });
-    for (i = 0; i < Math.min(ammo, 12); i++) (function (x, y) { loose(x, y, function () { orb(x, y, worn === 'klasik' ? 5.5 : 6.5); }); })(20 + i * 15, launchY() + 30);
-    if (ammo > 12) text('+' + (ammo - 12), 20 + 12 * 15 + 2, launchY() + 30, 13, PAPER, 'left');
+    for (i = 0; i < Math.min(reserve(), 12); i++) (function (x, y) { loose(x, y, function () { orb(x, y, worn === 'klasik' ? 5.5 : 6.5); }); })(20 + i * 15, launchY() + 30);
+    if (reserve() > 12) text('+' + (reserve() - 12), 20 + 12 * 15 + 2, launchY() + 30, 13, PAPER, 'left');
 
     if (state === 'fly' && combo > 1) text('x' + Math.min(combo, 20), WW / 2, launchY() - 40, 30 + comboT * 12, PAPER);
     else if (msgT > 0 && (shots > 0 || state !== 'aim') && state !== 'over' && state !== 'win') {

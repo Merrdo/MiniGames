@@ -252,7 +252,7 @@ export function createBoss(level, WH, launchY, h) {
     }
     var edge = []; // her noktada sırt yönü
     for (i = 0; i < n.length; i++) { normal(i); edge.push([nx, ny]); }
-    for (i = 2; i < n.length - 1; i += 2) { // sırt dikenleri
+    for (i = 5; d.side && i < n.length - 2; i += 2) { // sırt dikenleri
       p = n[i]; nx = edge[i][0]; ny = edge[i][1];
       var tx = -ny, ty = nx, w = p.r * 0.45;
       shape(g, [[p.x + nx * p.r * 0.8 + tx * w, p.y + ny * p.r * 0.8 + ty * w], [p.x + nx * (p.r + 10 * S), p.y + ny * (p.r + 10 * S)], [p.x + nx * p.r * 0.8 - tx * w, p.y + ny * p.r * 0.8 - ty * w]], HORN, 3);
@@ -265,12 +265,13 @@ export function createBoss(level, WH, launchY, h) {
       return pts;
     }
     shape(g, band(1, -1), SKIN, 5);
-    shape(g, band(1, 0.34), SKIN_D);
-    shape(g, band(-0.12, -0.92), BELLY);
-    g.strokeStyle = BELLY_D; g.lineWidth = 2.2; g.lineCap = 'round';
-    for (i = 1; i < n.length - 1; i++) { // karın plakaları
-      var u = at(i, -0.16), v = at(i, -0.88), c = at(i - 1, -0.52);
-      g.beginPath(); g.moveTo(u[0], u[1]); g.quadraticCurveTo(c[0], c[1], v[0], v[1]); g.stroke();
+    var hi = d.side ? -0.12 : 0.52, lo = d.side ? -0.92 : -0.52;
+    if (d.side) shape(g, band(1, 0.34), SKIN_D);
+    shape(g, band(hi, lo), BELLY);
+    g.strokeStyle = BELLY_D; g.lineWidth = 1.8; g.lineCap = 'butt';
+    for (i = 2; i < n.length - 1; i += 2) { // karın plakaları: kenardan kenara, hafif kavisli
+      var u = at(i, hi), v = at(i, lo), a = at(i, (hi + lo) / 2), b = at(i - 1, (hi + lo) / 2);
+      g.beginPath(); g.moveTo(u[0], u[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, v[0], v[1]); g.stroke();
     }
   }
   function eye(g, x, y, r, closed, angry) {
@@ -416,15 +417,20 @@ export function createBoss(level, WH, launchY, h) {
     });
   }
   function body(g, y) {
-    shape(g, [[cx + 30 * S, y + 50 * S], [cx + 86 * S, y + 78 * S, cx + 96 * S, y + 40 * S], [cx + 76 * S, y + 58 * S, cx + 42 * S, y + 32 * S]], SKIN_D, 3.5); // kuyruk
-    poly(g, [[0, -4], [48, -4, 52, 30], [56, 66, 0, 68], [-56, 66, -52, 30], [-48, -4, 0, -4]], SKIN, 4, cx, y);
-    poly(g, [[0, 8], [27, 10, 28, 36], [28, 62, 0, 63], [-28, 62, -28, 36], [-27, 10, 0, 8]], BELLY, 0, cx, y);
-    g.strokeStyle = BELLY_D; g.lineWidth = 2.5; g.lineCap = 'round';
-    [22, 35, 48].forEach(function (v) { g.beginPath(); g.moveTo(cx - 22 * S, y + v * S); g.quadraticCurveTo(cx, y + (v + 9) * S, cx + 22 * S, y + v * S); g.stroke(); });
-    [-1, 1].forEach(function (m) {
-      poly(g, [[m * 26, 52], [m * 56, 46, m * 58, 68], [m * 40, 76, m * 24, 68]], SKIN_D, 3.5, cx, y);
-      [30, 41, 52].forEach(function (x) { poly(g, [[m * (x - 4), 70], [m * x, 80], [m * (x + 4), 70]], HORN, 2, cx, y); });
-    });
+    shape(g, [[cx + 34 * S, y + 46 * S], [cx + 80 * S, y + 68 * S, cx + 108 * S, y + 46 * S], [cx + 88 * S, y + 80 * S, cx + 34 * S, y + 66 * S]], SKIN_D, 3.5); // sivri kuyruk
+    var torso = [[0, -4], [46, -4, 51, 28], [55, 64, 0, 68], [-55, 64, -51, 28], [-46, -4, 0, -4]];
+    function leg(m) { return [[m * 34, 26], [m * 62, 32, m * 57, 58], [m * 64, 76, m * 44, 76], [m * 24, 76], [m * 16, 66, m * 26, 56]]; }
+    [-1, 1].forEach(function (m) { [31, 42, 52].forEach(function (x) { poly(g, [[m * (x - 4.5), 72], [m * (x - 1), 82, m * (x + 2), 83], [m * (x + 4), 78, m * (x + 4.5), 72]], HORN, 2.5, cx, y); }); });
+    [torso, leg(-1), leg(1)].forEach(function (p) { poly(g, p, SKIN, 7, cx, y); }); // önce dış çizgi
+    [torso, leg(-1), leg(1)].forEach(function (p) { poly(g, p, SKIN, 0, cx, y); }); // sonra dolgu: dikiş kalmaz
+    g.strokeStyle = SKIN_D; g.lineWidth = 3.5; g.lineCap = 'round';
+    [-1, 1].forEach(function (m) { g.beginPath(); g.moveTo(cx + m * 36 * S, y + 36 * S); g.quadraticCurveTo(cx + m * 53 * S, y + 50 * S, cx + m * 40 * S, y + 68 * S); g.stroke(); });
+    var belly = [[0, 2], [22, 4, 26, 32], [28, 64, 0, 64], [-28, 64, -26, 32], [-22, 4, 0, 2]];
+    poly(g, belly, BELLY, 0, cx, y);
+    g.save(); g.clip(); // çizgiler karnın kenarında biter
+    g.strokeStyle = BELLY_D; g.lineWidth = 1.8;
+    [18, 32, 46].forEach(function (v) { g.beginPath(); g.moveTo(cx - 32 * S, y + v * S); g.quadraticCurveTo(cx, y + (v + 6) * S, cx + 32 * S, y + v * S); g.stroke(); });
+    g.restore();
   }
   function flesh(g, x, y, a, r) { oval(g, x, y, r * 0.55 + 2.5, r + 2.5, INK, a); oval(g, x, y, r * 0.55, r, '#E8746A', a); oval(g, x, y, r * 0.2, r * 0.36, PAPER, a); }
   function stump(g, d) { var n = d.neck, e = n[n.length - 1], p = n[n.length - 2]; flesh(g, e.x, e.y, Math.atan2(e.y - p.y, e.x - p.x), e.r); }
@@ -457,8 +463,8 @@ export function createBoss(level, WH, launchY, h) {
     g.strokeStyle = '#4F567C'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, top + 2); g.lineTo(0, base - 5); if (!side) g.stroke();
     [-1, 1].forEach(function (m) { disc(g, m * (w - 5), base - 4, 2.2, INK); });
     g.restore(); g.save(); // boynuzlar kafada sabit kalır
-    if (side) shape(g, [[-6, -24], [-16, -40, -32, -44], [-14, -42, 5, -28]], HORN, 3);
-    else [-1, 1].forEach(function (m) { shape(g, [[m * 17, -33], [m * 34, -38, m * 33, -58], [m * 45, -38, m * 28, -24]], HORN, 3); });
+    if (side) shape(g, [[-6, -16], [-16, -34, -34, -40], [-12, -38, 6, -19]], HORN, 3);
+    else [-1, 1].forEach(function (m) { g.save(); g.scale(m, 1); shape(g, [[10, -22], [34, -30, 32, -56], [46, -30, 23, -10]], HORN, 3); g.restore(); });
     g.restore();
   }
   function fireball(g, f) {
@@ -491,7 +497,7 @@ export function createBoss(level, WH, launchY, h) {
       var by = cy + 82 * S;
       by += slump() * slump() * 34 * S;
       wings(g, cy + 82 * S + slump() * slump() * 34 * S);
-      heads.forEach(function (d) { neck(g, d); if (d.gone) stump(g, d); });
+      heads.slice().sort(function (a, b) { return Math.abs(b.side) - Math.abs(a.side); }).forEach(function (d) { neck(g, d); if (d.gone) stump(g, d); });
       body(g, by);
       heads.forEach(function (d, i) {
         if (d.gone) return;
