@@ -1,5 +1,5 @@
 // Gerçek ses kayıtları (CC0). tone(f) çağrıları buradaki kayıtlara eşlenir.
-const SFX = 'throw pop wood boom bounce thud coin split clang break helmet chop wound drum fire win lose death click'.split(' ');
+const SFX = 'throw pop wood boom bounce thud coin split clang break helmet chop wound drum fire win lose death'.split(' ');
 const MAP = { '150|sine': 'throw', '160|square': 'wood', '70|sine': 'boom', '200|sine': 'bounce', '75|sine': 'thud', '55|sine': 'thud', '523|': 'coin', '784|': '', '660|': 'split', '990|triangle': '',
   '1500|sawtooth': 'break', '90|sine': '', '1400|triangle': 'clang', '990|square': 'helmet', '320|square': 'helmet', '180|sine': 'bounce', '1175|': 'wound', '587|triangle': '', '240|square': '',
   '150|square': 'chop', '95|sine': '', '70|sawtooth': 'drum', '62|sine': 'fire', '130|sawtooth': '', '48|square': '', '48|sine': 'drum', '52|sine': 'drum' };
@@ -22,13 +22,6 @@ export function tone(ac, f, type, vol, delay) {
   const name = m ?? (type === 'square' ? 'clang' : 'pop');
   if (name) sfx(ac, name, Math.min(1, 0.7 + vol * 2), delay);
 }
-// Buton tıklama sesi
-let ui = null;
-addEventListener('click', e => {
-  if (localStorage.getItem('sapan-sound') === 'false' || !e.target.closest('button,[data-a]')) return;
-  ui = ui || new (window.AudioContext || window.webkitAudioContext)();
-  ui.resume(); sfx(ui, 'click', 0.6);
-}, true);
 // Müzik Web Audio ile çalar: iPhone'da da yumuşak geçiş olur.
 const LEVEL = { pause: 0.35, gameover: 0.55, battle: 0.45 };
 function fade(t, to, sec) {
