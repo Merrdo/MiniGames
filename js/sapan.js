@@ -3,13 +3,12 @@ import { devOn, resetAll } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
-import { LEVELS, SPECIAL, isHard } from './levels.js';
+import { LEVELS, SPECIAL } from './levels.js';
 import { ITEMS as GOODS } from './catalog.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 import { pickTaunt } from './taunts.js';
 import { RULES, weaken, blastPlan } from './rules.js';
 import { createIntro } from './intro.js';
-import { DOOM, drawDoom, doomFlash } from './doom.js';
 import { BOSS_RULES } from './boss.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
@@ -74,9 +73,9 @@ export function createSapan(root, onExit, start, onHome) {
     if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 6, bombs: 0, splits: 0, armor: 0 };
     if (LEVELS[n]) {
       var grid = LEVELS[n][1], c = function (ch) { return grid.split(ch).length - 1; };
-      return { easy: !SPECIAL[n] && (n % 10 === 1 || n % 10 === 6), hard: isHard(n), ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
+      return { easy: !SPECIAL[n] && n % 8 !== 0 && (n % 10 === 1 || n % 10 === 6), hard: n % 8 === 0, ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
     }
-    var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = isHard(n);
+    var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
     return {
       easy: easy, hard: hard,
       ammo: easy ? 8 : hard ? (tier ? 5 : 6) : Math.max(4, 7 - Math.floor((tier + 1) / 2)),
@@ -257,8 +256,8 @@ export function createSapan(root, onExit, start, onHome) {
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' || (state === 'offer' && !load('sapan-stock')) ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 4 } : {
-      v: 4, sp: SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought, k: paid, f: failed,
+    store('sapan-save', state === 'over' || (state === 'offer' && !load('sapan-stock')) ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 5 } : {
+      v: 5, sp: SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought, k: paid, f: failed,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), gd: gold, bs: boss ? boss.state() : undefined
     });
   }
@@ -266,7 +265,7 @@ export function createSapan(root, onExit, start, onHome) {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0; paid = !!d.k; failed = !!d.f;
-    if ((d.v !== 4 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 7 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
+    if ((!(d.v >= 4) && LEVELS[level]) || (d.v < 5 && level % 8 === 0 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 7 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
       var keep = { a: ammo, s: score, x: bought, k: paid, f: failed }; build(); boss.restore(d.bs); paid = keep.k; failed = keep.f;
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
@@ -594,7 +593,7 @@ export function createSapan(root, onExit, start, onHome) {
       st[level] = Math.max(st[level] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
       if (!devOn() || level <= (load('sapan-max') || 1)) store('sapan-stars', st); // geliştirici modunda atlanan bölüme yıldız yazılmaz
       if (!devOn()) store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
-      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 4 });
+      store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 5 });
     }
   }
 
@@ -614,9 +613,6 @@ export function createSapan(root, onExit, start, onHome) {
   function introReady() { return state === 'aim' && !sliding && !aim && !pending && !incoming && !drops.length && !fuses.length && (!boss || boss.ready()); }
   function update(dt) {
     clock += dt; stateT += dt;
-    if (state === 'over') DOOM[doomKind()].cues.forEach(function (c) { // kayıp sahnesinin sesi ve sarsıntısı
-      if (stateT - dt < c[0] && stateT >= c[0]) { tone(c[1], c[2], c[3], c[4]); if (c[5]) shake = Math.max(shake, c[5]); }
-    });
     if (intro.active()) { intro.update(dt); shake = Math.max(0, shake - dt * 30); return; }
     if (introReady() && clock - born > 1.5 && intro.open()) return;
     catchClock += dt;
@@ -779,6 +775,7 @@ export function createSapan(root, onExit, start, onHome) {
     round(x - 27, y + 36 + jaw, 54, 24, 11); g.fill();
   }
   var tall = 0;
+  var LOST_DONE = 2.9; // kayıp ekranının son hareketi (puan ve cüzdan sayacı, 2 + 0.8 sn) bittikten sonra
   function air() { return (WH < 700 ? 2 : 28) + tall; }
   function lostY() { return WH < 700 ? 158 : Math.max(180, WH * 0.27); }
   function popIn(x, y, at, paint) { // zıplayarak belirir
@@ -819,7 +816,6 @@ export function createSapan(root, onExit, start, onHome) {
     card(WW / 2 - 74, y + 232, 1.85, Math.round(score * c), newBest ? 'YENİ REKOR' : 'en iyi ' + best, star, newBest);
     card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : Math.round(coins * c), 'cüzdan', coin);
   }
-  function doomKind() { return boss ? 'boss' : plan(level).hard ? 'hard' : 'plain'; }
   function lost() {
     var t = theme(), y = lostY();
     g.fillStyle = 'rgba(20,20,43,' + 0.35 * ease(0.8, 0.5) + ')'; g.fillRect(-WW, -WH, WW * 3, WH * 3);
@@ -828,14 +824,10 @@ export function createSapan(root, onExit, start, onHome) {
       var land = stateT - 1.65, jaw = land > 0 && land < 0.6 ? Math.abs(Math.sin(land * 21)) * 11 * (1 - land / 0.6) : 0;
       g.save(); g.translate(WW / 2, y - (1 - back(k)) * -170); g.rotate(Math.sin(k * 9) * 0.16 * (1 - k));
       if (WH < 700) g.scale(0.76, 0.76); // kısa ekranda kuru kafa küçülür, yazıya yer açılır
-      drawDoom(g, doomKind(), stateT, function (look) { // yüz; sahne (alev, kılıç) göz rengini ve çeneyi değiştirir
-        var open = jaw + (look.chatter || 0);
-        skull(7, 9, open, t[1]); skull(0, 0, open, PAPER);
-        disc(-21, -6, 15, look.socket); disc(21, -6, 15, look.socket);
-        if (look.stunned) { g.strokeStyle = PAPER; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-27, -12); g.lineTo(-15, 0); g.moveTo(-15, -12); g.lineTo(-27, 0); g.stroke(); }
-        g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
-        for (var i = -1; i <= 1; i++) { round(i * 13 - 2, 40 + open, 4, 13, 2); g.fill(); }
-      }, function (ctx, x, y, ang, size) { boss.sword(ctx, x, y, ang, size); });
+      skull(7, 9, jaw, t[1]); skull(0, 0, jaw, PAPER);
+      disc(-21, -6, 15, INK); disc(21, -6, 15, INK);
+      g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
+      for (var i = -1; i <= 1; i++) { round(i * 13 - 2, 40 + jaw, 4, 13, 2); g.fill(); }
       g.restore();
     }
     var a = ease(1.55, 0.35);
@@ -845,8 +837,6 @@ export function createSapan(root, onExit, start, onHome) {
       g.globalAlpha = 1;
     }
     stats(y + air()); // yazıya nefes payı
-    var glare = doomFlash(doomKind(), stateT);
-    if (glare) { g.fillStyle = glare; g.fillRect(-WW, -WH, WW * 3, WH * 3); }
   }
   function draw() {
     score_music();
@@ -1091,7 +1081,7 @@ export function createSapan(root, onExit, start, onHome) {
     var under = !paused || shopping; // dükkan açıkken kayıp ekranı altta aynen durur
     var lostUi = state === 'over' && stateT > 2.1 && under, ly = OY + (Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) + air()) * K;
     pauseBtn.style.display = state === 'over' ? 'none' : '';
-    homeBtn.style.display = state === 'over' && stateT > DOOM[doomKind()].done && under ? 'grid' : 'none';
+    homeBtn.style.display = state === 'over' && stateT > LOST_DONE && under ? 'grid' : 'none';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
     var qp = quickPos();
     quickBtn.style.display = state === 'offer' && !paused && quick && !quick.out && quick.t > 0.45 ? 'block' : 'none';

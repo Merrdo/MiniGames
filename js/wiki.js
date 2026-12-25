@@ -153,9 +153,9 @@ export function openWiki(root, color, kit) {
       block('Bölüm kaşifi', 'Canlı', '<canvas class="wk-stage wk-map" data-scene="map" data-h="300" width="640" height="600"></canvas>' +
         '<div class="wk-step">' + [[-10, '−10'], [-1, '−1'], [1, '+1'], [10, '+10']].map(function (b) { return '<label data-a="lv" data-v="' + b[0] + '"><span>' + b[1] + '</span>' + HX + '</label>'; }).join('') + '</div><div class="wk-info"></div>'),
       block('Bölüm türleri', '', table(['Tür', 'Hangi bölüm', 'Özellik'], [
-          ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 6, 11, 16…', 'nefes bölümü'],
+          ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 6, 11, 21…', 'nefes bölümü'],
           ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
-          ['<i class="dot" style="background:#E5432F"></i>Zor', '10, 30, 50…', 'daha sıkı toplar'],
+          ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar'],
           ['<i class="dot" style="background:#6236B8"></i>Boss', '20’nin katları', 'ejderha, 6 top']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
       block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['20', 'Ejderha']])),

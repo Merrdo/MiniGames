@@ -3,7 +3,7 @@
 var THEMES = [['#1780D0','#0F62A6','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], ['#7A3FB5','#592C87','#EBDCF8'], ['#C7432F','#96301F','#FFE0D8'], ['#1E2A4A','#121A30','#D5DBEC']];
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 import { openShop, STALL } from './shop.js';
-import { SPECIAL, LEVELS, isHard } from './levels.js';
+import { SPECIAL, LEVELS } from './levels.js';
 import { createBoss, isBoss } from './boss.js';
 import { devOn } from './dev.js';
 // geliştirici modunda açık olan son bölüm: elle yapılanların sonu (ardından boss geliyorsa o da)
@@ -33,7 +33,7 @@ export function createMap(root, onPick, onBack) {
     var t = THEMES[area % THEMES.length], first = area * 20 + 1, open = area === last;
     var tiles = '', i;
     for (i = 0; i < 20; i++) {
-      var n = first + i, s = stars[n] || 0, boss = n % 20 === 0, hard = boss ? ' boss' : isHard(n) ? ' hard' : '';
+      var n = first + i, s = stars[n] || 0, boss = n % 20 === 0, hard = boss ? ' boss' : n % 8 === 0 ? ' hard' : '';
       var sp = SPECIAL[n], paint = '';
       if (sp) { hard = ' special'; paint = ' style="--a:' + sp.theme[0] + ';--b:' + sp.theme[4] + '"'; }
       if (boss) {
