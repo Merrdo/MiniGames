@@ -4,6 +4,7 @@ import { paintBall, ballImage, owned, off, active, skin } from './skins.js';
 // Dükkan: ürünler catalog.js'ten gelir; alınanlar çantaya yazılır, oyun ekranında eklenir
 // renkli, konturlu tezgâh ikonu
 export var STALL = '<svg class="stall" viewBox="0 0 48 48"><g stroke="#14142B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 22h32v20H8z" fill="#FFC93C"/><path d="M13 42V32a4.500 4.500 0 0 1 9 0v10z" fill="#1780D0"/><rect x="26.5" y="28.5" width="9" height="8" rx="2" fill="#5CE1C6"/><path d="M9 6H16.5L14 19H4z" fill="#E5432F"/><path d="M16.5 6H24L24 19H14z" fill="#FFF6E4"/><path d="M24 6H31.5L34 19H24z" fill="#E5432F"/><path d="M31.5 6H39L44 19H34z" fill="#FFF6E4"/><path d="M4 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M14 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M24 19h10a5 5 0 0 1-10 0z" fill="#E5432F"/><path d="M34 19h10a5 5 0 0 1-10 0z" fill="#FFF6E4"/><path d="M5 43h38" fill="none" stroke-width="3.5"/></g></svg>';
+var BAG = '<svg viewBox="0 0 48 48"><g stroke="#14142B" stroke-width="3" stroke-linejoin="round"><path d="M16 16a8 9 0 0 1 16 0" fill="none"/><rect x="8" y="15" width="32" height="29" rx="10" fill="#E5432F"/><rect x="14" y="27" width="20" height="12" rx="4" fill="#FFC93C"/></g></svg>';
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 function read(k) { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }
 function write(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -28,12 +29,12 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   el.innerHTML = '<div class="awning">' + repeat('<i></i>', 9) + '</div>' +
     '<header><label class="x" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' + HX + '</label>' +
     '<h2>Dükkan</h2><div class="wallet"><em class="coin"></em><b>' + (dev ? '∞' : coins) + '</b></div></header>' +
-    '<nav class="tabs">' + tabs + '</nav><div class="goods"></div><p class="note"></p><footer>' + bag + '</footer>';
+    '<nav class="tabs">' + tabs + '</nav><div class="goods"></div><p class="note"></p><footer><div class="pouch">' + bag + '</div><label class="bagbtn">' + BAG + 'Çantam' + HX + '</label></footer>';
   root.appendChild(el);
   var wallet = el.querySelector('.wallet b'), note = el.querySelector('.note'), goods = el.querySelector('.goods');
 
   var picked = skin(), stage = null, born = 0;
-  function art(k) { return ballImage(k === 'iron' ? 'iron' : skin()); }
+  function art(k) { return ballImage(k === 'iron' ? 'iron' : k === 'sticky' ? 'recine' : skin()); }
   function pile(i) {
     var img = art(i.gives), s = i.r * 160 / 54; // resimdeki topun yarıçapı 54/160
     return '<svg viewBox="0 0 ' + i.box + ' 100">' + i.spots.map(function (p) {
@@ -151,7 +152,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   }
   function fly(from, it, i, at) { // ürün karttan çantadaki yerine uçar
     var parts = from.querySelectorAll('.pack .b'), a = parts[i % parts.length].getBoundingClientRect();
-    var slot = el.querySelector('.slot[data-k="' + it.gives + '"]'), b = slot.querySelectorAll('.meter i')[at].getBoundingClientRect(), o = el.getBoundingClientRect();
+    var open = el.querySelector('.pouch.on'), slot = el.querySelector(open ? '.slot[data-k="' + it.gives + '"]' : '.bagbtn'), b = (open ? slot.querySelectorAll('.meter i')[at] : slot).getBoundingClientRect(), o = el.getBoundingClientRect();
     var f = document.createElement('i'); f.className = 'flyer'; f.innerHTML = '<img alt="" src="' + art(it.gives) + '">'; el.appendChild(f);
     function pos(x, y, s) { return 'translate(' + (x - o.left - 16) + 'px,' + (y - o.top - 16) + 'px) scale(' + s + ')'; }
     var x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
@@ -187,7 +188,8 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
     e.stopPropagation();
     if (e.target.tagName === 'INPUT') return;
     var x = e.target.closest('.x'), p = e.target.closest('.price'), t = e.target.closest('.tab'), a = e.target.closest('.act'), w = e.target.closest('.sw');
-    if (x) setTimeout(close, 50);
+    if (e.target.closest('.bagbtn')) el.querySelector('.pouch').classList.toggle('on');
+    else if (x) setTimeout(close, 50);
     else if (p) setTimeout(function () { if (!closing) buy(p); }, 50);
     else if (a) setTimeout(function () { if (!closing) use(a); }, 50);
     else if (w) { picked = w.getAttribute('data-id'); born = performance.now(); paint(); }
