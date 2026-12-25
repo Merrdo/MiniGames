@@ -115,8 +115,8 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function strike(f) { // tam şarj: her harften şimşeğe en yakın üç top patlar
     flash = 1; shake = 14; buzz(60); tone(60, 0.5, 0.2, 'sine'); tone(880, 0.2, 0.08, 'square');
-    [3, 4].forEach(function (col) {
-      pegs.filter(function (p) { return !p.dead && p.type === 'n' && p.col === col; })
+    [-1, 1].forEach(function (side) {
+      pegs.filter(function (p) { return !p.dead && p.type === 'n' && (p.x - 180) * side > 0; })
         .sort(function (a, b) { return Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y); })
         .slice(0, 3).forEach(function (p) { zaps.push({ x0: f.x, y0: f.y, x: p.x, y: p.y, t: 0 }); damage(p); });
     });
@@ -130,6 +130,20 @@ export function createSapan(root, onExit, start, onHome) {
       g.strokeStyle = '#FFD21F'; g.lineWidth = 7; g.stroke(); g.strokeStyle = PAPER; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1;
     });
     if (flash > 0) { g.fillStyle = 'rgba(255,246,228,' + 0.6 * flash * flash + ')'; g.fillRect(-WW, -WH, WW * 3, WH * 3); }
+  }
+  var gold = {}; // hangi harfin sarısı çıktı: 3 = S, 4 = E
+  function goldLetter(col) {
+    if (gold[col] || pegs.some(function (p) { return !p.dead && p.type === 'n' && p.col === col; })) return;
+    gold[col] = true;
+    var key = col === 4 ? 'k' : 'r', y0 = shapeTop();
+    SPECIAL[level].points.filter(function (q) { return q[2] === key; }).forEach(function (q, i) { // parça parça belirir
+      fuses.push({ spawn: true, x: q[0], y: y0 + q[1], t: 0.35 + i * 0.07 });
+    });
+    msg = col === 4 ? 'Sıra sarı E’de!' : 'Sıra sarı S’de!'; msgT = 1.8;
+  }
+  function spawn(f) {
+    pegs.push({ x: f.x, y: f.y, col: 2, r: 15, type: 'n', hp: 1, dead: false, gone: false, cool: 0, pop: 0 });
+    rings.push({ x: f.x, y: f.y, t: 0 }); tone(330 + (f.y % 200) * 2, 0.08, 0.05, 'triangle');
   }
   function drawArt(art) { // özel bölümün zemin süsü: toplar içinden geçer
     var y0 = shapeTop(), cy = y0 + art.cy;
@@ -149,16 +163,6 @@ export function createSapan(root, onExit, start, onHome) {
       poly(bolt, '#FFD21F');
       poly(at([[36, -86], [8, -18], [44, -18], [-24, 86], [20, -8], [-4, -8], [26, -86]]), '#F2A900'); // gölgeli yüz
       g.restore();
-    }
-    // elektrik akımı: kenar boyunca akan sarı atımlar; her kıvılcımla çoğalır ve hızlanır
-    var n = 2 + 6 - sparksLeft(), len = bolt.map(function (q, i) { var r = bolt[(i + 1) % bolt.length]; return Math.hypot(r[0] - q[0], r[1] - q[1]); });
-    var total = len.reduce(function (a, b) { return a + b; }, 0);
-    for (var i = 0; i < n; i++) for (var k = 4; k >= 0; k--) { // k: kuyruk
-      var d = ((clock * (90 + 190 * charge) + i * total / n - k * 8) % total + total) % total, e = 0;
-      while (d > len[e]) d -= len[e++];
-      var a = bolt[e], b = bolt[(e + 1) % bolt.length], x = a[0] + (b[0] - a[0]) * d / len[e], y = a[1] + (b[1] - a[1]) * d / len[e];
-      if (!k) disc(x, y, 7, INK);
-      g.globalAlpha = 1 - k * 0.18; disc(x, y, 5 - k * 0.7, '#FFD21F'); g.globalAlpha = 1;
     }
   }
   function shaped(points) { // özel şekil: serbest koordinatlar (270 birim yüksek), ekrana göre ortalanır
@@ -214,7 +218,7 @@ export function createSapan(root, onExit, start, onHome) {
     pegs = isBoss(level) ? [] : layoutFor(level);
     boss = isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
-    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; pops = []; drops = []; walletT = 0; combo = 0;
+    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0;
     msg = boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
@@ -247,22 +251,22 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function save() {
     store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 4 } : {
-      v: 4, sp: SPECIAL[level] ? 6 : 0, l: level, a: ammo + incoming, s: score, x: bought,
-      p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), bs: boss ? boss.state() : undefined
+      v: 4, sp: SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought,
+      p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), gd: gold, bs: boss ? boss.state() : undefined
     });
   }
   function restore() {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0;
-    if ((d.v !== 4 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 6 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
+    if ((d.v !== 4 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 7 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
       var keep = { a: ammo, s: score, x: bought }; build(); boss.restore(d.bs);
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
     }
     if (!d.p.length) { build(); save(); return true; }
     boss = null;
-    pegs = d.p.map(function (p) { return { x: p[0], y: p[1], type: p[2], hp: p[3], col: p[4], r: p[2] === 'q' ? 11 : 15, pop: 1, cool: 0 }; });
+    gold = d.gd || {}; pegs = d.p.map(function (p) { return { x: p[0], y: p[1], type: p[2], hp: p[3], col: p[4], r: p[2] === 'q' ? 11 : 15, pop: 1, cool: 0 }; });
     msg = 'bölüm ' + level; msgT = 1.2; paintTheme();
     return true;
   }
@@ -347,6 +351,7 @@ export function createSapan(root, onExit, start, onHome) {
     buzz(7);
     shake = Math.min(7, shake + 1.2);
     if (p.type === 'h' && Math.random() < coinChance()) dropCoin(p.x, p.y);
+    if (p.type === 'n' && SPECIAL[level] && SPECIAL[level].art && (p.col === 3 || p.col === 4)) goldLetter(p.col);
     if (p.type === 'b') fuses.push({ x: p.x, y: p.y, t: 0.09 });
     if (p.type === 'q' && !sparksLeft()) fuses.push({ strike: true, x: 180, y: shapeTop() + SPECIAL[level].art.cy, t: 0.35 });
   }
@@ -406,6 +411,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function blast(f) {
     if (f.strike) return strike(f);
+    if (f.spawn) return spawn(f);
     rings.push({ x: f.x, y: f.y, t: 0, c: PAPER, to: 82, fill: true });
     shake = 11; buzz(30); tone(70, 0.35, 0.16, 'sine');
     pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < 82) { p.hp = 1; damage(p); } });
