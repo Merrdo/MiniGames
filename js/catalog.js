@@ -9,16 +9,14 @@ export var CATEGORIES = [
 // Eldeki şeyler. cap: taşıma sınırı (have = bölümdeki miktar, bölüm dışında null)
 export var INVENTORY = {
   ball: { key: 'sapan-stock', cap: function (have) { return have === null ? 5 : 8; } },
-  iron: { key: 'sapan-iron', cap: function () { return 5; } }, // balyoz top: atıldıkça harcanır, bölümler arası kalır
-  glue: { key: 'sapan-glue', cap: function () { return 3; } }
+  iron: { key: 'sapan-iron', cap: function () { return 5; } } // balyoz top: atıldıkça harcanır, bölümler arası kalır
 };
 
 export var ITEMS = [
   { id: 'ball1', gives: 'ball', qty: 1, price: 300, name: '1 top', tone: '#FFC93C', box: 100, r: 28, spots: [[50, 50]] },
   { id: 'ball3', gives: 'ball', qty: 3, price: 900, name: '3 top', tone: '#5CE1C6', box: 100, r: 20, spots: [[29, 68], [71, 68], [50, 31]] },
   { id: 'ball5', gives: 'ball', qty: 5, price: 1500, name: '5 top', tone: '#FF6B57', box: 100, r: 15, spots: [[21, 66], [50, 66], [79, 66], [35, 34], [65, 34]] },
-  { id: 'iron1', gives: 'iron', qty: 1, price: 600, name: 'Balyoz top', tone: '#8D93AD', box: 100, r: 31, spots: [[50, 50]] },
-  { id: 'glue1', gives: 'glue', qty: 1, price: 500, name: 'Yapışkan top', tone: '#F28C18', box: 100, r: 31, spots: [[50, 50]] }
+  { id: 'iron1', gives: 'iron', qty: 1, price: 600, name: 'Balyoz top', tone: '#8D93AD', box: 100, r: 31, spots: [[50, 50]] }
 ];
 
 // Bir kez alınır, kalıcı olarak açık kalır

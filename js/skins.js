@@ -5,13 +5,6 @@ function dot(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 
 var PAINT = {
   klasik: function (g, r) { dot(g, 0, 0, r, PAPER); },
   iron: function (g, r) { dot(g, 0, 0, r, '#666C85'); dot(g, -r * 0.34, -r * 0.34, r * 0.22, '#C9CEDF'); }, // dükkan resmi
-  glue: function (g, r) { // reçine
-    var c = g.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
-    c.addColorStop(0, '#FFD978'); c.addColorStop(0.55, '#F28C18'); c.addColorStop(1, '#A8480A');
-    dot(g, r * 0.55, r * 0.68, r * 0.3, '#C25E0C'); dot(g, -r * 0.78, r * 0.42, r * 0.2, '#D9700F'); dot(g, 0, 0, r, c);
-    dot(g, r * 0.25, r * 0.22, r * 0.17, 'rgba(255,226,150,.55)'); dot(g, -r * 0.2, r * 0.48, r * 0.09, 'rgba(255,226,150,.6)');
-    dot(g, -r * 0.38, -r * 0.42, r * 0.2, 'rgba(255,255,255,.85)');
-  },
   karpuz: function (g, r) {
     dot(g, 0, 0, r, '#2FA45A'); dot(g, 0, 0, r * 0.82, '#E9F7C9'); dot(g, 0, 0, r * 0.68, '#F4533F');
     for (var i = 0; i < 5; i++) { var a = i / 5 * TAU; dot(g, Math.cos(a) * r * 0.38, Math.sin(a) * r * 0.38, r * 0.09, INK); }

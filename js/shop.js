@@ -22,20 +22,18 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   var tabs = CATEGORIES.map(function (c) {
     return '<label class="tab' + (c.id === cat ? ' on' : '') + '" data-cat="' + c.id + '"><span>' + c.name + '</span>' + HX + '</label>';
   }).join('');
-  var NAMES = { ball: ['Normal top', 'Bu bölümde atılır'], iron: ['Balyoz top', 'Sert engeli tek vuruşta kırar'], glue: ['Yapışkan top', 'Sert engele tutunur, yeniden atılır'] };
-  var BAG = '<svg viewBox="0 0 48 48"><g stroke="#14142B" stroke-width="2.5" stroke-linejoin="round"><path d="M17 14v-3a7 7 0 0 1 14 0v3" fill="none"/><rect x="8" y="13" width="32" height="31" rx="11" fill="#E5432F"/><path d="M8 24q16 11 32 0v-1a11 10 0 0 0-11-10H19A11 10 0 0 0 8 23z" fill="#FFC93C"/><rect x="20" y="26" width="8" height="9" rx="3" fill="#5CE1C6"/></g></svg>';
   var bag = Object.keys(INVENTORY).map(function (k) {
-    return '<div class="slot" data-k="' + k + '"><span class="ic"><img alt="" src="' + art(k) + '"></span><div><strong>' + NAMES[k][0] + '</strong><small>' + NAMES[k][1] + '</small><div class="meter">' + repeat('<i></i>', cap(k)) + '</div></div><b></b></div>';
+    return '<div class="slot" data-k="' + k + '"><span class="ic"><img alt="" src="' + art(k) + '"></span><div class="meter">' + repeat('<i></i>', cap(k)) + '</div><b></b></div>';
   }).join('');
   el.innerHTML = '<div class="awning">' + repeat('<i></i>', 9) + '</div>' +
     '<header><label class="x" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' + HX + '</label>' +
     '<h2>Dükkan</h2><div class="wallet"><em class="coin"></em><b>' + (dev ? '∞' : coins) + '</b></div></header>' +
-    '<nav class="tabs">' + tabs + '</nav><div class="goods"></div><p class="note"></p><footer><label class="bagbtn">' + BAG + '<span>Çantam</span>' + HX + '</label></footer><div class="sack"><div><h3>Çantam</h3>' + bag + '<label class="shut">Kapat' + HX + '</label></div></div>';
+    '<nav class="tabs">' + tabs + '</nav><div class="goods"></div><p class="note"></p><footer>' + bag + '</footer>';
   root.appendChild(el);
   var wallet = el.querySelector('.wallet b'), note = el.querySelector('.note'), goods = el.querySelector('.goods');
 
   var picked = skin(), stage = null, born = 0;
-  function art(k) { return ballImage(k === 'ball' ? skin() : k); }
+  function art(k) { return ballImage(k === 'iron' ? 'iron' : skin()); }
   function pile(i) {
     var img = art(i.gives), s = i.r * 160 / 54; // resimdeki topun yarıçapı 54/160
     return '<svg viewBox="0 0 ' + i.box + ' 100">' + i.spots.map(function (p) {
@@ -153,7 +151,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   }
   function fly(from, it, i, at) { // ürün karttan çantadaki yerine uçar
     var parts = from.querySelectorAll('.pack .b'), a = parts[i % parts.length].getBoundingClientRect();
-    var slot = el.querySelector('.bagbtn'), b = slot.getBoundingClientRect(), o = el.getBoundingClientRect();
+    var slot = el.querySelector('.slot[data-k="' + it.gives + '"]'), b = slot.querySelectorAll('.meter i')[at].getBoundingClientRect(), o = el.getBoundingClientRect();
     var f = document.createElement('i'); f.className = 'flyer'; f.innerHTML = '<img alt="" src="' + art(it.gives) + '">'; el.appendChild(f);
     function pos(x, y, s) { return 'translate(' + (x - o.left - 16) + 'px,' + (y - o.top - 16) + 'px) scale(' + s + ')'; }
     var x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
@@ -189,10 +187,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
     e.stopPropagation();
     if (e.target.tagName === 'INPUT') return;
     var x = e.target.closest('.x'), p = e.target.closest('.price'), t = e.target.closest('.tab'), a = e.target.closest('.act'), w = e.target.closest('.sw');
-    var sack = el.querySelector('.sack');
-    if (e.target.closest('.bagbtn')) sack.classList.add('on');
-    else if (e.target === sack || e.target.closest('.shut')) sack.classList.remove('on');
-    else if (x) setTimeout(close, 50);
+    if (x) setTimeout(close, 50);
     else if (p) setTimeout(function () { if (!closing) buy(p); }, 50);
     else if (a) setTimeout(function () { if (!closing) use(a); }, 50);
     else if (w) { picked = w.getAttribute('data-id'); born = performance.now(); paint(); }
