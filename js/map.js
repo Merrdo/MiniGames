@@ -12,8 +12,8 @@ var trophyUrl;
 function banner(n, won, stars) {
   if (!won) return '<div class="bt"><b>BOSS</b><em>BÖLÜM ' + n + '</em></div>' + art(eye(64, 1) + eye(120, -1));
   if (!trophyUrl) trophyUrl = createBoss(20, 760, 642, {}).trophy();
-  return '<div class="bt"><em>BÖLÜM ' + n + '</em><strong>Üç Başlı Ejderha</strong><i class="st">' + '★'.repeat(stars) + '<s>' + '★'.repeat(3 - stars) + '</s></i></div>' +
-    art('<circle cx="86" cy="48" r="54" fill="#C9546E"/><svg x="12" y="2" width="148" height="103" viewBox="0 0 360 250"><image href="' + trophyUrl + '" width="360" height="322"/></svg>');
+  return '<div class="bt"><b>EJDERHA</b><em>BÖLÜM ' + n + '<i class="st">' + '★'.repeat(stars) + '<s>' + '★'.repeat(3 - stars) + '</s></i></em></div>' +
+    art('<image href="' + trophyUrl + '" x="55" y="6" width="74" height="77"/>'); // gözlerin durduğu yerde
 }
 export function createMap(root, onPick, onBack) {
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }

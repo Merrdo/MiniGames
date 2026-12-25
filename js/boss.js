@@ -121,16 +121,10 @@ export function createBoss(level, WH, launchY, h) {
     g.globalCompositeOperation = 'source-over';
     return stage;
   }
-  function trophy() { // bölüm haritasındaki kazanılmış kapak: oyundaki üç kafa, yenik
-    var c = document.createElement('canvas'); c.width = 720; c.height = 644;
-    var g = c.getContext('2d'); g.scale(2, 2);
-    [[-1, 84, 204, Math.PI + 0.22, 1.55], [1, 276, 204, -0.22, 1.55], [0, 180, 130, 0, 2.05]].forEach(function (p) {
-      var side = p[0], d = { x: p[1], y: p[2], side: side, ang: p[3], open: 0.55, hurt: 0, kx: 0, blink: 1, hp: 9, dying: 0, dead: true, neck: [] };
-      var sx = 180 + side * 24, mx = side ? 180 + side * 120 : 180, my = side ? 300 : 240;
-      for (var i = 0; i <= 12; i++) { var t = i / 12, u = 1 - t; d.neck.push({ x: u * u * sx + 2 * u * t * mx + t * t * p[1], y: u * u * 350 + 2 * u * t * my + t * t * p[2], r: lerp(30, 18, t) }); }
-      neck(g, d);
-      g.save(); g.translate(d.x, d.y); g.scale(p[4] / S, p[4] / S); d.x = d.y = 0; (side ? sideHead : frontHead)(g, d); g.restore();
-    });
+  function trophy() { // bölüm haritasındaki kazanılmış afiş: oyundaki orta kafa, yenik
+    var c = document.createElement('canvas'); c.width = 400; c.height = 416;
+    var g = c.getContext('2d'); g.scale(4 / S, 4 / S); g.translate(50 * S, 61 * S);
+    frontHead(g, { x: 0, y: 0, side: 0, open: 0, hurt: 0, kx: 0, blink: 1, hp: 9, dying: 0, dead: true });
     return c.toDataURL();
   }
   function intro(g, W, H, font) {
@@ -387,6 +381,7 @@ export function createBoss(level, WH, launchY, h) {
     disc(g, -5.500, 10, 2.2, INK); disc(g, 5.500, 10, 2.2, INK);
     [-1, 1].forEach(function (s) {
       eye(g, s * 13.500, -8, 5.8, shut, angry);
+      if (d.dead) return; // yenik kafada kaş yok, çarpı gözler açık kalır
       g.save(); g.scale(s, 1); shape(g, [[4, -12], [23, -21], [24, -15], [6, -7]], SKIN_D, 2.5); g.restore();
     });
     shape(g, [[-10, 17], [-7, 25], [-4, 18]], PAPER, 1.5); shape(g, [[10, 17], [7, 25], [4, 18]], PAPER, 1.5);
