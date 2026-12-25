@@ -731,7 +731,7 @@ export function createSapan(root, onExit, start, onHome) {
       disc(p.x, p.y, r, PAPER);
       for (var i = 0; i < 3; i++) { var a = i / 3 * TAU + clock * 1.6; disc(p.x + Math.cos(a) * r * 0.45, p.y + Math.sin(a) * r * 0.45, r * 0.22, INK); }
     } else if (p.type === 'h') {
-      disc(p.x, p.y, r + 2, INK); disc(p.x, p.y, r - 1, PAPER); disc(p.x, p.y, r - 5, '#8D93AD');
+      disc(p.x, p.y, r + 2, INK); disc(p.x, p.y, Math.max(0, r - 1), PAPER); disc(p.x, p.y, Math.max(0, r - 5), '#8D93AD'); // küçülürken yarıçap eksiye inmesin
       g.strokeStyle = INK; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath();
       if (p.hp > 1) { g.moveTo(p.x - 4, p.y - 4); g.lineTo(p.x + 4, p.y + 4); g.moveTo(p.x + 4, p.y - 4); g.lineTo(p.x - 4, p.y + 4); }
       else { g.moveTo(p.x - 2, p.y - r + 2); g.lineTo(p.x + 3, p.y - 3); g.lineTo(p.x - 3, p.y + 3); g.lineTo(p.x + 2, p.y + r - 2); } // çatlak
