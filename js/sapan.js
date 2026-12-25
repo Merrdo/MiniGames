@@ -3,7 +3,7 @@ import { devOn, resetAll } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
-import { LEVELS, SPECIAL } from './levels.js';
+import { LEVELS, SPECIAL, isHard } from './levels.js';
 import { ITEMS as GOODS } from './catalog.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 import { pickTaunt } from './taunts.js';
@@ -74,9 +74,9 @@ export function createSapan(root, onExit, start, onHome) {
     if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 6, bombs: 0, splits: 0, armor: 0 };
     if (LEVELS[n]) {
       var grid = LEVELS[n][1], c = function (ch) { return grid.split(ch).length - 1; };
-      return { easy: !SPECIAL[n] && (n % 10 === 1 || n % 10 === 6), hard: n % 10 === 0, ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
+      return { easy: !SPECIAL[n] && (n % 10 === 1 || n % 10 === 6), hard: isHard(n), ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
     }
-    var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = n % 8 === 0; // 8 ve katları zor
+    var p = (n - 1) % 8, tier = Math.floor((n - 1) / 8), easy = p === 0, hard = isHard(n);
     return {
       easy: easy, hard: hard,
       ammo: easy ? 8 : hard ? (tier ? 5 : 6) : Math.max(4, 7 - Math.floor((tier + 1) / 2)),

@@ -106,3 +106,7 @@ export var SPECIAL = {
     // zemin çizimi (hedef değil): şimşek
     art: { cy: 132 } }
 };
+
+// Zor bölüm kuralı: oyun ve bölüm haritası aynı yerden okur (boss bölümleri ayrı).
+// Elle yapılanlarda 10'un, sonrakilerde 8'in katları.
+export function isHard(n) { return n % (LEVELS[n] ? 10 : 8) === 0; }
