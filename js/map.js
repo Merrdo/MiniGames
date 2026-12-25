@@ -7,10 +7,9 @@ import { SPECIAL, LEVELS } from './levels.js';
 import { createBoss, isBoss } from './boss.js';
 import { devOn } from './dev.js';
 import { RAID, raidState } from './raid.js';
-var BIRD = '<g transform="translate(92 44) scale(1.3)"><path d="M-10 4L-40-12" stroke="#3a3a5c" stroke-width="9" stroke-linecap="round"/><ellipse rx="22" ry="17" fill="#3a3a5c"/><ellipse cx="3" cy="7" rx="14" ry="9" fill="#FFF6E4"/><circle cx="15" cy="-13" r="12" fill="#3a3a5c"/><path d="M25-15l13 5-13 3z" fill="#FFC93C"/><circle cx="19" cy="-16" r="3" fill="#FFF6E4"/></g>';
 function raidBanner(s) {
-  var t = { hidden: ['BOSS', 'Henüz görülmedi'], fled: ['SAKSAĞAN', 'Hâlâ buralarda'], won: ['SAKSAĞAN', 'Ganimet alındı ★'], gone: ['SAKSAĞAN', 'Elden kaçtı'] }[s];
-  return '<div class="bt"><b>' + t[0] + '</b><em>' + t[1] + '</em></div>' + art(s === 'hidden' ? eye(64, 1) + eye(120, -1) : '<g opacity="' + (s === 'gone' ? 0.35 : 1) + '">' + BIRD + '</g>');
+  var t = { hidden: ['BOSS', 'Henüz görülmedi'], fled: ['KÖSTEBEK', 'Hâlâ buralarda'], won: ['KÖSTEBEK', 'Ganimet alındı ★'], gone: ['KÖSTEBEK', 'Elden kaçtı'] }[s];
+  return '<div class="bt"><b>' + t[0] + '</b><em>' + t[1] + '</em></div>' + art(s === 'hidden' ? eye(64, 1) + eye(120, -1) : eye(64, 1) + eye(120, -1));
 }
 // geliştirici modunda açık olan son bölüm: elle yapılanların sonu (ardından boss geliyorsa o da)
 var MADE = Math.max.apply(null, Object.keys(LEVELS).map(Number));

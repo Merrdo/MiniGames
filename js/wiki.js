@@ -156,15 +156,15 @@ export function openWiki(root, color, kit) {
           ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 6, 11, 21…', 'nefes bölümü'],
           ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
           ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar'],
-          ['<i class="dot" style="background:#6236B8"></i>Boss', '21–40 arasında ara bölüm', 'saksağan, 6 top']]) +
+          ['<i class="dot" style="background:#6236B8"></i>Boss', '21–40 arasında ara bölüm', 'köstebek']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
       block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['24+', 'Ara boss']])),
       block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az yarısı artsın'], ['★★', 'en az çeyreği artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 
-    ['Boss', function () { return block('Hırsız Saksağan', 'Ara boss', table(['Kural', 'Nasıl'], [
-      ['Ne zaman', '21–40 alanında, iki bölümün arasında'], ['Hedef', '6 topta 3 isabet'], ['Ganimet', econ.boss + ', ya hep ya hiç'],
-      ['Kaçarsa', 'sıradaki bölüme geçilir; alan bitmeden dönebilir'], ['Engel', 'sallanan tenekeler']])); }],
+    ['Boss', function () { return block('Köstebek', 'Ara boss', table(['Kural', 'Nasıl'], [
+      ['Ne zaman', '21–40 alanında, iki bölümün arasında'], ['Hedef', 'hazırlanıyor'], ['Ganimet', econ.boss + ', ya hep ya hiç'],
+      ['Kaçarsa', 'sıradaki bölüme geçilir; alan bitmeden dönebilir'], ['Engel', '16 delik']])); }],
 
     ['Laflar', function () { return block('Kayıp yazıları', TAUNTS.reduce(function (n, t) { return n + t.lines.length; }, 0) + ' laf',
         p('Bölümü kaybedince ekranda çıkan yazı, nasıl kaybettiğine göre seçilir. Bir gruptaki yazılar bitmeden aynısı tekrar gelmez.') +

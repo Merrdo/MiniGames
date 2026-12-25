@@ -1,7 +1,7 @@
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn, resetAll } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
-import { RAID, RAID_THEME, raidDue, raidLoad, raidStore, createMagpie } from './raid.js';
+import { RAID, RAID_THEME, raidDue, raidLoad, raidStore, createMole } from './raid.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
 import { LEVELS, SPECIAL } from './levels.js';
@@ -224,11 +224,11 @@ export function createSapan(root, onExit, start, onHome) {
     intro.cancel(); paid = false; failed = false; taunt = '';
     ammo = plan(level).ammo; score = shown = 0; newBest = false; bought = 0; incoming = 0; flyers = []; pending = load('sapan-stock') || 0;
     pegs = isBoss(level) ? [] : layoutFor(level);
-    boss = raid ? createMagpie(launchY(), hooks) : isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
+    boss = raid ? createMole(launchY(), hooks) : isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
     if (raid) { pegs = []; ammo = RAID.ammo; pending = 0; }
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0;
-    msg = raid ? 'kuşa vur!' : boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
+    msg = raid ? '' : boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
   // Sert engeller rastgele değil: her dizilişte aynalı bir şekil kurar, aralarından top geçer
@@ -961,10 +961,10 @@ export function createSapan(root, onExit, start, onHome) {
     var dp = plan(level), red = raid || dp.hard || dp.boss, ink = red ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
     g.fillStyle = red ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
-    text(raid ? 'ARA' : SPECIAL[level] ? SPECIAL[level].title : dp.boss ? 'BOSS' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
-    text(raid ? 'BOSS' : String(level), WW / 2, hy + 4, raid ? 22 : 30, ink);
+    text(raid ? '' : SPECIAL[level] ? SPECIAL[level].title : dp.boss ? 'BOSS' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
+    text(raid ? 'BOSS' : String(level), WW / 2, hy + (raid ? -6 : 4), 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
-    text(targets() + (raid ? ' isabet kaldı' : boss ? ' kafa' : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
+    if (!raid) text(targets() + (raid ? ' isabet kaldı' : boss ? ' kafa' : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
     if (boss) boss.bars().forEach(function (v, i) { // her kafanın canı ayrı bölme
       var x = WW / 2 - 80 + i * 55;
       g.fillStyle = INK; round(x, hy + 30, 50, 12, 6); g.fill();
@@ -990,14 +990,14 @@ export function createSapan(root, onExit, start, onHome) {
     if (boss) boss.intro(g, WW, WH, FONT);
     if (state === 'over') lost();
     if (state === 'offer') drawQuick();
-    if (state === 'flee') { text('saksağan kaçtı', WW / 2, WH * 0.46, 32, PAPER); text('sıradaki: bölüm ' + level, WW / 2, WH * 0.46 + 36, 15, PAPER); }
+    if (state === 'flee') { text('köstebek kaçtı', WW / 2, WH * 0.46, 32, PAPER); text('sıradaki: bölüm ' + level, WW / 2, WH * 0.46 + 36, 15, PAPER); }
     if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;
       g.save(); g.translate(WW / 2, y); g.scale(o, o);
       g.fillStyle = t[1]; round(-134, -88, 268, 196, 30); g.fill();
       g.fillStyle = PAPER; round(-140, -98, 268, 196, 30); g.fill();
       text(raid ? 'ganimet senin!' : boss ? 'ejderha yenildi!' : 'temizlendi!', -6, -38, boss ? 26 : 30, INK);
-      text(raid ? 'saksağanın çuvalı düştü' : old ? 'eski bölüm: az puan' : 'kalan top bonusu +' + bonus, -6, 6, 15, INK, 'center', 600);
+      text(raid ? 'köstebek yakalandı' : old ? 'eski bölüm: az puan' : 'kalan top bonusu +' + bonus, -6, 6, 15, INK, 'center', 600);
       text('+' + earned + ' puan cüzdana', -6, 48, 16, INK);
       g.restore();
     }
@@ -1126,7 +1126,7 @@ export function createSapan(root, onExit, start, onHome) {
   window.addEventListener('resize', layout);
   
   layout();
-  var live = raidLoad().live, force = start === 'raid' && devOn();
+  var live = RAID.ready && raidLoad().live, force = start === 'raid' && devOn();
   if (start === 'raid') start = undefined;
   if (force || (live && (!start || start === live.l))) {
     raid = true; level = force ? Math.max(21, load('sapan-max') || 1) : live.l; build();
