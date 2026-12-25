@@ -1,5 +1,6 @@
 // Oyun içi wiki: duraklatma ekranından açılır. Animasyonlar oyunun kendi çizimleriyle yapılır (kit),
 // sayılar oyundan / katalogdan okunur. Yeni özellik: ilgili sekmeye bir block() ekle.
+import { TAUNTS } from './taunts.js';
 import { ITEMS, ABILITIES, INVENTORY, SKINS } from './catalog.js';
 import { BOSS_RULES } from './boss.js';
 import { paintBall, owned, skin, off } from './skins.js';
@@ -180,6 +181,11 @@ export function openWiki(root, color, kit) {
           p('Şu an oyunda tek boss türü var. Yeni boss eklendikçe burada yer alacak.'))
       ].join('');
     }],
+
+    ['Laflar', function () { return block('Kayıp yazıları', TAUNTS.reduce(function (n, t) { return n + t.lines.length; }, 0) + ' laf',
+        p('Bölümü kaybedince ekranda çıkan yazı, nasıl kaybettiğine göre seçilir. Bir gruptaki yazılar bitmeden aynısı tekrar gelmez.') +
+        p('Birden fazla durum uyarsa sıra şöyle: boss, kıl payı, üst üste kayıp, top satın alma, sonra kalan hedef oranı.')) +
+      TAUNTS.map(function (t) { return block(t.name, '', p(t.when.charAt(0).toLocaleUpperCase('tr-TR') + t.when.slice(1) + '.') + table(['Yazılar'], t.lines.map(function (l) { return [l]; }))); }).join(''); }],
 
     ['Para', function () { return [
       block('Sert engelden para', 'Şanslı', stage('wallet', 170) + chips([['Şans', '%' + pct], ['Tutar', '+' + COIN], ['Ne zaman', 'tam kırılınca']]) +

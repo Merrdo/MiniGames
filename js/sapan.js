@@ -6,6 +6,7 @@ import { openWiki, BOOK } from './wiki.js';
 import { LEVELS, SPECIAL } from './levels.js';
 import { ITEMS as GOODS } from './catalog.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
+import { pickTaunt } from './taunts.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
 
@@ -215,6 +216,7 @@ export function createSapan(root, onExit, start, onHome) {
     return list;
   }
   function build() {
+    paid = false; failed = false; taunt = '';
     ammo = plan(level).ammo; score = shown = 0; newBest = false; bought = 0; incoming = 0; flyers = []; pending = load('sapan-stock') || 0;
     pegs = isBoss(level) ? [] : layoutFor(level);
     boss = isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
@@ -252,17 +254,17 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function save() {
     store('sapan-save', state === 'over' || (state === 'offer' && !load('sapan-stock')) ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 4 } : {
-      v: 4, sp: SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought,
+      v: 4, sp: SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought, k: paid, f: failed,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), gd: gold, bs: boss ? boss.state() : undefined
     });
   }
   function restore() {
     var d = load('sapan-save');
     if (!d || !d.p || (d.a <= 0 && !irons)) return false;
-    level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0;
+    level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0; paid = !!d.k; failed = !!d.f;
     if ((d.v !== 4 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 7 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
-      var keep = { a: ammo, s: score, x: bought }; build(); boss.restore(d.bs);
+      var keep = { a: ammo, s: score, x: bought, k: paid, f: failed }; build(); boss.restore(d.bs); paid = keep.k; failed = keep.f;
       ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
     }
     if (!d.p.length) { build(); save(); return true; }
@@ -274,7 +276,7 @@ export function createSapan(root, onExit, start, onHome) {
   function deliver() { // dükkandan alınan toplar uçarak sıraya girer
     var n = pending; pending = 0; store('sapan-stock', 0);
     for (var i = 0; i < n; i++) flyers.push({ t: -i * 0.13, i: i, n: n, slot: Math.min(11, reserve() + i) });
-    incoming += n; bought += n; msg = '+' + n + ' top'; msgT = 1.6; shots = shots || 1; aim = null; pid = null; save();
+    incoming += n; bought += n; if (n) paid = true; msg = '+' + n + ' top'; msgT = 1.6; shots = shots || 1; aim = null; pid = null; save();
   }
   var seat = null, seatT = 0; // yaya oturan top
   function reserve() { return Math.max(0, ammo - (state === 'aim' && !armed() && ammo > 0 ? 1 : 0)); }
@@ -544,13 +546,31 @@ export function createSapan(root, onExit, start, onHome) {
     if (iron) { thud(6); tone(55, 0.35, 0.18, 'sine'); } else tone(150, 0.14, 0.12, 'sine');
     buzz(12);
   }
-  function giveUp() { state = 'over'; stateT = 0; msgT = 0; jingle('lose', 0.95); }
+  var paid = false, failed = false, taunt = ''; // bu denemede top alındı mı, kayıp sayıldı mı, ekrandaki yazı
+  function giveUp() {
+    state = 'over'; stateT = 0; msgT = 0; jingle('lose', 0.95);
+    var f = load('sapan-fails'), n = f && f.l === level ? f.n : 0;
+    if (!failed) { failed = true; n++; store('sapan-fails', { l: level, n: n }); } // aynı denemede dükkandan dönüp yine bitirmek tek kayıp sayılır
+    taunt = pickTaunt({ boss: !!boss, left: targets(), total: boss ? 3 : layoutFor(level).filter(isTarget).length, fails: n, bought: paid });
+  }
+  function headline(y) { // uzun yazı iki satıra bölünür, yine sığmazsa küçülür
+    var rows = [taunt], size = 38, max = 326;
+    function width() { g.font = '800 ' + size + 'px ' + FONT; return Math.max.apply(null, rows.map(function (r) { return g.measureText(r).width; })); }
+    if (width() > max && taunt.indexOf(' ') > 0) {
+      var w = taunt.split(' '), best = 1e9;
+      for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length) - (/[,.?!…]$/.test(a) ? 7 : 0); if /* noktalamadan bölmeyi yeğler */ (m < best) { best = m; rows = [a, b]; } }
+      size = 28;
+    }
+    tall = rows.length > 1 ? 14 : 0; // iki satırda alttakiler biraz daha iner
+    var wd = width(); if (wd > max) size = Math.floor(size * max / wd);
+    rows.forEach(function (r, i) { text(r, WW / 2, y + (i - (rows.length - 1) / 2) * size * 1.22, size, PAPER); });
+  }
   function endShot() {
     pegs = pegs.filter(function (p) { return !p.dead; });
     if (boss) boss.shotEnd();
     if (combo >= 6) { msg = combo >= 14 ? 'inanılmaz!' : combo >= 10 ? 'harika!' : 'güzel!'; msgT = 1.2; }
     if (!targets()) {
-      state = 'win'; stateT = 0;
+      state = 'win'; stateT = 0; store('sapan-fails', null);
       pegs.filter(function (p) { return p.type === 'h'; }).forEach(function (p, i) { p.gone = 0.1 + i * 0.07; }); // kalan sert engeller dağılır
       // cüzdan: eski bölüm çok az verir; kalan top bonusu yalnızca yeni bölümde ve bölümün kendi toplarından
       old = !!(load('sapan-stars') || {})[level] || (load('sapan-max') || 1) > level;
@@ -736,6 +756,8 @@ export function createSapan(root, onExit, start, onHome) {
     round(x - 38, y + 8, 76, 34, 14); g.fill();
     round(x - 27, y + 36 + jaw, 54, 24, 11); g.fill();
   }
+  var tall = 0;
+  function air() { return (WH < 700 ? 2 : 28) + tall; }
   function lostY() { return WH < 700 ? 158 : Math.max(180, WH * 0.27); }
   function popIn(x, y, at, paint) { // zıplayarak belirir
     var k = ease(at, 0.4); if (!k) return;
@@ -782,6 +804,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (k > 0) {
       var land = stateT - 1.65, jaw = land > 0 && land < 0.6 ? Math.abs(Math.sin(land * 21)) * 11 * (1 - land / 0.6) : 0;
       g.save(); g.translate(WW / 2, y - (1 - back(k)) * -170); g.rotate(Math.sin(k * 9) * 0.16 * (1 - k));
+      if (WH < 700) g.scale(0.76, 0.76); // kısa ekranda kuru kafa küçülür, yazıya yer açılır
       skull(7, 9, jaw, t[1]); skull(0, 0, jaw, PAPER);
       disc(-21, -6, 15, INK); disc(21, -6, 15, INK);
       g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
@@ -791,10 +814,10 @@ export function createSapan(root, onExit, start, onHome) {
     var a = ease(1.55, 0.35);
     if (a > 0) {
       g.globalAlpha = a;
-      text('olmadı!', WW / 2, y + 94 + (1 - back(a)) * 24, 38, PAPER);
+      headline(y + (WH < 700 ? 90 : 109) + (1 - back(a)) * 24);
       g.globalAlpha = 1;
     }
-    stats(y);
+    stats(y + air()); // yazıya nefes payı
   }
   function draw() {
     score_music();
@@ -1023,7 +1046,7 @@ export function createSapan(root, onExit, start, onHome) {
     var dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
     if (!paused) update(dt);
     var under = !paused || shopping; // dükkan açıkken kayıp ekranı altta aynen durur
-    var lostUi = state === 'over' && stateT > 2.1 && under, ly = OY + Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) * K;
+    var lostUi = state === 'over' && stateT > 2.1 && under, ly = OY + (Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) + air()) * K;
     pauseBtn.style.display = state === 'over' ? 'none' : '';
     homeBtn.style.display = state === 'over' && under ? 'grid' : 'none';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
