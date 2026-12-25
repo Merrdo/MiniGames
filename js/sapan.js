@@ -1,5 +1,5 @@
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
-import { devOn } from './dev.js';
+import { devOn, resetAll } from './dev.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
@@ -591,8 +591,8 @@ export function createSapan(root, onExit, start, onHome) {
       var st = load('sapan-stars') || {};
       var left = Math.max(0, ammo - bought) / plan(level).ammo; // satın alınan top yıldız kazandırmaz
       st[level] = Math.max(st[level] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
-      store('sapan-stars', st);
-      store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
+      if (!devOn() || level <= (load('sapan-max') || 1)) store('sapan-stars', st); // geliştirici modunda atlanan bölüme yıldız yazılmaz
+      if (!devOn()) store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
       store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 4 });
     }
   }
@@ -1029,7 +1029,7 @@ export function createSapan(root, onExit, start, onHome) {
   menu.className = 'menu pattern';
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
-  menu.innerHTML = '<label data-a="wiki" class="wikitab">' + BOOK + '<span><b>Oyun Wikisi</b><small>Ne ne işe yarıyor?</small></span><em>›</em>' + hx + '</label><div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + STALL + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label></div>';
+  menu.innerHTML = '<label data-a="wiki" class="wikitab">' + BOOK + '<span><b>Oyun Wikisi</b><small>Ne ne işe yarıyor?</small></span><em>›</em>' + hx + '</label><div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + STALL + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label>' + (devOn() ? '<label data-a="reset" class="devreset" aria-label="Tüm ilerlemeyi sıfırla">Sıfırla' + hx + '</label>' : '') + '</div>';
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = '<span>Yeniden oyna</span>' + hx;
   retry.onclick = function (e) {
@@ -1048,14 +1048,20 @@ export function createSapan(root, onExit, start, onHome) {
   quickBtn.onclick = function (e) { if (e.target.tagName !== 'INPUT') quickBuy(); };
   root.appendChild(shopBtn); root.appendChild(homeBtn); root.appendChild(quickBtn);
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
-  var snd = menu.querySelector('.snd');
-  function setPause(v) { paused = v; setTimeout(score_music); aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
+  var snd = menu.querySelector('.snd'), resetBtn = menu.querySelector('.devreset'), sure = 0;
+  function disarm() { clearTimeout(sure); sure = 0; if (resetBtn) { resetBtn.firstChild.nodeValue = 'Sıfırla'; resetBtn.classList.remove('sure'); } }
+  function reset() { // yanlışlıkla silinmesin: iki dokunuş ister
+    if (!sure) { resetBtn.firstChild.nodeValue = 'Emin misin?'; resetBtn.classList.add('sure'); sure = setTimeout(disarm, 3000); return; }
+    dead = true; resetAll(); location.reload();
+  }
+  function setPause(v) { disarm(); paused = v; setTimeout(score_music); aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
   pauseBtn.onclick = function () { setPause(true); };
   menu.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return; // anahtarın ikinci tıklaması
     var a = e.target.getAttribute('data-a'); if (!a) return;
     setTimeout(function () { // önce titreşim çalsın
       if (dead) return;
+    if (a === 'reset') { reset(); return; }
     if (a === 'snd') { soundOn = !soundOn; store('sapan-sound', soundOn); setPause(true); tone(523, 0.15, 0.1); return; }
     if (a === 'exit') { onExit(); return; }
     if (a === 'home') { onHome(); return; }
@@ -1092,7 +1098,7 @@ export function createSapan(root, onExit, start, onHome) {
   if (!had) newGame();
   else if (!targets()) endShot(); // eski kayıtta yalnızca sert engel kaldıysa bölüm geçilmiş sayılır
   if (soundOn) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  store('sapan-max', Math.max(load('sapan-max') || 1, level));
+  if (!devOn()) store('sapan-max', Math.max(load('sapan-max') || 1, level));
   requestAnimationFrame(frame);
 
   draw();

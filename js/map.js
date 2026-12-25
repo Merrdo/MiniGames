@@ -3,8 +3,12 @@
 var THEMES = [['#1780D0','#0F62A6','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], ['#7A3FB5','#592C87','#EBDCF8'], ['#C7432F','#96301F','#FFE0D8'], ['#1E2A4A','#121A30','#D5DBEC']];
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 import { openShop, STALL } from './shop.js';
-import { SPECIAL } from './levels.js';
-import { createBoss } from './boss.js';
+import { SPECIAL, LEVELS } from './levels.js';
+import { createBoss, isBoss } from './boss.js';
+import { devOn } from './dev.js';
+// geliştirici modunda açık olan son bölüm: elle yapılanların sonu (ardından boss geliyorsa o da)
+var MADE = Math.max.apply(null, Object.keys(LEVELS).map(Number));
+if (isBoss(MADE + 1)) MADE++;
 // Boss afişi: satırın tamamı. Kazanılmadan: karanlıkta iki göz. Kazanıldıktan sonra: yenilen boss, adı ve yıldızlar.
 function art(inner) { return '<svg class="art" viewBox="0 0 170 88" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">' + inner + '</svg>'; }
 function eye(x, m) { return '<g transform="translate(' + x + ' 44) scale(' + 1.45 * m + ' 1.45)"><path d="M-13-7Q4-6 13 3Q9 10-1 9Q-12 7-13-7Z" fill="#FFC93C"/><ellipse cy="2" rx="2.400" ry="6.500" fill="#14142B"/></g>'; }
@@ -18,7 +22,9 @@ function banner(n, won, stars) {
 export function createMap(root, onPick, onBack) {
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   var save = read('sapan-save'), stars = read('sapan-stars') || {}, max = Math.max(read('sapan-max') || 1, save ? save.l : 1);
-  var last = Math.floor((max - 1) / 20), area = last, dead = false;
+  var area = Math.floor((max - 1) / 20), dead = false; // harita oyuncunun kaldığı bölgede açılır
+  if (devOn()) max = Math.max(max, MADE); // yalnızca görünümde: kayıtlı ilerleme değişmez
+  var last = Math.floor((max - 1) / 20);
   var total = Object.keys(stars).reduce(function (s, k) { return s + stars[k]; }, 0);
   var el = document.createElement('div'); el.className = 'map'; root.appendChild(el);
   function btn(a, cls, html) { return '<label class="' + cls + '" data-a="' + a + '"><span>' + html + '</span>' + HX + '</label>'; }

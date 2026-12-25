@@ -76,6 +76,7 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var sw=n
 scores();requestAnimationFrame(frame);
 var devBtn=$('dev');function devShow(){devBtn.setAttribute('aria-pressed',devOn())}
 devBtn.onclick=function(){setDev(!devOn());if(devOn())try{localStorage.removeItem('sapan-seen')}catch(e){} // tanıtımlar baştan görülsün
+ else try{var s=JSON.parse(localStorage.getItem('sapan-save'));if(s&&s.l>(+localStorage.getItem('sapan-max')||1))localStorage.removeItem('sapan-save')}catch(e){} // açılmamış bölümde kalan test kaydı silinir
  devShow();buzz(14)};
 devBtn.onkeydown=function(e){e.stopPropagation()};devShow();
 addEventListener('scroll',function(){scrollTo(0,0)});
