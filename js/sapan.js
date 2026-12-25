@@ -262,6 +262,7 @@ export function createSapan(root, onExit, start, onHome) {
   function endRaid() { var d = raidLoad(); delete d.live; raidStore(d); raid = false; build(); save(); }
   function raidShot() {
     boss.shotEnd();
+    if (!RAID.ready && ammo <= 0) ammo = RAID.ammo;
     if (!boss.left()) {
       state = 'win'; stateT = 0; earned = ECON.boss; coins += earned; jingle('win');
       var d = raidLoad(); d.done = true; delete d.live; raidStore(d); if (!devOn()) store('sapan-coins', coins);
