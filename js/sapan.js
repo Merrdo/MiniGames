@@ -9,6 +9,7 @@ import { paintBall, paintIron, active, skin } from './skins.js';
 import { pickTaunt } from './taunts.js';
 import { RULES, weaken, blastPlan } from './rules.js';
 import { createIntro } from './intro.js';
+import { DOOM, drawDoom, doomFlash } from './doom.js';
 import { BOSS_RULES } from './boss.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
@@ -613,6 +614,9 @@ export function createSapan(root, onExit, start, onHome) {
   function introReady() { return state === 'aim' && !sliding && !aim && !pending && !incoming && !drops.length && !fuses.length && (!boss || boss.ready()); }
   function update(dt) {
     clock += dt; stateT += dt;
+    if (state === 'over') DOOM[doomKind()].cues.forEach(function (c) { // kayıp sahnesinin sesi ve sarsıntısı
+      if (stateT - dt < c[0] && stateT >= c[0]) { tone(c[1], c[2], c[3], c[4]); if (c[5]) shake = Math.max(shake, c[5]); }
+    });
     if (intro.active()) { intro.update(dt); shake = Math.max(0, shake - dt * 30); return; }
     if (introReady() && clock - born > 1.5 && intro.open()) return;
     catchClock += dt;
@@ -775,7 +779,6 @@ export function createSapan(root, onExit, start, onHome) {
     round(x - 27, y + 36 + jaw, 54, 24, 11); g.fill();
   }
   var tall = 0;
-  var LOST_DONE = 2.9; // kayıp ekranının son hareketi (puan ve cüzdan sayacı, 2 + 0.8 sn) bittikten sonra
   function air() { return (WH < 700 ? 2 : 28) + tall; }
   function lostY() { return WH < 700 ? 158 : Math.max(180, WH * 0.27); }
   function popIn(x, y, at, paint) { // zıplayarak belirir
@@ -816,6 +819,7 @@ export function createSapan(root, onExit, start, onHome) {
     card(WW / 2 - 74, y + 232, 1.85, Math.round(score * c), newBest ? 'YENİ REKOR' : 'en iyi ' + best, star, newBest);
     card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : Math.round(coins * c), 'cüzdan', coin);
   }
+  function doomKind() { return boss ? 'boss' : plan(level).hard ? 'hard' : 'plain'; }
   function lost() {
     var t = theme(), y = lostY();
     g.fillStyle = 'rgba(20,20,43,' + 0.35 * ease(0.8, 0.5) + ')'; g.fillRect(-WW, -WH, WW * 3, WH * 3);
@@ -824,10 +828,14 @@ export function createSapan(root, onExit, start, onHome) {
       var land = stateT - 1.65, jaw = land > 0 && land < 0.6 ? Math.abs(Math.sin(land * 21)) * 11 * (1 - land / 0.6) : 0;
       g.save(); g.translate(WW / 2, y - (1 - back(k)) * -170); g.rotate(Math.sin(k * 9) * 0.16 * (1 - k));
       if (WH < 700) g.scale(0.76, 0.76); // kısa ekranda kuru kafa küçülür, yazıya yer açılır
-      skull(7, 9, jaw, t[1]); skull(0, 0, jaw, PAPER);
-      disc(-21, -6, 15, INK); disc(21, -6, 15, INK);
-      g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
-      for (var i = -1; i <= 1; i++) { round(i * 13 - 2, 40 + jaw, 4, 13, 2); g.fill(); }
+      drawDoom(g, doomKind(), stateT, function (look) { // yüz; sahne (alev, kılıç) göz rengini ve çeneyi değiştirir
+        var open = jaw + (look.chatter || 0);
+        skull(7, 9, open, t[1]); skull(0, 0, open, PAPER);
+        disc(-21, -6, 15, look.socket); disc(21, -6, 15, look.socket);
+        if (look.stunned) { g.strokeStyle = PAPER; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-27, -12); g.lineTo(-15, 0); g.moveTo(-15, -12); g.lineTo(-27, 0); g.stroke(); }
+        g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
+        for (var i = -1; i <= 1; i++) { round(i * 13 - 2, 40 + open, 4, 13, 2); g.fill(); }
+      }, function (ctx, x, y, ang, size) { boss.sword(ctx, x, y, ang, size); });
       g.restore();
     }
     var a = ease(1.55, 0.35);
@@ -837,6 +845,8 @@ export function createSapan(root, onExit, start, onHome) {
       g.globalAlpha = 1;
     }
     stats(y + air()); // yazıya nefes payı
+    var glare = doomFlash(doomKind(), stateT);
+    if (glare) { g.fillStyle = glare; g.fillRect(-WW, -WH, WW * 3, WH * 3); }
   }
   function draw() {
     score_music();
@@ -1081,7 +1091,7 @@ export function createSapan(root, onExit, start, onHome) {
     var under = !paused || shopping; // dükkan açıkken kayıp ekranı altta aynen durur
     var lostUi = state === 'over' && stateT > 2.1 && under, ly = OY + (Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) + air()) * K;
     pauseBtn.style.display = state === 'over' ? 'none' : '';
-    homeBtn.style.display = state === 'over' && stateT > LOST_DONE && under ? 'grid' : 'none';
+    homeBtn.style.display = state === 'over' && stateT > DOOM[doomKind()].done && under ? 'grid' : 'none';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
     var qp = quickPos();
     quickBtn.style.display = state === 'offer' && !paused && quick && !quick.out && quick.t > 0.45 ? 'block' : 'none';
