@@ -3,6 +3,7 @@
 import { TAUNTS } from './taunts.js';
 import { ITEMS, ABILITIES, INVENTORY, SKINS } from './catalog.js';
 import { BOSS_RULES } from './boss.js';
+import { RULES } from './rules.js';
 import { paintBall, owned, skin, off } from './skins.js';
 
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
@@ -59,7 +60,7 @@ export function openWiki(root, color, kit) {
       around.forEach(function (a, i) { var near = i < 5; if (!gone || !near) peg(a[0], a[1], a[2], a[2] === 'h' ? 2 : 1, i % 2 ? 3 : 2); if (near) burst(a[0], a[1], (k - 0.45) * 3); });
       if (!lit) { peg(x, y, 'b'); var b = path([[40, 160, 0], [152, 100, 0.3]], k); ball(b[0], b[1]); }
       else if (!gone) { if (Math.sin(t * 40) > 0) kit.disc(x, y, 22, 'rgba(255,246,228,.5)'); peg(x, y, 'b'); }
-      var w = part(k, 0.45, 0.65); if (w > 0 && w < 1) { g.fillStyle = 'rgba(255,246,228,' + 0.35 * (1 - w) + ')'; g.beginPath(); g.arc(x, y, 82 * Math.min(1, w * 2), 0, TAU); g.fill(); }
+      var w = part(k, 0.45, 0.65); if (w > 0 && w < 1) { g.fillStyle = 'rgba(255,246,228,' + 0.35 * (1 - w) + ')'; g.beginPath(); g.arc(x, y, RULES.bomb.radius * Math.min(1, w * 2), 0, TAU); g.fill(); }
     },
     split: function (t) {
       var k = (t % 3) / 3, x = 160, y = 96;
@@ -124,14 +125,14 @@ export function openWiki(root, color, kit) {
       block('Hedef', 'Şart', stage('target', 140) + chips([['Vuruş', '1'], ['Top', 'içinden geçer'], ['Puan', '10 × seri']]) +
         p('Bölümü bitirmek için temizlemen gereken tek şey bunlar. Aynı atışta art arda kırdıkça her biri daha çok puan verir: 10, 20, 30… en fazla 200.') +
         p('Top hedefin içinden geçerken hafif yavaşlar.')),
-      block('Sert engel', 'İsteğe bağlı', stage('hard') + chips([['Vuruş', '2'], ['Balyozla', '1'], ['Para şansı', '%' + pct], ['Para', '+' + COIN]]) +
+      block('Sert engel', 'İsteğe bağlı', stage('hard') + chips([['Vuruş', RULES.hard.hp], ['Balyozla', Math.max(1, RULES.hard.hp - RULES.iron.damage + 1)], ['Para şansı', '%' + pct], ['Para', '+' + COIN]]) +
         steps(['<b>Sağlam:</b> ortasında X işareti var. Top güçlüce seker.', '<b>Çatlak:</b> ilk vuruştan sonra. Bir vuruş daha yeter.', '<b>Kırıldı:</b> %' + pct + ' ihtimalle içinden para düşer.']) +
         p('Bölümü geçmek için kırman gerekmez. Yolunu kapatır, atışını saptırır; bölüm bitince kalanlar kendiliğinden dağılır.')),
       block('Bomba', 'İsteğe bağlı', stage('bomb') + chips([['Vuruş', '1'], ['Etki', 'geniş daire']]) +
         p('Vurunca kısa bir an sonra patlar. Dairenin içindeki her şeyi tek seferde kırar: hedefler, sert engeller ve diğer bombalar. Yan yana bombalar zincirleme patlar.') +
         p('Patlamayla kırılan sert engelden de para düşebilir.')),
-      block('Bölücü', 'İsteğe bağlı', stage('split') + chips([['Vuruş', '1'], ['Sonuç', '3 top'], ['Havada', 'en çok 8 top']]) +
-        p('Vuran top yanına iki kopya daha alır. Kopyalar asıl topun türünü taşır: balyozdan balyoz çıkar. Havada zaten 7 veya daha çok top varsa yeni kopya çıkmaz.'))
+      block('Bölücü', 'İsteğe bağlı', stage('split') + chips([['Vuruş', '1'], ['Sonuç', (RULES.split.angles.length + 1) + ' top'], ['Havada', 'en çok ' + (RULES.split.max + RULES.split.angles.length - 1) + ' top']]) +
+        p('Vuran top yanına ' + RULES.split.angles.length + ' kopya daha alır. Kopyalar asıl topun türünü taşır: balyozdan balyoz çıkar. Havada zaten ' + RULES.split.max + ' veya daha çok top varsa yeni kopya çıkmaz.'))
     ].join(''); }],
 
     ['Toplar', function () { return [

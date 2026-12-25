@@ -75,7 +75,8 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var sw=n
   document.addEventListener('visibilitychange',function(){if(!document.hidden){reg.update().catch(function(){});refresh()}})}).catch(function(){})}
 scores();requestAnimationFrame(frame);
 var devBtn=$('dev');function devShow(){devBtn.setAttribute('aria-pressed',devOn())}
-devBtn.onclick=function(){setDev(!devOn());devShow();buzz(14)};
+devBtn.onclick=function(){setDev(!devOn());if(devOn())try{localStorage.removeItem('sapan-seen')}catch(e){} // tanıtımlar baştan görülsün
+ devShow();buzz(14)};
 devBtn.onkeydown=function(e){e.stopPropagation()};devShow();
 addEventListener('scroll',function(){scrollTo(0,0)});
 // iOS dokunuş titreşimi yalnızca gerçek dokunuşla çalışır

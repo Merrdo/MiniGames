@@ -608,7 +608,7 @@ export function createBoss(level, WH, launchY, h) {
 
   pose(); placeSwords();
   return {
-    trophy: trophy, update: update, intro: intro, busy: function () { return card < CARD || time < 2; }, collide: collide, draw: draw, scenery: scenery, left: left, total: 3, shotEnd: shotEnd,
+    trophy: trophy, update: update, ready: function () { return card >= CARD && time >= 2; }, mark: function () { var d = current(); return d && { x: d.x, y: d.y }; }, intro: intro, busy: function () { return card < CARD || time < 2; }, collide: collide, draw: draw, scenery: scenery, left: left, total: 3, shotEnd: shotEnd,
     state: function () { return { ph: phase, ms: miss, hp: heads.map(function (d) { return d.hp; }), sw: swords.map(function (s) { return s.dead ? 0 : s.hp; }) }; },
     restore: function (v) {
       phase = v.ph; miss = v.ms || 0; if (phase > 0 || v.hp.some(function (n) { return n < HEAD_HP; })) card = CARD; // yarım dövüşte kart tekrarlanmaz

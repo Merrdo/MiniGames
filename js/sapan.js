@@ -7,6 +7,9 @@ import { LEVELS, SPECIAL } from './levels.js';
 import { ITEMS as GOODS } from './catalog.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 import { pickTaunt } from './taunts.js';
+import { RULES, weaken, blastPlan } from './rules.js';
+import { createIntro } from './intro.js';
+import { BOSS_RULES } from './boss.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
 
@@ -94,7 +97,7 @@ export function createSapan(root, onExit, start, onHome) {
         if (ch === '.') return;
         var y = y0 + i * gap;
         var paint = { y: 2, r: 3, k: 4 }[ch]; // özel bölümde rengi diziliş belirler
-        list.push({ x: 30 + j * 25, y: y, r: 15, type: ch === 'o' || paint ? 'n' : ch, hp: ch === 'h' ? 2 : 1, col: paint || (y < mid ? 2 : 3), pop: 0, cool: 0 });
+        list.push({ x: 30 + j * 25, y: y, r: 15, type: ch === 'o' || paint ? 'n' : ch, hp: ch === 'h' ? RULES.hard.hp : 1, col: paint || (y < mid ? 2 : 3), pop: 0, cool: 0 });
       });
     });
     return list;
@@ -120,7 +123,7 @@ export function createSapan(root, onExit, start, onHome) {
     [-1, 1].forEach(function (side) {
       pegs.filter(function (p) { return !p.dead && p.type === 'n' && (p.x - 180) * side > 0; })
         .sort(function (a, b) { return Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y); })
-        .slice(0, 3).forEach(function (p) { zaps.push({ x0: f.x, y0: f.y, x: p.x, y: p.y, t: 0 }); damage(p); });
+        .slice(0, RULES.strike.perSide).forEach(function (p) { zaps.push({ x0: f.x, y0: f.y, x: p.x, y: p.y, t: 0 }); damage(p); });
     });
     msg = 'ŞİMŞEK ÇAKTI!'; msgT = 1.4;
   }
@@ -208,7 +211,7 @@ export function createSapan(root, onExit, start, onHome) {
     for (i = order.length - 1; i > 0; i--) { var j = rnd() * (i + 1) | 0, tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
     armorUp(list, plan(level).armor, kind, top, mid, bottom);
     order = order.filter(function (p) { return p.type === 'n'; });
-    function give(type, count) { for (var j = 0; j < count && n < order.length; j++, n++) { order[n].type = type; if (type === 'h') order[n].hp = 2; } }
+    function give(type, count) { for (var j = 0; j < count && n < order.length; j++, n++) { order[n].type = type; if (type === 'h') order[n].hp = RULES.hard.hp; } }
     var d = plan(level);
     give('b', d.bombs);
     give('s', d.splits);
@@ -216,7 +219,7 @@ export function createSapan(root, onExit, start, onHome) {
     return list;
   }
   function build() {
-    paid = false; failed = false; taunt = '';
+    intro.cancel(); paid = false; failed = false; taunt = '';
     ammo = plan(level).ammo; score = shown = 0; newBest = false; bought = 0; incoming = 0; flyers = []; pending = load('sapan-stock') || 0;
     pegs = isBoss(level) ? [] : layoutFor(level);
     boss = isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
@@ -239,7 +242,7 @@ export function createSapan(root, onExit, start, onHome) {
     function mark(dx, y) {
       var found = null, near = 70;
       list.forEach(function (p) { var d = Math.hypot(p.x - 180 - dx, p.y - y); if (p.type === 'n' && d < near) { near = d; found = p; } });
-      if (found && placed < count) { found.type = 'h'; found.hp = 2; placed++; }
+      if (found && placed < count) { found.type = 'h'; found.hp = RULES.hard.hp; placed++; }
     }
     if (count % 2) mark(shape[0][0], shape[0][1]);
     shape[1].forEach(function (o) { if (count - placed >= 2) { mark(-o[0], o[1]); mark(o[0], o[1]); } });
@@ -410,7 +413,7 @@ export function createSapan(root, onExit, start, onHome) {
     shake = Math.min(7, shake + 1.2);
     if (p.type === 'h' && Math.random() < coinChance()) dropCoin(p.x, p.y);
     if (p.type === 'n' && SPECIAL[level] && SPECIAL[level].art && (p.col === 3 || p.col === 4)) goldLetter(p.col);
-    if (p.type === 'b') fuses.push({ x: p.x, y: p.y, t: 0.09 });
+    if (p.type === 'b') fuses.push({ x: p.x, y: p.y, t: RULES.bomb.fuse });
     if (p.type === 'q' && !sparksLeft()) fuses.push({ strike: true, x: 180, y: shapeTop() + SPECIAL[level].art.cy, t: 0.35 });
   }
   function dropCoin(x, y) { // para hemen cüzdana yazılır (çıkılsa da kaybolmaz), ekranda sonra görünür
@@ -470,9 +473,9 @@ export function createSapan(root, onExit, start, onHome) {
   function blast(f) {
     if (f.strike) return strike(f);
     if (f.spawn) return spawn(f);
-    rings.push({ x: f.x, y: f.y, t: 0, c: PAPER, to: 82, fill: true });
+    rings.push({ x: f.x, y: f.y, t: 0, c: PAPER, to: RULES.bomb.radius, fill: true });
     shake = 11; buzz(30); tone(70, 0.35, 0.16, 'sine');
-    pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < 82) { p.hp = 1; damage(p); } });
+    pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < RULES.bomb.radius) { weaken(p, RULES.bomb.damage); damage(p); } });
   }
   function collide(b) {
     for (var i = 0; i < pegs.length; i++) {
@@ -490,15 +493,15 @@ export function createSapan(root, onExit, start, onHome) {
         b.squash = 1;
         if (p.cool > 0) continue;
         p.hit = true; // son canında da sektirir
-        if (b.iron) p.hp = 1; // balyoz: tek vuruşta kırar, yine de seker
+        if (b.iron) weaken(p, RULES.iron.damage); // balyoz: güçlü vurur, yine de seker
       } else { // yumuşak hedef: delip geçer
         var drag = b.iron ? 0.992 : 0.965; b.vx *= drag; b.vy *= drag;
         if (b.iron) shake = Math.min(8, shake + 1.5);
       }
       var split = p.type === 's';
       damage(p);
-      if (split && balls.length < 7) {
-        [-0.7, 0.7].forEach(function (a) {
+      if (split && balls.length < RULES.split.max) {
+        RULES.split.angles.forEach(function (a) {
           var c = Math.cos(a), s = Math.sin(a);
           balls.push({ x: b.x, y: b.y, vx: b.vx * c - b.vy * s, vy: b.vx * s + b.vy * c, trail: [], squash: 1, age: 0, iron: b.iron });
         });
@@ -516,7 +519,7 @@ export function createSapan(root, onExit, start, onHome) {
     say: function (s) { msg = s; msgT = 1.8; },
     bonus: function (n, x, y) { ammo += n; pops.push({ x: x, y: y + 30, t: 0, word: '+' + n + ' top' }); }
   };
-  function catcherX() { return WW / 2 + Math.sin(clock * 1.5) * (WW / 2 - 48); }
+  function catcherX() { return WW / 2 + Math.sin(catchClock * 1.5) * (WW / 2 - 48); }
   function step(dt) {
     var cy = WH - 46, cx = catcherX();
     for (var i = balls.length - 1; i >= 0; i--) {
@@ -595,9 +598,24 @@ export function createSapan(root, onExit, start, onHome) {
   }
 
   /* ---------- Güncelleme ---------- */
-  var acc = 0;
+  var acc = 0, catchClock = 0;
+  var intro = createIntro({
+    g: function () { return g; }, WH: function () { return WH; }, FONT: FONT,
+    tone: function (a, b, c, d, e) { tone(a, b, c, d, e); }, shake: function (n) { shake = Math.max(shake, n); },
+    kit: { disc: disc, orb: orb, text: text, round: round, coin: coin, peg: drawPeg, color: function (i) { return theme()[i]; } },
+    world: function () {
+      var head = boss && boss.ready() ? boss.mark() : null;
+      return { pegs: pegs, chance: coinChance(), coin: COIN_VALUE, irons: irons, ironAt: { x: ironX(), y: launchY() },
+        catcher: catcher && !boss ? { x: catcherX(), y: WH - 46 } : null,
+        boss: head && { x: head.x, y: head.y, head: BOSS_RULES.headHp, sword: BOSS_RULES.swordHp } };
+    }
+  });
+  function introReady() { return state === 'aim' && !sliding && !aim && !pending && !incoming && !drops.length && !fuses.length && (!boss || boss.ready()); }
   function update(dt) {
     clock += dt; stateT += dt;
+    if (intro.active()) { intro.update(dt); shake = Math.max(0, shake - dt * 30); return; }
+    if (introReady() && clock - born > 1.5 && intro.open()) return;
+    catchClock += dt;
     orbit(dt);
     quickStep(dt);
     if (pending && state === 'aim' && !sliding && clock - born > 1.1) deliver();
@@ -654,7 +672,7 @@ export function createSapan(root, onExit, start, onHome) {
   function special(n, mid) {
     var list = [], k = n / 8 - 1;
     function put(type, x, dy) {
-      list.push({ x: x, y: mid + dy, r: 15, type: type, hp: type === 'h' ? 2 : 1, col: dy < 0 ? 2 : 3, pop: 1, cool: 0 });
+      list.push({ x: x, y: mid + dy, r: 15, type: type, hp: type === 'h' ? RULES.hard.hp : 1, col: dy < 0 ? 2 : 3, pop: 1, cool: 0 });
     }
     function row(types, x, step, dy) { for (var i = 0; i < types.length; i++) if (types[i] !== ' ') put(types[i], x + i * step, dy); }
     function ring(types, radius, turn) { for (var i = 0; i < types.length; i++) { var a = i / types.length * TAU + turn; put(types[i], 180 + Math.cos(a) * radius, Math.sin(a) * radius); } }
@@ -757,6 +775,7 @@ export function createSapan(root, onExit, start, onHome) {
     round(x - 27, y + 36 + jaw, 54, 24, 11); g.fill();
   }
   var tall = 0;
+  var LOST_DONE = 2.9; // kayıp ekranının son hareketi (puan ve cüzdan sayacı, 2 + 0.8 sn) bittikten sonra
   function air() { return (WH < 700 ? 2 : 28) + tall; }
   function lostY() { return WH < 700 ? 158 : Math.max(180, WH * 0.27); }
   function popIn(x, y, at, paint) { // zıplayarak belirir
@@ -826,7 +845,11 @@ export function createSapan(root, onExit, start, onHome) {
     g.fillStyle = t[0]; g.fillRect(0, 0, W, H);
     if (t.length > 4) { g.fillStyle = t[4]; g.fillRect(W / 2, 0, W / 2, H); } // özel bölüm: zemin yarı yarıya
     var sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
-    g.setTransform(dpr * K, 0, 0, dpr * K, dpr * (OX + sx * K), dpr * (OY + sy * K));
+    function place(cam) { // cam varsa tanıtım kamerası
+      g.setTransform(dpr * K, 0, 0, dpr * K, dpr * (OX + sx * K), dpr * (OY + sy * K));
+      if (cam) { g.translate(cam.x, cam.y); g.scale(cam.z, cam.z); g.translate(-cam.fx, -cam.fy); }
+    }
+    place(intro.camera());
     if (OX > 1) { g.fillStyle = t[1]; g.fillRect(-6, 0, 6, WH); g.fillRect(WW, 0, 6, WH); }
 
     if (boss) boss.scenery(g);
@@ -835,7 +858,7 @@ export function createSapan(root, onExit, start, onHome) {
       var f = state === 'over' ? Math.max(0, stateT - QUAKE) : 0;
       if (f < 1.2) { g.save(); g.translate(state === 'over' && !f ? Math.sin(stateT * 60) * 3 : 0, 900 * f * f); boss.draw(g); g.restore(); }
     }
-    pegs.forEach(function (p) { if (!p.dead) loose(p.x, p.y, function () { drawPeg(p); }); });
+    pegs.forEach(function (p) { if (!p.dead && !intro.hides(p)) loose(p.x, p.y, function () { drawPeg(p); }); });
     drawZaps();
     rings.forEach(function (q) {
       var k = Math.min(1, q.t / 0.35), r = 10 + (q.to - 10) * (1 - Math.pow(1 - k, 3));
@@ -846,7 +869,7 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
-    if (catcher && !boss) loose(cx, cy, function () {
+    if (catcher && !boss && !intro.covers('catcher')) loose(cx, cy, function () {
       g.fillStyle = INK; round(cx - 36, cy - 2, 72, 22, 11); g.fill();
       g.fillStyle = PAPER; round(cx - 36, cy - 6, 72, 22, 11); g.fill();
       text('+1', cx, cy + 6, 14, INK);
@@ -897,10 +920,11 @@ export function createSapan(root, onExit, start, onHome) {
           if ((boss && boss.hits(b.x, b.y, BR)) || pegs.some(function (p) { return Math.hypot(p.x - b.x, p.y - b.y) < p.r + (armed() ? IR : BR); })) { disc(b.x, b.y, 6, PAPER); break; }
           if (i % 12 === 0) { disc(b.x, b.y, 4 - n * 0.2, PAPER); n++; }
         }
-      } else if (shots === 0 && !aim && kind) text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
+      } else if (shots === 0 && !aim && kind && !intro.active()) text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
     });
 
     /* üst bilgi */
+    place(null);
     var hy = 74;
     var dp = plan(level), red = dp.hard || dp.boss, ink = red ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
@@ -945,6 +969,7 @@ export function createSapan(root, onExit, start, onHome) {
       g.restore();
     }
     drawDrops();
+    intro.draw(place);
   }
   function round(x, y, w, h, r) {
     g.beginPath();
@@ -961,6 +986,8 @@ export function createSapan(root, onExit, start, onHome) {
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
+    if (intro.active()) { intro.tap(); return; }
+    if (state === 'aim' && intro.pending()) return; // tanıtım açılmadan nişan alınmaz
     if (state === 'offer') { quickCancel(p); return; }
     if (state !== 'aim' || pid !== null || clock - born < 1) return;
     pid = e.pointerId;
@@ -1048,7 +1075,7 @@ export function createSapan(root, onExit, start, onHome) {
     var under = !paused || shopping; // dükkan açıkken kayıp ekranı altta aynen durur
     var lostUi = state === 'over' && stateT > 2.1 && under, ly = OY + (Math.max(WH * 0.66, lostY() + (WH < 700 ? 292 : 278)) + air()) * K;
     pauseBtn.style.display = state === 'over' ? 'none' : '';
-    homeBtn.style.display = state === 'over' && under ? 'grid' : 'none';
+    homeBtn.style.display = state === 'over' && stateT > LOST_DONE && under ? 'grid' : 'none';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
     var qp = quickPos();
     quickBtn.style.display = state === 'offer' && !paused && quick && !quick.out && quick.t > 0.45 ? 'block' : 'none';
