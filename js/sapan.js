@@ -251,7 +251,7 @@ export function createSapan(root, onExit, start, onHome) {
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 4 } : {
+    store('sapan-save', state === 'over' || (state === 'offer' && !load('sapan-stock')) ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 4 } : {
       v: 4, sp: SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), gd: gold, bs: boss ? boss.state() : undefined
     });
@@ -303,52 +303,52 @@ export function createSapan(root, onExit, start, onHome) {
     openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () { // kapanmaya başlarken
       if (dead) return;
       shopping = false; paused = false; worn = skin(); catcher = active('catcher'); irons = +load('sapan-iron') || 0; coins = devOn() ? Infinity : load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
+      if ((pending || irons) && state === 'offer') { state = 'aim'; stateT = 0; msgT = 0; save(); }
       if ((pending || irons) && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
     });
   }
   /* ---------- Hızlı top al: bölüm kaybedilince sağ altta süreli yuvarlak düğme ---------- */
   var quick = null, QTIME = 6, QMAX = 8, QPRICE = GOODS[0].price;
-  function quickPos() { return { x: WW - 56, y: WH - 86 }; }
+  function quickPos() { return { x: WW - 44, y: WH - 76 }; }
   function quickStop() { return (load('sapan-stock') || 0) >= QMAX || coins < QPRICE; }
   function quickStep(dt) {
-    if (state !== 'over') { quick = null; return; }
-    if (!quick) { if (stateT > 2.4 && coins >= QPRICE) { quick = { t: 0, left: 1, n: 0, out: 0, tap: 0, ups: [] }; tone(660, 0.12, 0.08); tone(990, 0.16, 0.08, 'triangle', 0.12); } return; }
+    if (state !== 'offer') { quick = null; return; }
+    if (!quick) { if (stateT > 0.35) { quick = { t: 0, left: 1, n: 0, out: 0, tap: 0, ups: [] }; tone(660, 0.12, 0.08); tone(990, 0.16, 0.08, 'triangle', 0.12); } return; }
     quick.t += dt; quick.tap = Math.max(0, quick.tap - dt * 4);
     quick.ups = quick.ups.filter(function (u) { return (u.t += dt) < 0.7; });
     if (!quick.out) {
       if (quick.t > 0.7) quick.left -= dt / QTIME;
       if (quickStop()) quick.left = Math.min(quick.left, 0.12);
       if (quick.left <= 0) quick.out = 0.001;
-    } else if ((quick.out += dt) > 0.4 && quick.n) { // süre bitti: alınan toplarla bölüm sürer
-      quick = null; pending = load('sapan-stock') || 0; state = 'aim'; stateT = 0; combo = 0; born = clock; save();
+    } else if ((quick.out += dt) > 0.35) { // süre bitti
+      var n = quick.n; quick = null; msgT = 0;
+      if (n) { pending = load('sapan-stock') || 0; state = 'aim'; stateT = 0; combo = 0; } else giveUp();
+      save();
     }
   }
   function quickBuy() {
-    if (state !== 'over' || !quick || quick.out || quick.t < 0.45 || quickStop()) return;
+    if (state !== 'offer' || !quick || quick.out || quick.t < 0.45 || quickStop()) return;
     coins -= QPRICE; if (!devOn()) store('sapan-coins', coins);
     pending = (load('sapan-stock') || 0) + 1; store('sapan-stock', pending);
-    quick.n++; quick.tap = 1; quick.ups.push({ t: 0 }); tone(523 * Math.pow(2, quick.n / 12 * 2), 0.14, 0.1); buzz(15);
+    quick.n++; quick.tap = 1; quick.ups.push({ t: 0 }); tone(523 * Math.pow(2, quick.n / 6), 0.14, 0.1); buzz(15); save();
   }
   function drawQuick() {
-    if (!quick || quick.out > 0.4) return;
+    if (!quick) return;
     var c = quickPos(), t = quick.t, rise = back(Math.min(1, t / 0.55));
-    var shakeA = t > 0.45 ? Math.sin(t * 26) * 0.24 * Math.max(0, 1 - (t - 0.45) / 0.8) + (t % 1.8 < 0.35 ? Math.sin(t * 36) * 0.07 : 0) : 0;
-    var s = 1 - Math.sin(quick.tap * Math.PI) * 0.13, left = Math.max(0, quick.left), hot = left < 0.3 ? '#FF6B57' : '#FFC93C';
-    g.save(); g.translate(c.x, c.y + (1 - rise) * 170 + Math.pow(quick.out / 0.4, 2) * 180); g.rotate(shakeA); g.scale(s, s);
-    disc(0, 5, 45, INK); disc(0, 0, 45, INK);
-    g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,246,228,.18)'; g.beginPath(); g.arc(0, 0, 39, 0, TAU); g.stroke();
-    var end = -Math.PI / 2 + TAU * left; // süre halkası fitil gibi yanar
-    g.strokeStyle = hot; g.beginPath(); g.arc(0, 0, 39, -Math.PI / 2, end); g.stroke();
-    disc(0, 0, 31, '#2FA45A'); disc(3, 4, 19, INK); orb(0, -1, 19, Math.sin(t * 3) * 0.25);
-    flame(Math.cos(end) * 39, Math.sin(end) * 39, 0.8, clock);
-    g.lineWidth = 24; g.strokeStyle = INK; g.beginPath(); g.moveTo(-20, 46); g.lineTo(20, 46); g.stroke(); // fiyat
-    g.lineWidth = 19; g.strokeStyle = PAPER; g.stroke();
-    g.save(); g.translate(-17, 46); g.scale(0.75, 0.75); coin(0, 0); g.restore();
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 14px system-ui, sans-serif';
-    g.fillStyle = INK; g.fillText(quickStop() ? 'bitti' : QPRICE, 9, 47);
-    disc(31, -31, 15, PAPER); disc(31, -31, 12.5, quick.n ? '#E5432F' : '#2FA45A'); // alınan top sayısı
-    g.fillStyle = PAPER; g.fillText(quick.n ? '×' + quick.n : '+', 31, -30);
-    quick.ups.forEach(function (u) { g.globalAlpha = 1 - u.t / 0.7; g.font = '800 20px system-ui, sans-serif'; g.lineWidth = 4; g.strokeStyle = INK; g.strokeText('+1', -14, -46 - u.t * 55); g.fillStyle = PAPER; g.fillText('+1', -14, -46 - u.t * 55); g.globalAlpha = 1; });
+    var wob = t > 0.45 ? Math.sin(t * 26) * 0.2 * Math.max(0, 1 - (t - 0.45) / 0.7) : 0;
+    var s = 1 - Math.sin(quick.tap * Math.PI) * 0.12, left = Math.max(0, quick.left);
+    g.save(); g.translate(c.x, c.y + (1 - rise) * 140 + Math.pow(quick.out / 0.35, 2) * 150); g.rotate(wob); g.scale(s, s);
+    disc(0, 4, 31, 'rgba(20,20,43,.3)'); disc(0, 0, 31, PAPER);
+    g.lineCap = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,20,43,.12)'; g.beginPath(); g.arc(0, 0, 25.5, 0, TAU); g.stroke();
+    if (left > 0.005) { // süre halkası: başlangıç ucu saat yönünde ilerleyerek erir
+      g.strokeStyle = left < 0.3 ? '#E5432F' : '#F2A900'; g.beginPath(); g.arc(0, 0, 25.5, -Math.PI / 2 + TAU * (1 - left), Math.PI * 1.5); g.stroke(); }
+    disc(0, 0, 20, INK); orb(0, 0, 12, Math.sin(t * 3) * 0.25);
+    g.lineWidth = 19; g.strokeStyle = INK; g.beginPath(); g.moveTo(-15, 34); g.lineTo(15, 34); g.stroke(); // fiyat
+    g.save(); g.translate(-13, 34); g.scale(0.62, 0.62); coin(0, 0); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 12px system-ui, sans-serif';
+    g.fillStyle = PAPER; g.fillText(quickStop() ? 'bitti' : QPRICE, 7, 35);
+    if (quick.n) { disc(23, -23, 11.5, PAPER); disc(23, -23, 9.5, '#E5432F'); g.fillStyle = PAPER; g.fillText('×' + quick.n, 23, -22.5); }
+    quick.ups.forEach(function (u) { g.globalAlpha = 1 - u.t / 0.7; g.font = '800 17px system-ui, sans-serif'; g.lineWidth = 3.5; g.strokeStyle = INK; g.strokeText('+1', -8, -40 - u.t * 40); g.fillStyle = PAPER; g.fillText('+1', -8, -40 - u.t * 40); g.globalAlpha = 1; });
     g.restore();
   }
   function newGame() { build(); save(); } // aynı bölümü tekrar oyna
@@ -534,6 +534,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (iron) { thud(6); tone(55, 0.35, 0.18, 'sine'); } else tone(150, 0.14, 0.12, 'sine');
     buzz(12);
   }
+  function giveUp() { state = 'over'; stateT = 0; msgT = 0; jingle('lose', 0.95); }
   function endShot() {
     pegs = pegs.filter(function (p) { return !p.dead; });
     if (boss) boss.shotEnd();
@@ -548,8 +549,8 @@ export function createSapan(root, onExit, start, onHome) {
       score += bonus; coins += earned; if (!devOn()) store('sapan-coins', coins);
       jingle('win');
     } else if (ammo <= 0 && !pending && !incoming && !irons) {
-      state = 'over'; stateT = 0;
-      jingle('lose', 0.95);
+      if (coins >= QPRICE) { state = 'offer'; stateT = 0; msg = 'toplar bitti!'; msgT = 99; } // önce hızlı top al
+      else giveUp();
     } else { state = 'aim'; }
     if (score > best) { best = score; newBest = true; store('sapan-best', best); }
     if (state !== 'win') save();
@@ -898,7 +899,8 @@ export function createSapan(root, onExit, start, onHome) {
 
     drawFlyers();
     if (boss) boss.intro(g, WW, WH, FONT);
-    if (state === 'over') { lost(); drawQuick(); }
+    if (state === 'over') lost();
+    if (state === 'offer') drawQuick();
     if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;
       g.save(); g.translate(WW / 2, y); g.scale(o, o);
@@ -1015,8 +1017,8 @@ export function createSapan(root, onExit, start, onHome) {
     homeBtn.style.display = state === 'over' && under ? 'grid' : 'none';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
     var qp = quickPos();
-    quickBtn.style.display = state === 'over' && !paused && quick && !quick.out && quick.t > 0.45 ? 'block' : 'none';
-    quickBtn.style.left = (OX + qp.x * K) + 'px'; quickBtn.style.top = (OY + qp.y * K) + 'px'; quickBtn.style.width = quickBtn.style.height = 100 * K + 'px';
+    quickBtn.style.display = state === 'offer' && !paused && quick && !quick.out && quick.t > 0.45 ? 'block' : 'none';
+    quickBtn.style.left = (OX + qp.x * K) + 'px'; quickBtn.style.top = (OY + qp.y * K) + 'px'; quickBtn.style.width = quickBtn.style.height = 76 * K + 'px';
     retry.style.top = ly + 'px'; shopBtn.style.top = ly + (H < 700 ? 72 : 82) + 'px';
     draw();
     requestAnimationFrame(frame);
