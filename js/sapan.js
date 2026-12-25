@@ -4,6 +4,7 @@ import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
 import { LEVELS, SPECIAL } from './levels.js';
+import { ITEMS as GOODS } from './catalog.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
@@ -305,6 +306,51 @@ export function createSapan(root, onExit, start, onHome) {
       if ((pending || irons) && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
     });
   }
+  /* ---------- Hızlı top al: bölüm kaybedilince sağ altta süreli yuvarlak düğme ---------- */
+  var quick = null, QTIME = 6, QMAX = 8, QPRICE = GOODS[0].price;
+  function quickPos() { return { x: WW - 56, y: WH - 86 }; }
+  function quickStop() { return (load('sapan-stock') || 0) >= QMAX || coins < QPRICE; }
+  function quickStep(dt) {
+    if (state !== 'over') { quick = null; return; }
+    if (!quick) { if (stateT > 2.4 && coins >= QPRICE) { quick = { t: 0, left: 1, n: 0, out: 0, tap: 0, ups: [] }; tone(660, 0.12, 0.08); tone(990, 0.16, 0.08, 'triangle', 0.12); } return; }
+    quick.t += dt; quick.tap = Math.max(0, quick.tap - dt * 4);
+    quick.ups = quick.ups.filter(function (u) { return (u.t += dt) < 0.7; });
+    if (!quick.out) {
+      if (quick.t > 0.7) quick.left -= dt / QTIME;
+      if (quickStop()) quick.left = Math.min(quick.left, 0.12);
+      if (quick.left <= 0) quick.out = 0.001;
+    } else if ((quick.out += dt) > 0.4 && quick.n) { // süre bitti: alınan toplarla bölüm sürer
+      quick = null; pending = load('sapan-stock') || 0; state = 'aim'; stateT = 0; combo = 0; born = clock; save();
+    }
+  }
+  function quickBuy() {
+    if (state !== 'over' || !quick || quick.out || quick.t < 0.45 || quickStop()) return;
+    coins -= QPRICE; if (!devOn()) store('sapan-coins', coins);
+    pending = (load('sapan-stock') || 0) + 1; store('sapan-stock', pending);
+    quick.n++; quick.tap = 1; quick.ups.push({ t: 0 }); tone(523 * Math.pow(2, quick.n / 12 * 2), 0.14, 0.1); buzz(15);
+  }
+  function drawQuick() {
+    if (!quick || quick.out > 0.4) return;
+    var c = quickPos(), t = quick.t, rise = back(Math.min(1, t / 0.55));
+    var shakeA = t > 0.45 ? Math.sin(t * 26) * 0.24 * Math.max(0, 1 - (t - 0.45) / 0.8) + (t % 1.8 < 0.35 ? Math.sin(t * 36) * 0.07 : 0) : 0;
+    var s = 1 - Math.sin(quick.tap * Math.PI) * 0.13, left = Math.max(0, quick.left), hot = left < 0.3 ? '#FF6B57' : '#FFC93C';
+    g.save(); g.translate(c.x, c.y + (1 - rise) * 170 + Math.pow(quick.out / 0.4, 2) * 180); g.rotate(shakeA); g.scale(s, s);
+    disc(0, 5, 45, INK); disc(0, 0, 45, INK);
+    g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,246,228,.18)'; g.beginPath(); g.arc(0, 0, 39, 0, TAU); g.stroke();
+    var end = -Math.PI / 2 + TAU * left; // süre halkası fitil gibi yanar
+    g.strokeStyle = hot; g.beginPath(); g.arc(0, 0, 39, -Math.PI / 2, end); g.stroke();
+    disc(0, 0, 31, '#2FA45A'); disc(3, 4, 19, INK); orb(0, -1, 19, Math.sin(t * 3) * 0.25);
+    flame(Math.cos(end) * 39, Math.sin(end) * 39, 0.8, clock);
+    g.lineWidth = 24; g.strokeStyle = INK; g.beginPath(); g.moveTo(-20, 46); g.lineTo(20, 46); g.stroke(); // fiyat
+    g.lineWidth = 19; g.strokeStyle = PAPER; g.stroke();
+    g.save(); g.translate(-17, 46); g.scale(0.75, 0.75); coin(0, 0); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 14px system-ui, sans-serif';
+    g.fillStyle = INK; g.fillText(quickStop() ? 'bitti' : QPRICE, 9, 47);
+    disc(31, -31, 15, PAPER); disc(31, -31, 12.5, quick.n ? '#E5432F' : '#2FA45A'); // alınan top sayısı
+    g.fillStyle = PAPER; g.fillText(quick.n ? '×' + quick.n : '+', 31, -30);
+    quick.ups.forEach(function (u) { g.globalAlpha = 1 - u.t / 0.7; g.font = '800 20px system-ui, sans-serif'; g.lineWidth = 4; g.strokeStyle = INK; g.strokeText('+1', -14, -46 - u.t * 55); g.fillStyle = PAPER; g.fillText('+1', -14, -46 - u.t * 55); g.globalAlpha = 1; });
+    g.restore();
+  }
   function newGame() { build(); save(); } // aynı bölümü tekrar oyna
 
   /* ---------- Ses, titreşim ---------- */
@@ -522,6 +568,7 @@ export function createSapan(root, onExit, start, onHome) {
   function update(dt) {
     clock += dt; stateT += dt;
     orbit(dt);
+    quickStep(dt);
     if (pending && state === 'aim' && !sliding && clock - born > 1.1) deliver();
     land(dt);
     if (state === 'fly') {
@@ -824,7 +871,7 @@ export function createSapan(root, onExit, start, onHome) {
     var dp = plan(level), red = dp.hard || dp.boss, ink = red ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
     g.fillStyle = red ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
-    text(SPECIAL[level] ? SPECIAL[level].title : dp.boss ? 'BOSS' : dp.hard ? 'ZOR BÖLÜM' : dp.easy ? 'RAHAT' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
+    text(SPECIAL[level] ? SPECIAL[level].title : dp.boss ? 'BOSS' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
     text(String(level), WW / 2, hy + 4, 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
     text(targets() + (boss ? ' kafa' : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
@@ -851,7 +898,7 @@ export function createSapan(root, onExit, start, onHome) {
 
     drawFlyers();
     if (boss) boss.intro(g, WW, WH, FONT);
-    if (state === 'over') lost();
+    if (state === 'over') { lost(); drawQuick(); }
     if (state === 'win') {
       var o = 1 - Math.pow(1 - Math.min(1, stateT / 0.45), 3), y = WH * 0.46;
       g.save(); g.translate(WW / 2, y); g.scale(o, o);
@@ -933,7 +980,10 @@ export function createSapan(root, onExit, start, onHome) {
   homeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l9.5 8.2a1 1 0 0 1-.7 1.8H19v7a1 1 0 0 1-1 1h-4v-6h-4v6H6a1 1 0 0 1-1-1v-7H3.200a1 1 0 0 1-.7-1.800z"/></svg>' + hx;
   homeBtn.onclick = function (e) { if (e.target.tagName !== 'INPUT') setTimeout(function () { if (!dead) onHome(); }, 50); };
   shopBtn.onclick = function (e) { if (e.target.tagName !== 'INPUT') setTimeout(function () { if (!dead && state === 'over') shop(); }, 50); };
-  root.appendChild(shopBtn); root.appendChild(homeBtn);
+  var quickBtn = document.createElement('label');
+  quickBtn.className = 'quick'; quickBtn.setAttribute('aria-label', 'Hızlı top al'); quickBtn.innerHTML = hx;
+  quickBtn.onclick = function (e) { if (e.target.tagName !== 'INPUT') quickBuy(); };
+  root.appendChild(shopBtn); root.appendChild(homeBtn); root.appendChild(quickBtn);
   root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('.snd');
   function setPause(v) { paused = v; setTimeout(score_music); aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
@@ -964,6 +1014,9 @@ export function createSapan(root, onExit, start, onHome) {
     pauseBtn.style.display = state === 'over' ? 'none' : '';
     homeBtn.style.display = state === 'over' && under ? 'grid' : 'none';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
+    var qp = quickPos();
+    quickBtn.style.display = state === 'over' && !paused && quick && !quick.out && quick.t > 0.45 ? 'block' : 'none';
+    quickBtn.style.left = (OX + qp.x * K) + 'px'; quickBtn.style.top = (OY + qp.y * K) + 'px'; quickBtn.style.width = quickBtn.style.height = 100 * K + 'px';
     retry.style.top = ly + 'px'; shopBtn.style.top = ly + (H < 700 ? 72 : 82) + 'px';
     draw();
     requestAnimationFrame(frame);

@@ -97,6 +97,9 @@ p,.go span,.sapan p{opacity:1}.sapan p{color:#5B5A6B}
 .tile.lock.hard{background:#A93224;box-shadow:none}
 .tile.boss{background:#33205A;color:#FFF6E4;box-shadow:0 0 0 3px #FFC93C,0 6px 0 3px #14142B}
 .tile.boss small b{color:#FFC93C}.tile.boss small i{color:#6B52A8}.tile.boss small{color:#FFC93C}.tile.lock.boss{background:#33205A}.tile.lock.boss svg{fill:#FFC93C}
+.tile.special{background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%);color:#FFF6E4;box-shadow:0 5px 0 rgba(0,0,0,.5)}
+.tile.special small b{color:#FFD21F}.tile.special small i{color:rgba(255,246,228,.3)}.tile.special.now{box-shadow:0 0 0 4px #FFC93C}
+.tile.lock.special{background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%)}
 .map nav{left:0;right:0;justify-content:center;gap:18px}.map nav p{min-width:80px;text-align:center}
 
 /* wiki: duraklatma kartının üstünde ayrı panel ve açılan sayfa */
@@ -157,6 +160,7 @@ p,.go span,.sapan p{opacity:1}.sapan p{color:#5B5A6B}
 .menu .stall{width:46px;height:46px}
 .map header .rb .stall{width:34px;height:34px}
 label.retry.bag{width:92px;height:92px;margin-left:-46px;padding:0;border-radius:50%;place-items:center}
+.quick{position:absolute;display:none;transform:translate(-50%,-45%);border-radius:50%;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .retry.bag .stall{width:68px;height:68px}
 .home{position:absolute;width:44px;height:44px;border-radius:50%;background:#FFF6E4;color:#14142B;box-shadow:0 4px 0 #14142B;display:none;place-items:center;animation:retry-in .5s cubic-bezier(.3,1.6,.5,1) backwards}
 .home svg{width:24px;height:24px;pointer-events:none;fill:currentColor}.home:active{transform:scale(.92)}
