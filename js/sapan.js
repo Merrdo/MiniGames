@@ -9,6 +9,7 @@ import { paintBall, paintIron, active, skin } from './skins.js';
 import { pickTaunt } from './taunts.js';
 import { RULES, weaken, blastPlan } from './rules.js';
 import { createIntro } from './intro.js';
+import { drawFire, drawBlade, FIRE_AT, HIT_AT } from './death.js';
 import { BOSS_RULES } from './boss.js';
 export function createSapan(root, onExit, start, onHome) {
   var worn = skin(), catcher = active('catcher');
@@ -613,6 +614,7 @@ export function createSapan(root, onExit, start, onHome) {
   function introReady() { return state === 'aim' && !sliding && !aim && !pending && !incoming && !drops.length && !fuses.length && (!boss || boss.ready()); }
   function update(dt) {
     clock += dt; stateT += dt;
+    if (state === 'over') deathCues(stateT - dt);
     if (intro.active()) { intro.update(dt); shake = Math.max(0, shake - dt * 30); return; }
     if (introReady() && clock - born > 1.5 && intro.open()) return;
     catchClock += dt;
@@ -816,6 +818,16 @@ export function createSapan(root, onExit, start, onHome) {
     card(WW / 2 - 74, y + 232, 1.85, Math.round(score * c), newBest ? 'YENİ REKOR' : 'en iyi ' + best, star, newBest);
     card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : Math.round(coins * c), 'cüzdan', coin);
   }
+  function deathKind() { return boss ? 'blade' : plan(level).hard ? 'fire' : null; }
+  function deathCues(was) { // tutuşma ve saplanma anının sesi, sarsıntısı
+    var kind = deathKind();
+    function at(s) { return was < s && stateT >= s; }
+    if (kind === 'fire' && at(FIRE_AT)) { shake = 13; jingle('fire'); jingle('boom'); }
+    if (kind === 'blade') {
+      if (at(HIT_AT - 0.12)) jingle('throw');
+      if (at(HIT_AT)) { shake = 18; jingle('chop'); jingle('break'); jingle('clang', 0.04); }
+    }
+  }
   function lost() {
     var t = theme(), y = lostY();
     g.fillStyle = 'rgba(20,20,43,' + 0.35 * ease(0.8, 0.5) + ')'; g.fillRect(-WW, -WH, WW * 3, WH * 3);
@@ -824,10 +836,15 @@ export function createSapan(root, onExit, start, onHome) {
       var land = stateT - 1.65, jaw = land > 0 && land < 0.6 ? Math.abs(Math.sin(land * 21)) * 11 * (1 - land / 0.6) : 0;
       g.save(); g.translate(WW / 2, y - (1 - back(k)) * -170); g.rotate(Math.sin(k * 9) * 0.16 * (1 - k));
       if (WH < 700) g.scale(0.76, 0.76); // kısa ekranda kuru kafa küçülür, yazıya yer açılır
-      skull(7, 9, jaw, t[1]); skull(0, 0, jaw, PAPER);
-      disc(-21, -6, 15, INK); disc(21, -6, 15, INK);
-      g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
-      for (var i = -1; i <= 1; i++) { round(i * 13 - 2, 40 + jaw, 4, 13, 2); g.fill(); }
+      var kind = deathKind();
+      if (kind === 'blade') drawBlade(g, stateT, jaw, t[1], boss.sword);
+      else if (kind === 'fire') drawFire(g, stateT, jaw, t[1]);
+      else {
+        skull(7, 9, jaw, t[1]); skull(0, 0, jaw, PAPER);
+        disc(-21, -6, 15, INK); disc(21, -6, 15, INK);
+        g.fillStyle = INK; g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 26); g.lineTo(-8, 26); g.closePath(); g.fill();
+        for (var i = -1; i <= 1; i++) { round(i * 13 - 2, 40 + jaw, 4, 13, 2); g.fill(); }
+      }
       g.restore();
     }
     var a = ease(1.55, 0.35);
