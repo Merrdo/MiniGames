@@ -320,7 +320,7 @@ export function createSapan(root, onExit, start, onHome) {
       if (quick.t > 0.7) quick.left -= dt / QTIME;
       if (quickStop()) quick.left = Math.min(quick.left, 0.12);
       if (quick.left <= 0) quick.out = 0.001;
-    } else if ((quick.out += dt) > 0.35) { // süre bitti
+    } else if ((quick.out += dt) > (quick.no ? 0.6 : 0.35)) { // süre bitti ya da vazgeçildi
       var n = quick.n; quick = null; msgT = 0;
       if (n) { pending = load('sapan-stock') || 0; state = 'aim'; stateT = 0; combo = 0; } else giveUp();
       save();
@@ -332,12 +332,22 @@ export function createSapan(root, onExit, start, onHome) {
     pending = (load('sapan-stock') || 0) + 1; store('sapan-stock', pending);
     quick.n++; quick.tap = 1; quick.ups.push({ t: 0 }); tone(523 * Math.pow(2, quick.n / 6), 0.14, 0.1); buzz(15); save();
   }
+  function quickCancel(p) { // düğme dışına dokunmak vazgeçmek demek: titrer, aşağı gider
+    if (!quick || quick.out || quick.t < 0.6) return; // yükselirken yanlışlıkla kapanmasın
+    var c = quickPos(); if (Math.hypot(p.x - c.x, p.y - c.y) < 52) return; // kıl payı ıskalama sayılmaz
+    quick.no = true; quick.out = 0.001; tone(220, 0.12, 0.09, 'square'); tone(165, 0.2, 0.09, 'triangle', 0.1);
+  }
   function drawQuick() {
     if (!quick) return;
     var c = quickPos(), t = quick.t, rise = back(Math.min(1, t / 0.55));
     var wob = t > 0.45 ? Math.sin(t * 26) * 0.2 * Math.max(0, 1 - (t - 0.45) / 0.7) : 0;
     var s = 1 - Math.sin(quick.tap * Math.PI) * 0.12, left = Math.max(0, quick.left);
-    g.save(); g.translate(c.x, c.y + (1 - rise) * 140 + Math.pow(quick.out / 0.35, 2) * 150); g.rotate(wob); g.scale(s, s);
+    var fall = Math.pow(quick.out / 0.35, 2) * 150, sx = 0;
+    if (quick.no) { // önce yerinde titrer (0.25 sn), sonra düşer
+      var shk = Math.max(0, 1 - quick.out / 0.28); sx = Math.sin(quick.out * 85) * 8 * shk; wob = Math.sin(quick.out * 70) * 0.22 * shk;
+      fall = Math.pow(Math.max(0, quick.out - 0.25) / 0.35, 2) * 170;
+    }
+    g.save(); g.translate(c.x + sx, c.y + (1 - rise) * 140 + fall); g.rotate(wob); g.scale(s, s);
     disc(0, 4, 31, 'rgba(20,20,43,.3)'); disc(0, 0, 31, PAPER);
     g.lineCap = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(20,20,43,.12)'; g.beginPath(); g.arc(0, 0, 25.5, 0, TAU); g.stroke();
     if (left > 0.005) { // süre halkası: başlangıç ucu saat yönünde ilerleyerek erir
@@ -928,6 +938,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
+    if (state === 'offer') { quickCancel(p); return; }
     if (state !== 'aim' || pid !== null || clock - born < 1) return;
     pid = e.pointerId;
     try { cv.setPointerCapture(pid); } catch (err) {}

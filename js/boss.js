@@ -121,6 +121,18 @@ export function createBoss(level, WH, launchY, h) {
     g.globalCompositeOperation = 'source-over';
     return stage;
   }
+  function trophy() { // bölüm haritasındaki kazanılmış kapak: oyundaki üç kafa, yenik
+    var c = document.createElement('canvas'); c.width = 720; c.height = 644;
+    var g = c.getContext('2d'); g.scale(2, 2);
+    [[-1, 84, 204, Math.PI + 0.22, 1.55], [1, 276, 204, -0.22, 1.55], [0, 180, 130, 0, 2.05]].forEach(function (p) {
+      var side = p[0], d = { x: p[1], y: p[2], side: side, ang: p[3], open: 0.55, hurt: 0, kx: 0, blink: 1, hp: 9, dying: 0, dead: true, neck: [] };
+      var sx = 180 + side * 24, mx = side ? 180 + side * 120 : 180, my = side ? 300 : 240;
+      for (var i = 0; i <= 12; i++) { var t = i / 12, u = 1 - t; d.neck.push({ x: u * u * sx + 2 * u * t * mx + t * t * p[1], y: u * u * 350 + 2 * u * t * my + t * t * p[2], r: lerp(30, 18, t) }); }
+      neck(g, d);
+      g.save(); g.translate(d.x, d.y); g.scale(p[4] / S, p[4] / S); d.x = d.y = 0; (side ? sideHead : frontHead)(g, d); g.restore();
+    });
+    return c.toDataURL();
+  }
   function intro(g, W, H, font) {
     if (card >= CARD) return;
     function k(a, b) { var v = clamp((card - a) / b, 0, 1); return v * v * (3 - 2 * v); }
@@ -329,6 +341,7 @@ export function createBoss(level, WH, launchY, h) {
     }
   }
   function eye(g, x, y, r, closed, angry) {
+    if (closed === 'x') { g.strokeStyle = INK; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); return; }
     if (closed) { g.strokeStyle = INK; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y + 1); g.stroke(); return; }
     disc(g, x, y, r + 1.6, INK); disc(g, x, y, r, angry ? '#FF6B57' : '#FFC93C');
     g.fillStyle = INK; g.beginPath(); g.ellipse(x + 0.6, y, r * 0.22, r * 0.82, 0, 0, TAU); g.fill();
@@ -348,14 +361,14 @@ export function createBoss(level, WH, launchY, h) {
     shape(g, [[-4, -18], [4, -19], [14, -18, 18, -10], [28, -9, 36, -8], [26, -4, 14, -6], [6, -12, -4, -18]], SKIN_L);
     shape(g, [[20, 7], [23, 14], [26, 7]], PAPER, 1.5); shape(g, [[32, 6], [35, 12], [38, 5]], PAPER, 1.5);
     shape(g, [[-6, -16], [-16, -34, -34, -40], [-12, -38, 6, -19]], HORN, 3);
-    eye(g, 5, -8, 5.2, d.hurt > 0 || d.blink < 0 || d.dying > 0, angry);
+    eye(g, 5, -8, 5.2, d.dead ? 'x' : d.hurt > 0 || d.blink < 0 || d.dying > 0, angry);
     shape(g, [[-5, -16], [12, -15], [13, -11], [-2, -12]], SKIN_D, 2.5); // kaş
     disc(g, 36, -3, 2.2, INK);
     helm(g, d, true);
     g.restore();
   }
   function frontHead(g, d) {
-    var o = d.open, angry = d.hp <= 2, shut = d.hurt > 0 || d.blink < 0 || d.dying > 0;
+    var o = d.open, angry = d.hp <= 2, shut = d.dead ? 'x' : d.hurt > 0 || d.blink < 0 || d.dying > 0;
     g.save(); g.translate(d.x, d.y); g.rotate(Math.sin(time * 1.1) * 0.06 + d.kx * 0.02); g.scale(S, S);
     [-1, 1].forEach(function (s) {
       g.save(); g.scale(s, 1);
@@ -600,7 +613,7 @@ export function createBoss(level, WH, launchY, h) {
 
   pose(); placeSwords();
   return {
-    update: update, intro: intro, busy: function () { return card < CARD || time < 2; }, collide: collide, draw: draw, scenery: scenery, left: left, total: 3, shotEnd: shotEnd,
+    trophy: trophy, update: update, intro: intro, busy: function () { return card < CARD || time < 2; }, collide: collide, draw: draw, scenery: scenery, left: left, total: 3, shotEnd: shotEnd,
     state: function () { return { ph: phase, ms: miss, hp: heads.map(function (d) { return d.hp; }), sw: swords.map(function (s) { return s.dead ? 0 : s.hp; }) }; },
     restore: function (v) {
       phase = v.ph; miss = v.ms || 0; if (phase > 0 || v.hp.some(function (n) { return n < HEAD_HP; })) card = CARD; // yarım dövüşte kart tekrarlanmaz

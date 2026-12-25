@@ -71,7 +71,8 @@ label.retry.alt{background:transparent;color:#FFF6E4;box-shadow:inset 0 0 0 2px 
 .path{position:relative;overflow:hidden}.path svg{display:block}.path path{fill:none;stroke-linecap:round}
 header{position:absolute;top:54px;left:20px;right:20px;display:flex;align-items:center;gap:14px}
 header h2{flex:1;font-size:26px}header p{margin:0;padding:9px 15px;border-radius:20px;background:var(--d);font-weight:800;color:#FFC93C;opacity:1}
-.grid{position:absolute;left:20px;right:20px;top:128px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 12px}
+.grid{position:absolute;left:20px;right:20px;top:128px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 12px;--boss-h:clamp(72px,calc(var(--full-h,100vh)*.115),90px)}
+.grid .tile:not(.boss){aspect-ratio:auto;height:min(calc((100vw - 76px)*.28),calc((var(--full-h,100vh) - 128px - 74px - 50px - var(--boss-h))/5))}
 .tile{aspect-ratio:1/1.12;border-radius:20px;background:#FFF6E4;color:#14142B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 5px 0 var(--d)}
 .tile span{font-size:26px;font-weight:800}.tile span,.tile small,.rb span{pointer-events:none}
 .tile small{display:flex;gap:1px;font-size:13px;font-weight:800}.tile small b{color:#F2A900}.tile small i{font-style:normal;color:#D8CFBE}
@@ -95,8 +96,16 @@ p,.go span,.sapan p{opacity:1}.sapan p{color:#5B5A6B}
 .tile.hard{background:#E5432F;color:#FFF6E4;box-shadow:0 5px 0 #8E2417}
 .tile.hard small b{color:#FFD24A}.tile.hard small i{color:#A82B1C}.tile.hard.now{box-shadow:0 0 0 4px #FFC93C}
 .tile.lock.hard{background:#A93224;box-shadow:none}
-.tile.boss{background:#33205A;color:#FFF6E4;box-shadow:0 0 0 3px #FFC93C,0 6px 0 3px #14142B}
-.tile.boss small b{color:#FFC93C}.tile.boss small i{color:#6B52A8}.tile.boss small{color:#FFC93C}.tile.lock.boss{background:#33205A}.tile.lock.boss svg{fill:#FFC93C}
+.tile.boss{grid-column:1/-1;position:relative;overflow:hidden;aspect-ratio:auto;height:var(--boss-h);flex-direction:row;justify-content:flex-start;background:#14142B;color:#FFF6E4}
+.tile.boss.won{background:#33205A}
+.tile.boss>*{pointer-events:none}
+.tile.boss .art{position:absolute;right:0;top:0;height:100%;width:auto;aspect-ratio:170/88}
+.tile.boss .bt{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-left:20px}
+.tile.boss .bt b{font-size:36px;line-height:1;letter-spacing:3px}
+.tile.boss .bt em{font-style:normal;font-size:12px;font-weight:800;letter-spacing:1.5px;color:#FF6B57}
+.tile.boss.won .bt em{color:#FFC93C}
+.tile.boss .bt strong{font-size:clamp(16px,5.4vw,21px);white-space:nowrap}
+.tile.boss .bt .st{font-style:normal;font-size:19px;line-height:1.1;letter-spacing:3px;color:#FFC93C}.tile.boss .bt .st s{text-decoration:none;opacity:.25}
 .tile.special{background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%);color:#FFF6E4;box-shadow:0 5px 0 rgba(0,0,0,.5)}
 .tile.special small b{color:#FFD21F}.tile.special small i{color:rgba(255,246,228,.3)}.tile.special.now{box-shadow:0 0 0 4px #FFC93C}
 .tile.lock.special{background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%)}
