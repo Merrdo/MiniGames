@@ -46,11 +46,10 @@ export function createSapan(root, onExit, start, onHome) {
   var pending = load('sapan-stock') || 0, incoming = 0, flyers = [], shopping = false;
   var soundOn = !!load('sapan-sound'), combo = 0, comboT = 0, shake = 0, clock = 0;
   var irons = +load('sapan-iron') || 0, want = !!load('sapan-armed'); // balyoz top: çantadaki sayı, oyuncu takılı bıraktı mı
-  var gums = +load('sapan-sticky') || 0, gwant = !!load('sapan-gum'), bagOpen = false; // yapışkan top
-  function gum() { return gums > 0 && (gwant || (ammo <= 0 && !irons)); }
-  function armed() { return irons > 0 && !gum() && (want || ammo <= 0); }
-  function held() { return balls.filter(function (b) { return b.stuck; })[0]; }
-  function choose(k) { want = k === 'iron'; gwant = k === 'sticky'; store('sapan-armed', want); store('sapan-gum', gwant); bagOpen = false; } // normal top bitince kendiliğinden takılır
+  var glues = +load('sapan-glue') || 0, gwant = !!load('sapan-gwant'), stuck = null, GLUE_LEVELS = [14, 23, 34];
+  function armed() { return irons > 0 && (want || (ammo <= 0 && !(gwant && glues > 0))); }
+  function gluey() { return glues > 0 && !armed() && (gwant || ammo <= 0); }
+  function glueY() { return launchY() - (irons > 0 ? 76 : 0); } // normal top bitince kendiliğinden takılır
   var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0;
   var note = { s: '', a: 0, combo: false, out: false }; // alttaki yazı (güzel!, x2...)
 
@@ -224,14 +223,16 @@ export function createSapan(root, onExit, start, onHome) {
     return list;
   }
   function build() {
-    intro.cancel(); paid = false; failed = false; taunt = '';
+    intro.cancel(); stuck = null;
+    var gifts = load('sapan-gift') || [];
+    if (GLUE_LEVELS.indexOf(level) >= 0 && gifts.indexOf(level) < 0 && glues < 3) { glues++; gwant = true; want = false; store('sapan-glue', glues); store('sapan-gwant', true); store('sapan-armed', false); store('sapan-gift', gifts.concat(level)); }
+    paid = false; failed = false; taunt = '';
     ammo = plan(level).ammo; score = shown = 0; newBest = false; bought = 0; incoming = 0; flyers = []; pending = load('sapan-stock') || 0;
-    if (level === 11 && !load('sapan-gift')) { store('sapan-gift', 1); gums++; store('sapan-sticky', gums); } // tanışma hediyesi
     pegs = isBoss(level) ? [] : layoutFor(level);
     boss = isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0;
-    msg = boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : level === 11 ? 'hediye yapışkan top çantada!' : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
+    msg = boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
   // Sert engeller rastgele değil: her dizilişte aynalı bir şekil kurar, aralarından top geçer
@@ -269,7 +270,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function restore() {
     var d = load('sapan-save');
-    if (!d || !d.p || (d.a <= 0 && !irons && !gums)) return false;
+    if (!d || !d.p || (d.a <= 0 && !irons && !glues)) return false;
     level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0; paid = !!d.k; failed = !!d.f;
     if ((!(d.v >= 4) && LEVELS[level]) || (d.v < 5 && level % 8 === 0 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 7 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
     if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
@@ -288,7 +289,7 @@ export function createSapan(root, onExit, start, onHome) {
     incoming += n; bought += n; if (n) paid = true; msg = '+' + n + ' top'; msgT = 1.6; shots = shots || 1; aim = null; pid = null; save();
   }
   var seat = null, seatT = 0; // yaya oturan top
-  function reserve() { return Math.max(0, ammo - (state === 'aim' && !armed() && !gum() && ammo > 0 ? 1 : 0)); }
+  function reserve() { return Math.max(0, ammo - (state === 'aim' && !stuck && !armed() && !gluey() && ammo > 0 ? 1 : 0)); }
   function slot(i) { return { x: 20 + i * 15, y: launchY() + 30 }; }
   function land(dt) {
     for (var i = 0; i < flyers.length; i++) {
@@ -313,9 +314,9 @@ export function createSapan(root, onExit, start, onHome) {
     shopping = true; paused = true; aim = null; pid = null; menu.classList.remove('on');
     openShop(root, theme()[0], state === 'over' ? 0 : ammo + incoming, function () { // kapanmaya başlarken
       if (dead) return;
-      shopping = false; paused = false; worn = skin(); catcher = active('catcher'); irons = +load('sapan-iron') || 0; gums = +load('sapan-sticky') || 0; coins = devOn() ? Infinity : load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
-      if ((pending || irons || gums) && state === 'offer') { state = 'aim'; stateT = 0; msgT = 0; save(); }
-      if ((pending || irons || gums) && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
+      shopping = false; paused = false; worn = skin(); catcher = active('catcher'); irons = +load('sapan-iron') || 0; glues = +load('sapan-glue') || 0; coins = devOn() ? Infinity : load('sapan-coins') || 0; pending = load('sapan-stock') || 0;
+      if ((pending || irons || glues) && state === 'offer') { state = 'aim'; stateT = 0; msgT = 0; save(); }
+      if ((pending || irons || glues) && state === 'over') { state = 'aim'; stateT = 0; combo = 0; born = clock; save(); } // bölüm kaldığı yerden sürer
     });
   }
   /* ---------- Hızlı top al: bölüm kaybedilince sağ altta süreli yuvarlak düğme ---------- */
@@ -387,8 +388,8 @@ export function createSapan(root, onExit, start, onHome) {
   function velocity() { // çekme vektöründen hız
     if (!aim) return null;
     var dx = aim.sx - aim.x, dy = aim.sy - aim.y, len = Math.hypot(dx, dy);
-    var h = held(); if (len < 16 || (!h && dy > -4)) return null;
-    var p = Math.min(1, len / 120), sp = (420 + 500 * p) * (armed() ? 1.04 : 1) * (h ? (h.grips < 2 ? 0.95 : 0.78) : 1); // tutunarak atış giderek zayıflar
+    if (len < 16 || (!stuck && dy > -4)) return null;
+    var p = Math.min(1, len / 120), sp = (420 + 500 * p) * (stuck ? stuck.power : armed() ? 1.04 : 1);
     return { x: dx / len * sp, y: dy / len * sp, p: p };
   }
   function move(b, dt) {
@@ -489,11 +490,6 @@ export function createSapan(root, onExit, start, onHome) {
       if (p.dead) continue;
       var dx = b.x - p.x, dy = b.y - p.y, min = p.r + (b.iron ? IR : BR), d2 = dx * dx + dy * dy;
       if (d2 >= min * min) continue;
-      if (p.type === 'h' && b.gum && b.grips < 2) { // reçine tutunur, engele zarar vermez
-        var l = Math.sqrt(d2) || 0.01; b.nx = dx / l; b.ny = dy / l; b.x = p.x + b.nx * (min + 1); b.y = p.y + b.ny * (min + 1);
-        b.vx = b.vy = 0; b.trail = []; b.grips++; b.stuck = p; b.hold = b.full = b.grips < 2 ? 6 : 2;
-        tone(120, 0.2, 0.14, 'sine'); buzz(25); return;
-      }
       if (p.type === 'h') { // sert hedef: seker
         var d = Math.sqrt(d2) || 0.01, nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
         b.x = p.x + nx * min; b.y = p.y + ny * min;
@@ -511,6 +507,7 @@ export function createSapan(root, onExit, start, onHome) {
       }
       var split = p.type === 's';
       damage(p);
+      if (p.type === 'h' && !p.dead && b.glue > 0) { b.glue--; b.stuck = p; return; }
       if (split && balls.length < RULES.split.max) {
         RULES.split.angles.forEach(function (a) {
           var c = Math.cos(a), s = Math.sin(a);
@@ -535,18 +532,18 @@ export function createSapan(root, onExit, start, onHome) {
     var cy = WH - 46, cx = catcherX();
     for (var i = balls.length - 1; i >= 0; i--) {
       var b = balls[i], prev = b.y;
-      if (b.stuck) {
-        b.age = 0; b.hold -= dt;
-        if (b.hold <= 0 || b.stuck.dead || !targets()) { b.stuck = null; aim = null; pid = null; tone(180, 0.18, 0.08, 'sine'); }
-        continue;
-      }
       b.age += dt;
       var fall = Math.hypot(b.vx, b.vy);
       if (move(b, dt) && b.age > 0.05) { if (b.iron) thud(Math.min(7, fall / 110)); else tone(200, 0.05, 0.03, 'sine'); }
       collide(b);
       if (boss) boss.collide(b);
+      if (b.stuck) { // reçine tutundu: ilk tutuş süresiz, ikincisi kısa
+        b.peg = b.stuck; b.stuck = null; b.power = b.glue ? 0.9 : 0.72; b.hold = b.left = b.glue ? 0 : 3.5;
+        b.vx = b.vy = 0; b.squash = 0; b.trail = []; stuck = b; balls.splice(i, 1);
+        rings.push({ x: b.x, y: b.y, t: 0, c: '#F28C18', to: 34 }); tone(120, 0.18, 0.12, 'sine'); continue;
+      }
       if (catcher && !boss && b.vy > 0 && prev <= cy && b.y > cy && Math.abs(b.x - cx) < 34) {
-        if (b.gum) { gums++; store('sapan-sticky', gums); msg = '+1 yapışkan'; } else if (b.own) { irons++; store('sapan-iron', irons); msg = '+1 balyoz'; } else { ammo++; msg = '+1 top'; }
+        if (b.own === 'glue') { glues++; store('sapan-glue', glues); msg = '+1 yapışkan'; } else if (b.own) { irons++; store('sapan-iron', irons); msg = '+1 balyoz'; } else { ammo++; msg = '+1 top'; }
         msgT = 1.1; rings.push({ x: cx, y: cy, t: 0, c: PAPER, to: 52 });
         tone(523, 0.15, 0.1); tone(784, 0.25, 0.1, 'triangle', 0.08); buzz(25);
         balls.splice(i, 1);
@@ -554,19 +551,16 @@ export function createSapan(root, onExit, start, onHome) {
     }
   }
   function fire() {
-    var v = velocity(), h = held(); aim = null;
-    if (h) {
-      if (!v) return;
-      var into = v.x * h.nx + v.y * h.ny; if (into < 0) { v.x -= 2 * into * h.nx; v.y -= 2 * into * h.ny; } // engelin içine atılamaz
-      h.vx = v.x; h.vy = v.y; h.stuck = null; h.squash = 1; tone(150, 0.14, 0.12, 'sine'); buzz(12); return;
-    }
+    var v = velocity(); aim = null;
     if (boss && boss.busy()) return;
-    if (!v || state !== 'aim' || incoming || (!armed() && !gum() && ammo <= 0)) return;
-    var iron = armed(), sticky = gum();
+    if (!v || state !== 'aim') return;
+    if (stuck) { var s = stuck; stuck = null; s.peg.cool = 0.3; s.vx = v.x; s.vy = v.y; s.age = 0; balls = [s]; state = 'fly'; msgT = 0; tone(190, 0.14, 0.12, 'sine'); return; }
+    if (incoming || (!armed() && !gluey() && ammo <= 0)) return;
+    var iron = armed(), glue = gluey();
     // balyoz normal top hakkını azaltmaz ama yıldız hesabında atılmış sayılır
-    if (iron) { irons--; store('sapan-iron', irons); bought++; if (!irons) { want = false; store('sapan-armed', want); } } else if (sticky) { gums--; store('sapan-sticky', gums); bought++; } else ammo--;
+    if (iron) { irons--; store('sapan-iron', irons); bought++; if (!irons) { want = false; store('sapan-armed', want); } } else if (glue) { glues--; store('sapan-glue', glues); bought++; if (!glues) { gwant = false; store('sapan-gwant', false); } } else ammo--;
     shots++; combo = 0; msgT = 0; state = 'fly';
-    balls = [{ x: WW / 2, y: launchY(), vx: v.x, vy: v.y, trail: [], squash: 1, age: 0, iron: iron, own: iron, gum: sticky, grips: 0 }];
+    balls = [{ x: WW / 2, y: launchY(), vx: v.x, vy: v.y, trail: [], squash: 1, age: 0, iron: iron, own: glue ? 'glue' : iron, glue: glue ? 2 : undefined }];
     if (iron) { thud(6); tone(55, 0.35, 0.18, 'sine'); } else tone(150, 0.14, 0.12, 'sine');
     buzz(12);
   }
@@ -602,7 +596,7 @@ export function createSapan(root, onExit, start, onHome) {
       earned = old ? Math.min(ECON.oldCap, Math.round(score / ECON.oldPart)) : boss ? ECON.boss : Math.min(ECON.cap, Math.round((score + bonus) / ECON.part));
       score += bonus; coins += earned; if (!devOn()) store('sapan-coins', coins);
       jingle('win');
-    } else if (ammo <= 0 && !pending && !incoming && !irons && !gums) {
+    } else if (ammo <= 0 && !pending && !incoming && !irons && !glues) {
       if (coins >= QPRICE) { state = 'offer'; stateT = 0; msg = 'toplar bitti!'; msgT = 99; } // önce hızlı top al
       else giveUp();
     } else { state = 'aim'; }
@@ -631,7 +625,7 @@ export function createSapan(root, onExit, start, onHome) {
         boss: head && { x: head.x, y: head.y, head: BOSS_RULES.headHp, sword: BOSS_RULES.swordHp } };
     }
   });
-  function introReady() { return state === 'aim' && !sliding && !aim && !pending && !incoming && !drops.length && !fuses.length && (!boss || boss.ready()); }
+  function introReady() { return state === 'aim' && !stuck && !sliding && !aim && !pending && !incoming && !drops.length && !fuses.length && (!boss || boss.ready()); }
   function update(dt) {
     clock += dt; stateT += dt;
     if (state === 'over') deathCues(stateT - dt);
@@ -640,7 +634,7 @@ export function createSapan(root, onExit, start, onHome) {
     catchClock += dt;
     orbit(dt);
     quickStep(dt);
-    if (pending && state === 'aim' && !sliding && clock - born > 1.1) deliver();
+    if (pending && !stuck && state === 'aim' && !sliding && clock - born > 1.1) deliver();
     land(dt);
     if (state === 'fly') {
       acc += dt;
@@ -655,7 +649,13 @@ export function createSapan(root, onExit, start, onHome) {
       fuses[i].t -= dt;
       if (fuses[i].t <= 0) blast(fuses.splice(i, 1)[0]);
     }
-    if (state === 'fly' && !balls.length && !fuses.length && !(boss && boss.busy())) endShot();
+    if (state === 'fly' && !balls.length && !fuses.length && !(boss && boss.busy())) {
+      if (stuck && targets()) { state = 'aim'; stateT = 0; pegs = pegs.filter(function (p) { return !p.dead; }); }
+      else { stuck = null; endShot(); }
+    }
+    if (stuck && state === 'aim' && stuck.hold && (stuck.left -= dt) <= 0) { // zayıf tutuş bırakır
+      var d = stuck; stuck = null; aim = null; pid = null; d.peg.cool = 0.5; d.vy = 20; d.age = 0; balls = [d]; state = 'fly'; tone(140, 0.25, 0.1, 'sine');
+    }
     moveDrops(dt);
     pegs.forEach(function (p) {
       if (p.dead || !p.gone || (p.gone -= dt) > 0) return;
@@ -684,7 +684,7 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Çizim ---------- */
   function disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-  function orb(x, y, r, spin, iron) { g.save(); g.translate(x, y); g.rotate(spin || 0); if (iron) paintIron(g, r); else paintBall(g, r, worn); g.restore(); }
+  function orb(x, y, r, spin, iron) { g.save(); g.translate(x, y); g.rotate(spin || 0); if (iron === 'glue') paintBall(g, r, 'glue'); else if (iron) paintIron(g, r); else paintBall(g, r, worn); g.restore(); }
   function text(s, x, y, size, color, align, weight) {
     g.font = (weight || 800) + ' ' + size + 'px ' + FONT;
     g.fillStyle = color; g.textAlign = align || 'center'; g.textBaseline = 'middle';
@@ -914,23 +914,15 @@ export function createSapan(root, onExit, start, onHome) {
 
     /* toplar */
     balls.forEach(function (b) {
-      g.strokeStyle = t[1]; g.lineCap = 'round';
+      g.strokeStyle = b.glue === undefined ? t[1] : 'rgba(242,140,24,.75)'; g.lineCap = 'round';
       g.save(); if (b.slip) g.globalAlpha *= 0.45;
       for (var j = 2; j < b.trail.length; j += 2) {
         g.lineWidth = (b.iron ? IR * 1.9 : BR * 1.5) * j / b.trail.length;
         g.beginPath(); g.moveTo(b.trail[j - 2], b.trail[j - 1]); g.lineTo(b.trail[j], b.trail[j + 1]); g.stroke();
       }
-      if (b.stuck) { // reçine köprüsü, damla, kalan süre
-        var wob = Math.sin(clock * 7) * 1.5, q = b.stuck;
-        g.strokeStyle = '#E8891C'; g.lineWidth = 3 + 6 * b.hold / b.full; g.beginPath(); g.moveTo(q.x + b.nx * q.r, q.y + b.ny * q.r); g.lineTo(b.x, b.y); g.stroke();
-        disc(b.x + wob, b.y + BR + (1 - b.hold / b.full) * 16, 3.5, '#F29B22');
-        g.strokeStyle = PAPER; g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, BR + 8, -TAU / 4, -TAU / 4 + TAU * b.hold / b.full); g.stroke();
-        var w = velocity();
-        if (w) { var c = { x: b.x, y: b.y, vx: w.x, vy: w.y }; for (var m = 1; m <= 72; m++) { move(c, STEP); if (m % 12 === 0) disc(c.x, c.y, 4 - m / 36, PAPER); } }
-      }
       g.save(); g.translate(b.x, b.y); g.rotate(Math.atan2(b.vy, b.vx));
       var s = b.iron ? -b.squash * 0.06 : Math.min(0.28, Math.hypot(b.vx, b.vy) / 3200) - b.squash * 0.3; // demir esnemez
-      g.scale(1 + s, 1 - s); if (b.gum) paintBall(g, BR + 1 + (b.stuck ? Math.sin(clock * 9) * 0.6 : 0), 'recine', true); else orb(0, 0, b.iron ? IR : worn === 'klasik' ? BR : BR + 1, b.age * (b.iron ? 4 : 9), b.iron); g.restore();
+      g.scale(1 + s, 1 - s); orb(0, 0, b.iron ? IR : worn === 'klasik' ? BR : BR + 1, b.age * (b.iron ? 4 : 9), b.glue === undefined ? b.iron : 'glue'); g.restore();
       g.restore();
     });
 
@@ -939,24 +931,24 @@ export function createSapan(root, onExit, start, onHome) {
     if (state !== 'aim') seat = null;
     if (state === 'aim') shotAt = null; else if (shotAt === null) shotAt = clock;
     loose(WW / 2, ly, function () {
-    if (state !== 'aim') {
+    if (state !== 'aim' || stuck) {
       var tw = Math.max(0, 1 - (clock - shotAt) / 0.45), by = ly + Math.sin((clock - shotAt) * 38) * 22 * tw * tw;
       g.lineWidth = 4; g.strokeStyle = INK; g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.quadraticCurveTo(WW / 2, by, WW / 2 + 24, ly); g.stroke(); }
-    if (state !== 'aim') { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
+    if (state !== 'aim' || stuck) { disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER); }
     });
-    if (state === 'aim') loose(WW / 2, ly, function () {
-      var kind = boss && boss.busy() ? null : gum() ? 'sticky' : armed() ? 'iron' : ammo > 0 ? 'ball' : null;
+    if (state === 'aim' && !stuck) loose(WW / 2, ly, function () {
+      var kind = boss && boss.busy() ? null : armed() ? 'iron' : gluey() ? 'glue' : ammo > 0 ? 'ball' : null;
       if (kind !== seat) { seat = kind; seatT = clock; }
       var k = aim ? 1 : Math.min(1, Math.max(0, (clock - seatT) / 0.42)), e = k * k * (3 - 2 * k);
       if (armed()) py += 9 * e; // ağırlık lastiği sarkıtır
       else py += Math.sin(Math.max(0, Math.min(1, (clock - seatT - 0.42) / 0.22)) * Math.PI) * 4; // yumuşak oturma
       if (aim && v) { px -= v.x / Math.hypot(v.x, v.y) * v.p * 34; py -= v.y / Math.hypot(v.x, v.y) * v.p * 34; }
-      g.lineWidth = armed() ? 6 : 4; g.strokeStyle = INK;
+      g.lineWidth = armed() ? 6 : gluey() ? 5 : 4; g.strokeStyle = gluey() ? '#F28C18' : INK;
       g.beginPath(); g.moveTo(WW / 2 - 24, ly); g.lineTo(px, py); g.lineTo(WW / 2 + 24, ly); g.stroke();
       disc(WW / 2 - 24, ly, 7, PAPER); disc(WW / 2 + 24, ly, 7, PAPER);
       if (kind) {
-        var from = armed() || gum() ? { x: ironX(), y: ly } : slot(Math.min(11, ammo - 1)), r0 = armed() || gum() ? 13 : 6;
-        if (gum()) { g.save(); g.translate(from.x + (px - from.x) * e, from.y + (py - from.y) * e - Math.sin(e * Math.PI) * 46); paintBall(g, r0 + (BR + 2 - r0) * e, 'recine', true); g.restore(); } else orb(from.x + (px - from.x) * e, from.y + (py - from.y) * e - Math.sin(e * Math.PI) * 46, r0 + ((armed() ? IR + 2 : BR + 2) - r0) * e, (e - 1) * 5, armed());
+        var from = armed() ? { x: ironX(), y: ly } : gluey() ? { x: ironX(), y: glueY() } : slot(Math.min(11, ammo - 1)), r0 = armed() || gluey() ? 13 : 6;
+        orb(from.x + (px - from.x) * e, from.y + (py - from.y) * e - Math.sin(e * Math.PI) * 46, r0 + ((armed() ? IR + 2 : BR + 2) - r0) * e, (e - 1) * 5, armed() || (gluey() && 'glue'));
       }
       if (v) { // yol tahmini
         var b = { x: WW / 2, y: ly, vx: v.x, vy: v.y, iron: armed() }, n = 0;
@@ -965,8 +957,23 @@ export function createSapan(root, onExit, start, onHome) {
           if ((boss && boss.hits(b.x, b.y, BR)) || pegs.some(function (p) { return Math.hypot(p.x - b.x, p.y - b.y) < p.r + (armed() ? IR : BR); })) { disc(b.x, b.y, 6, PAPER); break; }
           if (i % 12 === 0) { disc(b.x, b.y, 4 - n * 0.2, PAPER); n++; }
         }
-      } else if (shots === 0 && !aim && kind && !intro.active()) text('geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
+      } else if (shots === 0 && !aim && kind && !intro.active()) text(gluey() ? 'sert engele yapışır' : 'geri çek, bırak', WW / 2, ly - 46, 17, PAPER);
     });
+
+    if (stuck && state === 'aim') { // yapışık top: reçine ipleri, sarkma, süre halkası
+      var q = stuck.peg, weak = stuck.hold ? 1 - stuck.left / stuck.hold : 0, sag = weak * 7 + Math.sin(clock * 5) * 1.2;
+      var bx = stuck.x, by = stuck.y + sag, sv = velocity();
+      g.strokeStyle = '#F28C18'; g.lineCap = 'round';
+      [-5, 0, 5].forEach(function (o) { g.lineWidth = (o ? 2.5 : 6) * (1 - weak * 0.6); g.beginPath(); g.moveTo((q.x + stuck.x) / 2 + o, (q.y + stuck.y) / 2); g.quadraticCurveTo(bx + o * 2, by - 2, bx, by); g.stroke(); });
+      var drip = (clock * 0.8) % 1; disc(bx + 2, by + BR + drip * (8 + weak * 16), 3 * (1 - drip), '#F28C18');
+      orb(bx, by, BR + 2 + Math.sin(clock * 5) * 0.5, 0, 'glue');
+      if (stuck.hold) { g.strokeStyle = weak > 0.6 ? '#E5432F' : PAPER; g.lineWidth = 3; g.beginPath(); g.arc(bx, by, 19, -TAU / 4, -TAU / 4 + TAU * (1 - weak)); g.stroke(); }
+      if (sv) {
+        var m = { x: stuck.x, y: stuck.y, vx: sv.x, vy: sv.y };
+        for (i = 1; i <= 120; i++) { move(m, STEP); if (i % 12 === 0) disc(m.x, m.y, 4 - i / 50, PAPER); }
+        g.lineWidth = 3; g.strokeStyle = '#F28C18'; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - sv.x * 0.06, by - sv.y * 0.06); g.stroke();
+      } else text(stuck.hold ? 'çabuk at!' : 'tekrar nişan al', Math.max(60, Math.min(WW - 60, bx)), by + 36, 14, PAPER);
+    }
 
     /* üst bilgi */
     place(null);
@@ -992,18 +999,17 @@ export function createSapan(root, onExit, start, onHome) {
       g.scale(0.85 + 0.15 * na, 0.85 + 0.15 * na); text(note.s, 0, 0, note.combo ? 30 + comboT * 12 : 26, PAPER); g.restore();
     }
 
-    if (state === 'aim' && (irons > 0 || gums > 0)) loose(ironX(), ly, function () { // çanta
-      var x = ironX();
-      disc(x, ly + 4, 27, INK); disc(x, ly, 27, armed() || gum() ? '#FFC93C' : PAPER);
-      g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(x, ly - 7, 8, Math.PI, TAU); g.stroke();
-      g.fillStyle = '#E5432F'; round(x - 15, ly - 7, 30, 24, 8); g.fill(); g.stroke();
-      g.fillStyle = '#FFC93C'; round(x - 8, ly + 3, 16, 9, 3); g.fill(); g.stroke();
-      text('çanta', x, ly + 42, 12, PAPER);
-      if (bagOpen) tray().forEach(function (it) {
-        disc(x, it.y + 4, 25, INK); disc(x, it.y, 25, it.on ? '#FFC93C' : PAPER);
-        g.save(); g.translate(x, it.y); paintBall(g, 12, it.art, true); g.restore();
-        disc(x - 22, it.y - 14, 10, INK); text(String(it.n), x - 22, it.y - 14, 12, PAPER);
-      });
+    if (state === 'aim' && irons > 0) loose(ironX(), ly, function () { // balyoz seçici
+      var x = ironX(), y = ly;
+      disc(x, y + 4, 27, INK); disc(x, y, 27, armed() ? '#FFC93C' : PAPER); orb(x, y, 13, 0, true);
+      disc(x + 20, y - 18, 11, INK); text(String(irons), x + 20, y - 18, 13, PAPER);
+      text(armed() ? 'takılı' : 'balyoz', x, y + 42, 12, PAPER);
+    });
+
+    if (state === 'aim' && !stuck && glues > 0) loose(ironX(), glueY(), function () {
+      var x = ironX(), y = glueY();
+      disc(x, y + 4, 27, INK); disc(x, y, 27, gluey() ? '#FFC93C' : PAPER); orb(x, y, 13, 0, 'glue');
+      disc(x + 20, y - 18, 11, INK); text(String(glues), x + 20, y - 18, 13, PAPER);
     });
 
     drawFlyers();
@@ -1033,10 +1039,6 @@ export function createSapan(root, onExit, start, onHome) {
   function pos(e) { return { x: (e.offsetX - OX) / K, y: (e.offsetY - OY) / K }; }
   var pid = null;
   function ironX() { return WW - 46; }
-  function tray() {
-    return [{ k: 'ball', art: worn, n: ammo, on: !armed() && !gum() }, { k: 'iron', art: 'iron', n: irons, on: armed() }, { k: 'sticky', art: 'recine', n: gums, on: gum() }]
-      .filter(function (i) { return i.n > 0; }).map(function (i, j) { i.y = launchY() - 66 - j * 58; return i; });
-  }
   cv.addEventListener('pointerdown', function (e) {
     if (soundOn) { try { sfx(unlock(), '', 0); } catch (x) {} score_music(); }
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
@@ -1045,13 +1047,15 @@ export function createSapan(root, onExit, start, onHome) {
     if (intro.active()) { intro.tap(); return; }
     if (state === 'aim' && intro.pending()) return; // tanıtım açılmadan nişan alınmaz
     if (state === 'offer') { quickCancel(p); return; }
-    if (state === 'fly' && held() && pid === null) { pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (err) {} aim = { sx: p.x, sy: p.y, x: p.x, y: p.y }; return; }
     if (state !== 'aim' || pid !== null || clock - born < 1) return;
     pid = e.pointerId;
     try { cv.setPointerCapture(pid); } catch (err) {}
-    var near = function (y) { return Math.hypot(p.x - ironX(), p.y - y) < 30; };
-    if ((irons > 0 || gums > 0) && near(launchY())) { bagOpen = !bagOpen; pid = null; return; }
-    if (bagOpen) { var it = tray().filter(function (i) { return near(i.y); })[0]; if (it) choose(it.k); bagOpen = false; pid = null; return; }
+    if (!stuck && irons > 0 && Math.hypot(p.x - ironX(), p.y - launchY()) < 34) { // balyozu tak / çıkar
+      want = !armed(); gwant = false; store('sapan-gwant', false); store('sapan-armed', want); pid = null; thud(want ? 3 : 0); return;
+    }
+    if (!stuck && glues > 0 && Math.hypot(p.x - ironX(), p.y - glueY()) < 34) {
+      gwant = !gluey(); want = false; store('sapan-gwant', gwant); store('sapan-armed', false); pid = null; return;
+    }
     msgT = 0; aim = { sx: p.x, sy: p.y, x: p.x, y: p.y };
   });
   cv.addEventListener('pointermove', function (e) {

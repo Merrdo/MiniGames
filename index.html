@@ -204,8 +204,6 @@ label.retry.bag{width:92px;height:92px;margin-left:-46px;padding:0;border-radius
 .price:active,.shop .x:active{transform:scale(.96)}
 .note{flex:none;min-height:22px;margin:0;text-align:center;font-weight:700;opacity:1}
 .shop footer{flex:none;width:calc(100% - 40px);max-width:360px;margin:6px 0 30px;display:flex;flex-direction:column;gap:8px}
-.shop footer{position:relative;align-items:center}.bagbtn{display:flex;align-items:center;gap:8px;padding:6px 22px 6px 12px;border-radius:30px;background:#FFF6E4;color:#14142B;font-weight:800;box-shadow:0 5px 0 #14142B}.bagbtn svg{width:44px;height:44px}.bagbtn *{pointer-events:none}
-.pouch{position:absolute;bottom:calc(100% + 12px);left:0;right:0;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:30px;background:#FFF6E4;border:4px solid #14142B;z-index:3}.pouch.on{display:flex}
 .slot{display:flex;align-items:center;gap:12px;padding:6px 16px 6px 8px;border-radius:26px;background:#14142B}
 .slot .ic{display:block;width:34px;height:34px}.slot .ic img,.flyer img{display:block;width:150%;height:150%;margin:-25%}
 .meter{flex:1;display:flex;gap:4px}.meter i{flex:1;height:14px;border-radius:7px;background:#3D4466}.meter i.on{background:#FFF6E4}
@@ -229,6 +227,16 @@ label.retry.bag{width:92px;height:92px;margin-left:-46px;padding:0;border-radius
 #dev{position:absolute;z-index:2;right:28px;top:calc(var(--full-h,100vh)*.09 - 2px);width:44px;height:44px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;box-shadow:0 4px 0 #14142B;cursor:pointer;transition:background .25s}
 #dev svg{display:block;width:24px;height:24px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #dev[aria-pressed=true]{background:#FFC93C}#dev:active{transform:translateY(3px);box-shadow:0 1px 0 #14142B}
+.shop footer{align-items:center}
+.shop .bagbtn{display:flex;align-items:center;gap:10px;padding:6px 24px 6px 14px;border-radius:40px;background:#FFF6E4;color:#14142B;font-weight:800;font-size:18px;box-shadow:0 5px 0 #14142B}
+.bagbtn svg{width:48px;height:48px;pointer-events:none}.bagbtn span{pointer-events:none}
+.shop>.sack{position:absolute;inset:0;z-index:6;display:none;align-items:flex-end;justify-content:center;background:rgba(20,20,43,.6)}
+.shop>.sack.on{display:flex}
+.sack>div{width:100%;max-width:420px;box-sizing:border-box;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border-radius:30px 30px 0 0;background:#FFF6E4;color:#14142B;display:flex;flex-direction:column;gap:10px}
+.sack h3{margin:0;font-size:24px}
+.sack .slot{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:20px;background:#14142B;color:#FFF6E4}
+.sack .slot>div{flex:1;display:flex;flex-direction:column;gap:4px}.sack .slot .ic{width:44px;height:44px;flex:none}.sack small{opacity:.75}
+.sack .shut{text-align:center;font-weight:800;padding:12px}
 </style><script>
 /* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
