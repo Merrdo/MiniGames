@@ -5,8 +5,6 @@ export var RULES = {
   split: { angles: [-0.7, 0.7], max: 7 },        // angles: eklenen kopyaların açıları; havada max top varsa kopya çıkmaz
   hard: { hp: 2 },                               // sert engelin kaç vuruşta kırıldığı
   iron: { damage: 99 },                          // balyozun sert engele vuruş gücü
-  // reçine: holds = her tutuşun süresi (0 = atana kadar bırakmaz), dizinin boyu = en çok kaç kez yapışır
-  resin: { holds: [0, 2.5], power: [1, 0.85] },  // power: yapışık yerden atışın hız çarpanı
   strike: { perSide: 3 }                         // şimşek dolunca her harften patlayan top
 };
 // güçlü vuruş: son darbeden önceki canları düşer (son darbeyi damage() vurur)

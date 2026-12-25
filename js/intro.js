@@ -2,7 +2,6 @@
 // ne yaptığı bölümün gerçek dizilişi üzerinde oynatılır ve kısaca yazılır.
 // Yeni engel / top / yetenek eklerken FEATURES listesine bir kayıt ekle; sayıları rules.js'ten oku.
 import { RULES, blastPlan } from './rules.js';
-import { paintResin, splat, strand } from './resin.js';
 
 var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4', GOLD = '#FFC93C';
 var KEY = 'sapan-seen', IN = 0.65, OUT = 0.45;
@@ -160,7 +159,7 @@ var FEATURES = [
     return {
       x: at.x - 22, y: at.y - 58, hole: 98, zoom: 1.45, period: 3.2, cast: [],
       title: 'Balyoz top',
-      text: (one ? 'Sert engeli tek vuruşta kırar.' : 'Sert engele daha güçlü vurur.') + ' Sağ alttaki çantadan seçilir.',
+      text: (one ? 'Sert engeli tek vuruşta kırar.' : 'Sert engele daha güçlü vurur.') + ' Takmak için sağ alttaki düğmeye dokun.',
       chips: [['Elinde', String(w.irons)]],
       sounds: [[HIT, 75, 0.4], [HIT + 0.02, 1500, 0.2, 'sawtooth']], impacts: [[HIT, 1.5]],
       draw: function (k, t) {
@@ -169,34 +168,6 @@ var FEATURES = [
         k.ring(peg.x, peg.y, (t - HIT) / 0.5, 70); k.spark(peg.x, peg.y, (t - HIT) / 0.45, GOLD);
         if (one) { if (t < scene_back) k.shatter(peg, peg.x + 6, peg.y + 20, t - HIT); else k.regrow(peg, t); } else k.peg(peg, { hp: peg.hp - RULES.iron.damage });
         var v = t - HIT; if (v < 0.9) k.ball(peg.x - v * 60, peg.y + 20 - v * 60 + v * v * 260, 11.5, true, v * 6);
-      }
-    };
-  } },
-
-  { id: 'resin', find: function (w) {
-    if (!w.resins) return null;
-    var peg = pick(ofType(w, 'h'), function (p) { return p.y + central(p) / 10; }); // bölümdeki en alt sert engel
-    if (!peg) return null;
-    var aimAt = pick(ofType(w, 'n'), function (p) { return -Math.abs(Math.hypot(p.x - peg.x, p.y - peg.y) - 80); });
-    if (!aimAt) return null;
-    var HIT = 0.7, PULL = 1.4, GO = 2.1, END = 2.55, stop = { x: peg.x, y: peg.y + 24 };
-    var dx = aimAt.x - stop.x, dy = aimAt.y - stop.y, d = Math.hypot(dx, dy) || 1;
-    return {
-      x: peg.x, y: peg.y - 10, hole: 104, zoom: 1.45, period: 3.6, cast: [peg, aimAt],
-      title: 'Reçine top',
-      text: 'Sert engele yapışır. Parmağını çek, oradan yeniden fırlat. İkinci tutuş zayıftır, çabuk düşer.',
-      chips: [['Tutuş', RULES.resin.holds.length + ' kez'], ['İkincisi', RULES.resin.holds[1] + ' sn']],
-      sounds: [[HIT, 95, 0.2, 'sine'], [GO, 150, 0.2, 'sine'], [END, 330, 0.2]], impacts: [[HIT, 0.7], [END, 0.8]],
-      draw: function (k, t) {
-        var g = k.g;
-        k.peg(peg, t >= HIT ? { hp: 1 } : null);
-        if (t < END) k.peg(aimAt); else if (t < 3.2) k.shatter(aimAt, stop.x, stop.y, t - END); else k.regrow(aimAt, t);
-        if (t >= HIT) splat(g, peg.x, peg.y, peg.r + 1, 0, 1, clamp((t - HIT) / 0.22), false, 1 - clamp((t - GO) / 0.9));
-        var x, y;
-        if (t < HIT) { x = mix(peg.x + 70, stop.x, t / HIT); y = mix(stop.y + 140, stop.y, t / HIT); }
-        else if (t < GO) { var pull = smooth((t - PULL) / 0.5) * 26; x = stop.x - dx / d * pull; y = stop.y - dy / d * pull; strand(g, peg.x, peg.y + peg.r, x, y, 6.5, 6); }
-        else { var u = clamp((t - GO) / (END - GO)); x = mix(stop.x, aimAt.x, u); y = mix(stop.y, aimAt.y, u); if (t >= END) { var v = t - END; x = aimAt.x + v * 60; y = aimAt.y + v * v * 260; } }
-        if (t < 3.2) { g.save(); g.translate(x, y); paintResin(g, 11.5, t * 2); g.restore(); }
       }
     };
   } },
@@ -290,7 +261,6 @@ export function createIntro(env) {
   function tools() {
     var g = env.g(), k = env.kit;
     return {
-      g: g,
       disc: k.disc,
       peg: function (p, over) { k.peg(Object.assign({}, p, { pop: 1 }, over)); },
       regrow: function (p, time) { var u = (time - (scene.period - 0.5)) / 0.4; if (u > 0) k.peg(Object.assign({}, p, { pop: Math.max(0, back(clamp(u))) })); },
@@ -389,7 +359,10 @@ export function createIntro(env) {
         var cy = y - Math.sin(Math.min(1, d / 0.8) * Math.PI) * 44;
         g.save(); g.translate(x, cy); g.scale(Math.max(0.18, Math.abs(Math.cos(d * 11))), 1); k.disc(0, 0, 12.5, INK); k.coin(0, 0); g.restore();
       },
-      ironButton: function (x, y) { k.bag(x, y, false, 'iron'); },
+      ironButton: function (x, y, n) {
+        k.disc(x, y + 4, 27, INK); k.disc(x, y, 27, PAPER); k.orb(x, y, 13, 0, true);
+        k.disc(x + 20, y - 18, 11, INK); k.text(String(n), x + 20, y - 18, 13, PAPER);
+      },
       catcher: function (x, y) {
         g.fillStyle = INK; k.round(x - 36, y - 2, 72, 22, 11); g.fill();
         g.fillStyle = PAPER; k.round(x - 36, y - 6, 72, 22, 11); g.fill(); k.text('+1', x, y + 6, 14, INK);

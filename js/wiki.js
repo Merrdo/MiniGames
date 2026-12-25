@@ -132,18 +132,12 @@ export function openWiki(root, color, kit) {
         p('Vurunca kısa bir an sonra patlar. Dairenin içindeki her şeyi tek seferde kırar: hedefler, sert engeller ve diğer bombalar. Yan yana bombalar zincirleme patlar.') +
         p('Patlamayla kırılan sert engelden de para düşebilir.')),
       block('Bölücü', 'İsteğe bağlı', stage('split') + chips([['Vuruş', '1'], ['Sonuç', (RULES.split.angles.length + 1) + ' top'], ['Havada', 'en çok ' + (RULES.split.max + RULES.split.angles.length - 1) + ' top']]) +
-        p('Vuran top yanına ' + RULES.split.angles.length + ' kopya daha alır. Balyozdan balyoz kopyası çıkar; reçineden normal top çıkar. Havada zaten ' + RULES.split.max + ' veya daha çok top varsa yeni kopya çıkmaz.'))
+        p('Vuran top yanına ' + RULES.split.angles.length + ' kopya daha alır. Kopyalar asıl topun türünü taşır: balyozdan balyoz çıkar. Havada zaten ' + RULES.split.max + ' veya daha çok top varsa yeni kopya çıkmaz.'))
     ].join(''); }],
 
     ['Toplar', function () { return [
       block('Normal top', '', stage('sling', 190) + chips([['Atış', 'geri çek, bırak'], ['Tükenirse', 'kaybedersin']]) +
         p('Ne kadar çok çekersen o kadar hızlı gider. Noktalar yalnızca yolun başını gösterir. Duvarlardan ve tavandan seker.')),
-      block('Reçine top', 'Dükkan', table(['Tutuş', 'Ne olur'], [
-          ['1.', 'sert engele yapışır, sen atana kadar bırakmaz'],
-          ['2.', 'daha zayıf: ' + RULES.resin.holds[1] + ' saniyede düşer'],
-          ['3.', 'yapışmaz, normal top gibi seker']]) +
-        p('Yapışınca parmağını çekip her yöne yeniden fırlat; top harcanmaz. İkinci atış biraz daha yavaştır. Sağ alttaki çantadan seçilir, boss bölümünde kullanılmaz.') +
-        chips([['Fiyat', item(ITEMS, 'resin1').price], ['En fazla', INVENTORY.resin.cap()], ['Bölüm geçince', 'kalır']])),
       block('Balyoz top', 'Dükkan', stage('versus', 190) + table(['Özellik', 'Normal', 'Balyoz'], [
           ['Sert engel', '2 vuruş', '1 vuruş'], ['Boss kafası', '1 can', '2 can'], ['Kılıca hasar', '1', '2'], ['Alev', 'yanar', 'ezip geçer'],
           ['Ağırlık', 'normal', 'daha ağır'], ['Duvardan sekme', 'canlı', 'sönük'], ['Hedeften geçiş', 'yavaşlar', 'neredeyse hiç']]) +
