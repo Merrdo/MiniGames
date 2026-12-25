@@ -8,6 +8,7 @@ import { ITEMS as GOODS } from './catalog.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
 import { pickTaunt } from './taunts.js';
 import { RULES, weaken, blastPlan } from './rules.js';
+import { bossDue, startMole } from './kostebek.js';
 import { createIntro } from './intro.js';
 import { drawFire, drawBlade, FIRE_AT, HIT_AT } from './death.js';
 import { BOSS_RULES } from './boss.js';
@@ -374,7 +375,7 @@ export function createSapan(root, onExit, start, onHome) {
   function unlock() { return (ac = ctx()); }
   function tone(f, dur, vol, type, delay) { if (soundOn) try { playTone(unlock(), f, type || 'triangle', vol, delay); } catch (e) {} }
   function jingle(n, delay) { if (soundOn) try { sfx(unlock(), n, 0.8, delay); } catch (e) {} }
-  function score_music() { gameScene(paused ? 'menu' : state === 'over' ? 'over' : state === 'win' ? null : boss ? 'battle' : 'calm'); }
+  function score_music() { if (state === 'mole') return; gameScene(paused ? 'menu' : state === 'over' ? 'over' : state === 'win' ? null : boss ? 'battle' : 'calm'); }
   var shotAt = null;
   function buzz() {} // oyun içi titreşim yok; yalnızca dokunulan düğmelerde
 
@@ -641,7 +642,8 @@ export function createSapan(root, onExit, start, onHome) {
       if (p.dead || !p.gone || (p.gone -= dt) > 0) return;
       p.dead = true; hooks.spark(p.x, p.y, PAPER, 8); hooks.ring(p.x, p.y, PAPER, 30); tone(200, 0.05, 0.03, 'sine');
     });
-    if (state === 'win' && stateT > 1.7 && !drops.length) { slide(function () { level++; build(); save(); }); }
+    if (state === 'win' && stateT > 1.7 && !drops.length) { var next = function () { slide(function () { level++; build(); save(); }); };
+      if (old || !bossDue(level)) next(); else { state = 'mole'; startMole(root, function () { state = 'win'; next(); }); } }
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
@@ -1123,7 +1125,7 @@ export function createSapan(root, onExit, start, onHome) {
   if (ro) ro.observe(stage);
   return { destroy: function () {
     dead = true; if (ro) ro.disconnect();
-    if (state === "win") { level++; build(); save(); }
+    if (state === "win" || state === "mole") { level++; build(); save(); }
     window.removeEventListener('resize', layout);
     document.removeEventListener('visibilitychange', onHide);
     if (ac) ac.close();

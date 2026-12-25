@@ -5,6 +5,7 @@ var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="tr
 import { openShop, STALL } from './shop.js';
 import { SPECIAL, LEVELS } from './levels.js';
 import { createBoss, isBoss } from './boss.js';
+import { MOLE, MOLE_ART, moleState, startMole } from './kostebek.js';
 import { devOn } from './dev.js';
 // geliştirici modunda açık olan son bölüm: elle yapılanların sonu (ardından boss geliyorsa o da)
 var MADE = Math.max.apply(null, Object.keys(LEVELS).map(Number));
@@ -33,7 +34,7 @@ export function createMap(root, onPick, onBack) {
     var t = THEMES[area % THEMES.length], first = area * 20 + 1, open = area === last;
     var tiles = '', i;
     for (i = 0; i < 20; i++) {
-      var n = first + i, s = stars[n] || 0, boss = n % 20 === 0, hard = boss ? ' boss' : n % 8 === 0 ? ' hard' : '';
+      var n = first + i, s = stars[n] || 0, boss = false, hard = boss ? ' boss' : n % 8 === 0 ? ' hard' : '';
       var sp = SPECIAL[n], paint = '';
       if (sp) { hard = ' special'; paint = ' style="--a:' + sp.theme[0] + ';--b:' + sp.theme[4] + '"'; }
       if (boss) {
@@ -46,9 +47,13 @@ export function createMap(root, onPick, onBack) {
       var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '<small>OYNA</small>';
       tiles += '<label class="tile' + (n === max ? ' now' : '') + hard + '"' + paint + ' data-a="' + n + '"><span>' + n + '</span>' + star + HX + '</label>';
     }
+    if (area === MOLE.area) { var m = moleState();
+      tiles += '<div class="tile boss' + (m.done ? ' won' : '') + '"><div class="bt"><b>KÖSTEBEK</b><em>' + (m.done ? 'YENİLDİ, ' + m.pts + ' PUAN' : 'BU BÖLGEDE DOLAŞIYOR') + '</em></div>' + art(MOLE_ART) + '</div>'; }
     el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p>' + btn('shop', 'rb bag', STALL) + '</header><div class="grid">' + tiles + '</div>' +
       (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '');
     el.style.setProperty('--d', t[1]);
+    var mb = el.querySelector('.tile.boss'); // geliştirici modu: afişe dokununca savaşı dene
+    if (mb && devOn()) { mb.firstChild.style.pointerEvents = 'auto'; mb.firstChild.onclick = function () { startMole(root, draw); }; }
     el.style.background = document.body.style.background = document.documentElement.style.background = t[0];
     }
   function enter(dir) { el.querySelector('.grid').animate([{ opacity: 0, transform: 'translateX(' + 70 * dir + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' }); }
