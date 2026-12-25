@@ -4,7 +4,8 @@ var THEMES = [['#1780D0','#0F62A6','#DCE1FF'], ['#0B7F70','#075C51','#D3F3EC'], 
 var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 import { openShop, STALL } from './shop.js';
 import { SPECIAL, LEVELS } from './levels.js';
-import { createBoss, isBoss } from './boss.js';
+import { MOLE, araState } from './kostebek.js';
+import { isBoss } from './boss.js';
 import { devOn } from './dev.js';
 // geliştirici modunda açık olan son bölüm: elle yapılanların sonu (ardından boss geliyorsa o da)
 var MADE = Math.max.apply(null, Object.keys(LEVELS).map(Number));
@@ -12,12 +13,13 @@ if (isBoss(MADE + 1)) MADE++;
 // Boss afişi: satırın tamamı. Kazanılmadan: karanlıkta iki göz. Kazanıldıktan sonra: yenilen boss, adı ve yıldızlar.
 function art(inner) { return '<svg class="art" viewBox="0 0 170 88" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">' + inner + '</svg>'; }
 function eye(x, m) { return '<g transform="translate(' + x + ' 44) scale(' + 1.45 * m + ' 1.45)"><path d="M-13-7Q4-6 13 3Q9 10-1 9Q-12 7-13-7Z" fill="#FFC93C"/><ellipse cy="2" rx="2.400" ry="6.500" fill="#14142B"/></g>'; }
-var trophyUrl;
-function banner(n, won, stars) {
-  if (!won) return '<div class="bt"><b>BOSS</b><em>BÖLÜM ' + n + '</em></div>' + art(eye(64, 1) + eye(120, -1));
-  if (!trophyUrl) trophyUrl = createBoss(20, 760, 642, {}).trophy();
-  return '<div class="bt"><b>EJDERHA</b><em>BÖLÜM ' + n + '<i class="st">' + '★'.repeat(stars) + '<s>' + '★'.repeat(3 - stars) + '</s></i></em></div>' +
-    art('<image href="' + trophyUrl + '" x="55" y="6" width="74" height="77"/>'); // gözlerin durduğu yerde
+// Bölge afişi: o 20'liğin ara bossu. Açılmamış bölgede yalnızca karanlıkta iki göz.
+function banner(area, open, gone) {
+  var known = open && area === 1, s = known ? araState() : {};
+  var name = !open ? 'BOSS' : known ? 'KÖSTEBEK' : 'YAKINDA';
+  var note = !open ? 'GİZLİ' : !known ? 'YENİ BOSS HAZIRLANIYOR' : s.won ? 'ALT EDİLDİ ✓' : gone ? 'ELİNDEN KAÇTI' : 'ARA BÖLÜMDE PUSUDA';
+  return '<div class="tile boss' + (s.won ? ' won' : '') + '"><div class="bt"><b>' + name + '</b><em>' + note + '</em></div>' +
+    art(known ? MOLE.replace('<svg ', '<svg x="55" y="8" ').replace('width="160" height="160"', 'width="80" height="80"') : eye(64, 1) + eye(120, -1)) + '</div>';
 }
 export function createMap(root, onPick, onBack) {
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -33,19 +35,14 @@ export function createMap(root, onPick, onBack) {
     var t = THEMES[area % THEMES.length], first = area * 20 + 1, open = area === last;
     var tiles = '', i;
     for (i = 0; i < 20; i++) {
-      var n = first + i, s = stars[n] || 0, boss = n % 20 === 0, hard = boss ? ' boss' : n % 8 === 0 ? ' hard' : '';
+      var n = first + i, s = stars[n] || 0, hard = n % 8 === 0 ? ' hard' : '';
       var sp = SPECIAL[n], paint = '';
       if (sp) { hard = ' special'; paint = ' style="--a:' + sp.theme[0] + ';--b:' + sp.theme[4] + '"'; }
-      if (boss) {
-        var won = n < max, what = 'Bölüm ' + n + ', boss' + (won ? ', kazanıldı, ' + s + ' yıldız' : n > max ? ', kilitli' : '');
-        var cls = 'tile boss' + (won ? ' won' : ''), inner = banner(n, won, s);
-        tiles += n > max ? '<div class="' + cls + '" aria-label="' + what + '">' + inner + '</div>' : '<label class="' + cls + '" data-a="' + n + '" aria-label="' + what + '">' + inner + HX + '</label>';
-        continue;
-      }
       if (n > max) { tiles += '<div class="tile lock' + hard + '"' + paint + '><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></div>'; continue; }
       var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '<small>OYNA</small>';
       tiles += '<label class="tile' + (n === max ? ' now' : '') + hard + '"' + paint + ' data-a="' + n + '"><span>' + n + '</span>' + star + HX + '</label>';
     }
+    if (area) tiles += banner(area, max >= first, max >= first + 19);
     el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p>' + btn('shop', 'rb bag', STALL) + '</header><div class="grid">' + tiles + '</div>' +
       (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '');
     el.style.setProperty('--d', t[1]);

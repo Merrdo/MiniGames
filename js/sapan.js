@@ -1,5 +1,6 @@
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn, resetAll } from './dev.js';
+import { openMole, araDue } from './kostebek.js';
 import { createBoss, isBoss, BOSS_THEME } from './boss.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
@@ -40,7 +41,7 @@ export function createSapan(root, onExit, start, onHome) {
   function isTarget(p) { return !p.dead && p.type === 'n'; } // sert engel, bomba ve bölücü şart değil
 
   var drops = [], walletT = 0;
-  var boss = null, pegs = [], balls = [], bits = [], rings = [], fuses = [];
+  var mole = false, boss = null, pegs = [], balls = [], bits = [], rings = [], fuses = [];
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
   var coins = devOn() ? Infinity : load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
   var pending = load('sapan-stock') || 0, incoming = 0, flyers = [], shopping = false;
@@ -374,7 +375,7 @@ export function createSapan(root, onExit, start, onHome) {
   function unlock() { return (ac = ctx()); }
   function tone(f, dur, vol, type, delay) { if (soundOn) try { playTone(unlock(), f, type || 'triangle', vol, delay); } catch (e) {} }
   function jingle(n, delay) { if (soundOn) try { sfx(unlock(), n, 0.8, delay); } catch (e) {} }
-  function score_music() { gameScene(paused ? 'menu' : state === 'over' ? 'over' : state === 'win' ? null : boss ? 'battle' : 'calm'); }
+  function score_music() { gameScene(paused ? 'menu' : state === 'over' ? 'over' : mole === true ? 'battle' : state === 'win' ? null : boss ? 'battle' : 'calm'); }
   var shotAt = null;
   function buzz() {} // oyun içi titreşim yok; yalnızca dokunulan düğmelerde
 
@@ -641,7 +642,8 @@ export function createSapan(root, onExit, start, onHome) {
       if (p.dead || !p.gone || (p.gone -= dt) > 0) return;
       p.dead = true; hooks.spark(p.x, p.y, PAPER, 8); hooks.ring(p.x, p.y, PAPER, 30); tone(200, 0.05, 0.03, 'sine');
     });
-    if (state === 'win' && stateT > 1.7 && !drops.length) { slide(function () { level++; build(); save(); }); }
+    if (state === 'win' && stateT > 1.7 && !drops.length) { var go = function () { slide(function () { mole = false; level++; build(); save(); }); };
+      if (mole !== true) { if (mole !== 'done' && !old && araDue(level)) { mole = true; openMole(stage, hooks.tone, function () { mole = 'done'; }); } else go(); } }
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
