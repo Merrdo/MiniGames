@@ -156,32 +156,15 @@ export function openWiki(root, color, kit) {
           ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 6, 11, 21…', 'nefes bölümü'],
           ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
           ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar'],
-          ['<i class="dot" style="background:#6236B8"></i>Boss', '20’nin katları', 'ejderha, 6 top']]) +
+          ['<i class="dot" style="background:#6236B8"></i>Boss', '21–40 arasında ara bölüm', 'saksağan, 6 top']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
-      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['20', 'Ejderha']])),
+      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['24+', 'Ara boss']])),
       block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az yarısı artsın'], ['★★', 'en az çeyreği artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 
-    ['Boss', function () {
-      var R = BOSS_RULES;
-      return [
-        block('Üç başlı ejderha', 'Canlı', '<canvas class="wk-stage wk-dragon" data-scene="dragon" data-h="370" width="640" height="740"></canvas>' +
-          '<div class="wk-step">' + [1, 2, 3].map(function (n) { return '<label data-a="ph" data-v="' + (n - 1) + '"' + (n === 1 ? ' class="on"' : '') + '><span>' + n + '. aşama</span>' + HX + '</label>'; }).join('') + '</div>' +
-          chips([['Geliş', 'her 20 bölüm'], ['Top', '6'], ['Kafa', '3 × ' + R.headHp + ' can'], ['Ödül', econ.boss]])),
-        block('Nasıl yenilir?', '', steps([
-          '<b>İşaretli kafayı bul.</b> Sarı ok sıradaki hedefi gösterir: önce sol, sonra sağ, en son orta kafa.',
-          '<b>Kılıçları aş.</b> Kalkan gibi döner, her biri ' + R.swordHp + ' darbede kırılır.',
-          '<b>Miğfer açıkken vur.</b> Kapalıyken hasar işlemez.',
-          '<b>Her atışta hasar vermeye çalış.</b> Bir atış bir kafaya en fazla bir kez hasar verir. Art arda 2 boş atışta kafa 1 can yeniler.',
-          '<b>Kafayı indir, +4 top al.</b> Kılıçlar yeniden dizilir.',
-          '<b>Üç kafa da düşünce</b> ejderha yenilir.'])),
-        block('Aşamalar', '', table(['', '1.', '2.', '3.'], [
-          ['Hedef kafa', 'sol', 'sağ', 'orta'], ['Kılıç'].concat(R.swords), ['Dönüş', 'düz', 'ters', 'düz'], ['Miğfer açık', '1,9 sn', '1,6 sn', '1,3 sn'], ['Miğfer kapalı', '1,5 sn', '1,5 sn', '1,5 sn'], ['Alev', 'yok', '2,2 sn’de bir', '1,5 sn’de bir']]) +
-          p('Alev normal topu yakar, balyoz ise ezip geçer.')),
-        block('Boss türleri', '', table(['Bölüm', 'Boss', 'Fark'], [['20', 'Ejderha', 'temel hız'], ['40, 60, 80', 'Ejderha', 'kılıçlar her seferinde biraz daha hızlı'], ['100+', 'Ejderha', 'en yüksek hız']]) +
-          p('Şu an oyunda tek boss türü var. Yeni boss eklendikçe burada yer alacak.'))
-      ].join('');
-    }],
+    ['Boss', function () { return block('Hırsız Saksağan', 'Ara boss', table(['Kural', 'Nasıl'], [
+      ['Ne zaman', '21–40 alanında, iki bölümün arasında'], ['Hedef', '6 topta 3 isabet'], ['Ganimet', econ.boss + ', ya hep ya hiç'],
+      ['Kaçarsa', 'sıradaki bölüme geçilir; alan bitmeden dönebilir'], ['Engel', 'sallanan tenekeler']])); }],
 
     ['Laflar', function () { return block('Kayıp yazıları', TAUNTS.reduce(function (n, t) { return n + t.lines.length; }, 0) + ' laf',
         p('Bölümü kaybedince ekranda çıkan yazı, nasıl kaybettiğine göre seçilir. Bir gruptaki yazılar bitmeden aynısı tekrar gelmez.') +

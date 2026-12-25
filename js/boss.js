@@ -5,7 +5,7 @@ var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4';
 var SKIN = '#2FB083', SKIN_D = '#1D7A60', SKIN_L = '#58D3A2', BELLY = '#FFD98A', BELLY_D = '#E8AE55', HORN = '#F6E7C8', HORN_D = '#CBB084', MOUTH = '#5A1330';
 
 export var BOSS_THEME = ['#241A4D', '#17102F', '#FFC93C', '#FF6B57'];
-export function isBoss(n) { return false; /* ejderha şimdilik uykuda */ }
+export function isBoss() { return false; } // ejderha pasif; ara boss: raid.js
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function lerp(a, b, k) { return a + (b - a) * k; }

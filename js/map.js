@@ -5,8 +5,13 @@ var HX = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="tr
 import { openShop, STALL } from './shop.js';
 import { SPECIAL, LEVELS } from './levels.js';
 import { createBoss, isBoss } from './boss.js';
-import { MOLE, MOLE_ART, moleState, startMole } from './kostebek.js';
 import { devOn } from './dev.js';
+import { RAID, raidState } from './raid.js';
+var BIRD = '<g transform="translate(92 44) scale(1.3)"><path d="M-10 4L-40-12" stroke="#3a3a5c" stroke-width="9" stroke-linecap="round"/><ellipse rx="22" ry="17" fill="#3a3a5c"/><ellipse cx="3" cy="7" rx="14" ry="9" fill="#FFF6E4"/><circle cx="15" cy="-13" r="12" fill="#3a3a5c"/><path d="M25-15l13 5-13 3z" fill="#FFC93C"/><circle cx="19" cy="-16" r="3" fill="#FFF6E4"/></g>';
+function raidBanner(s) {
+  var t = { hidden: ['BOSS', 'Henüz görülmedi'], fled: ['SAKSAĞAN', 'Hâlâ buralarda'], won: ['SAKSAĞAN', 'Ganimet alındı ★'], gone: ['SAKSAĞAN', 'Elden kaçtı'] }[s];
+  return '<div class="bt"><b>' + t[0] + '</b><em>' + t[1] + '</em></div>' + art(s === 'hidden' ? eye(64, 1) + eye(120, -1) : '<g opacity="' + (s === 'gone' ? 0.35 : 1) + '">' + BIRD + '</g>');
+}
 // geliştirici modunda açık olan son bölüm: elle yapılanların sonu (ardından boss geliyorsa o da)
 var MADE = Math.max.apply(null, Object.keys(LEVELS).map(Number));
 if (isBoss(MADE + 1)) MADE++;
@@ -34,7 +39,7 @@ export function createMap(root, onPick, onBack) {
     var t = THEMES[area % THEMES.length], first = area * 20 + 1, open = area === last;
     var tiles = '', i;
     for (i = 0; i < 20; i++) {
-      var n = first + i, s = stars[n] || 0, boss = false, hard = boss ? ' boss' : n % 8 === 0 ? ' hard' : '';
+      var n = first + i, s = stars[n] || 0, boss = isBoss(n), hard = boss ? ' boss' : n % 8 === 0 ? ' hard' : '';
       var sp = SPECIAL[n], paint = '';
       if (sp) { hard = ' special'; paint = ' style="--a:' + sp.theme[0] + ';--b:' + sp.theme[4] + '"'; }
       if (boss) {
@@ -47,13 +52,13 @@ export function createMap(root, onPick, onBack) {
       var star = n < max ? '<small>' + '<b>★</b>'.repeat(s) + '<i>★</i>'.repeat(3 - s) + '</small>' : '<small>OYNA</small>';
       tiles += '<label class="tile' + (n === max ? ' now' : '') + hard + '"' + paint + ' data-a="' + n + '"><span>' + n + '</span>' + star + HX + '</label>';
     }
-    if (area === MOLE.area) { var m = moleState();
-      tiles += '<div class="tile boss' + (m.done ? ' won' : '') + '"><div class="bt"><b>KÖSTEBEK</b><em>' + (m.done ? 'YENİLDİ, ' + m.pts + ' PUAN' : 'BU BÖLGEDE DOLAŞIYOR') + '</em></div>' + art(MOLE_ART) + '</div>'; }
+    if (area === RAID.area && max >= first) {
+      var rs = raidState(max), tag = devOn() ? 'label' : 'div';
+      tiles += '<' + tag + ' class="tile boss' + (rs === 'won' ? ' won' : '') + '"' + (devOn() ? ' data-a="raid"' : '') + '>' + raidBanner(rs) + (devOn() ? HX : '') + '</' + tag + '>';
+    }
     el.innerHTML = '<header>' + btn('back', 'rb', arrow('M15 5l-7 7 7 7')) + '<h2>Bölümler</h2><p>★ ' + total + '</p>' + btn('shop', 'rb bag', STALL) + '</header><div class="grid">' + tiles + '</div>' +
       (last ? '<nav>' + btn('prev', 'rb' + (area ? '' : ' off'), arrow('M15 5l-7 7 7 7')) + '<p>' + first + '–' + (first + 19) + '</p>' + btn('next', 'rb' + (area < last ? '' : ' off'), arrow('M9 5l7 7-7 7')) + '</nav>' : '');
     el.style.setProperty('--d', t[1]);
-    var mb = el.querySelector('.tile.boss'); // geliştirici modu: afişe dokununca savaşı dene
-    if (mb && devOn()) { mb.firstChild.style.pointerEvents = 'auto'; mb.firstChild.onclick = function () { startMole(root, draw); }; }
     el.style.background = document.body.style.background = document.documentElement.style.background = t[0];
     }
   function enter(dir) { el.querySelector('.grid').animate([{ opacity: 0, transform: 'translateX(' + 70 * dir + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' }); }
@@ -98,7 +103,7 @@ export function createMap(root, onPick, onBack) {
       else if (a === 'prev') turn(-1, 0);
       else if (a === 'next') turn(1, 0);
       else if (a === 'shop') { if (!root.querySelector('.shop')) openShop(root, THEMES[area % THEMES.length][0], null, function () {}); }
-      else onPick(+a);
+      else onPick(a === 'raid' ? a : +a);
     }, 50);
   };
   draw();
