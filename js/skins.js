@@ -1,8 +1,10 @@
 // Top kaplamaları: oyun ve dükkan aynı çizimi kullanır. (0,0) merkezli, r yarıçaplı.
+import { paintResin } from './resin.js';
 var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4';
 function dot(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
 
 var PAINT = {
+  resin: function (g, r) { paintResin(g, r); }, // dükkan resmi
   klasik: function (g, r) { dot(g, 0, 0, r, PAPER); },
   iron: function (g, r) { dot(g, 0, 0, r, '#666C85'); dot(g, -r * 0.34, -r * 0.34, r * 0.22, '#C9CEDF'); }, // dükkan resmi
   karpuz: function (g, r) {
@@ -35,7 +37,7 @@ var PAINT = {
 export function paintBall(g, r, id, outline) {
   g.save();
   (PAINT[id] || PAINT.klasik)(g, r);
-  if (outline) {
+  if (outline && id !== 'resin') {
     g.strokeStyle = INK; g.lineWidth = r * 0.13; g.beginPath(); g.arc(0, 0, id === 'gezegen' ? r * 0.86 : r, 0, TAU); g.stroke();
   }
   g.restore();
