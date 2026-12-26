@@ -7,7 +7,8 @@ import { openWiki, BOOK } from './wiki.js';
 import { LEVELS, SPECIAL } from './levels.js';
 import { ITEMS as GOODS } from './catalog.js';
 import { paintBall, paintIron, active, skin } from './skins.js';
-import { pickTaunt } from './taunts.js';
+import { pickTaunt, tauntGroup } from './taunts.js';
+import { pickQuote } from './quotes.js';
 import { RULES, weaken, blastPlan } from './rules.js';
 import { createIntro } from './intro.js';
 import { drawFire, drawBlade, FIRE_AT, HIT_AT } from './death.js';
@@ -49,7 +50,7 @@ export function createSapan(root, onExit, start, onHome) {
   var soundOn = !!load('sapan-sound'), combo = 0, comboT = 0, shake = 0, clock = 0;
   var irons = +load('sapan-iron') || 0, want = !!load('sapan-armed'); // balyoz top: çantadaki sayı, oyuncu takılı bıraktı mı
   function armed() { return irons > 0 && (want || ammo <= 0); } // normal top bitince kendiliğinden takılır
-  var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0, comfort = 0, consoled = 0, topCombo = 0, stars = 0, misses = 0, walls = 0;
+  var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0, comfort = 0, consoled = 0, topCombo = 0, stars = 0, misses = 0, walls = 0, blast = false;
   function starSum() { var st = load('sapan-stars') || {}; return Object.keys(st).reduce(function (n, k) { return n + st[k]; }, 0); }
   var note = { s: '', a: 0, combo: false, out: false }; // alttaki yazı (güzel!, x2...)
 
@@ -230,7 +231,7 @@ export function createSapan(root, onExit, start, onHome) {
     pegs = raid !== null ? [] : layoutFor(level);
     boss = raid !== null ? hunt.BOSSES[raid].fight((raid + 1) * 20, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
-    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0; comfort = consoled = topCombo = misses = walls = 0; stars = starSum();
+    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0; comfort = consoled = topCombo = misses = walls = 0; blast = false; stars = starSum();
     msg = boss ? hunt.BOSSES[raid].msg || 'fırsat kapıda!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
@@ -490,7 +491,9 @@ export function createSapan(root, onExit, start, onHome) {
     if (f.spawn) return spawn(f);
     rings.push({ x: f.x, y: f.y, t: 0, c: PAPER, to: RULES.bomb.radius, fill: true });
     shake = 11; buzz(30); tone(70, 0.35, 0.16, 'sine');
+    var had = targets();
     pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < RULES.bomb.radius) { weaken(p, RULES.bomb.damage); damage(p); } });
+    if (had && !targets()) blast = true; // son hedefi patlama kırdı
   }
   function collide(b) {
     for (var i = 0; i < pegs.length; i++) {
@@ -575,7 +578,9 @@ export function createSapan(root, onExit, start, onHome) {
     if (!failed) { failed = true; n++; store('sapan-fails', { l: level, n: n }); } // aynı denemede dükkandan dönüp yine bitirmek tek kayıp sayılır
     comfort = Math.max(0, Math.min(ECON.loseCap, Math.floor((score - consoled) * ECON.lose))); consoled = score; // teselli payı
     coins += comfort; if (!devOn()) store('sapan-coins', coins);
-    taunt = pickTaunt({ boss: !!boss, left: targets(), total: boss ? 3 : layoutFor(level).filter(isTarget).length, fails: n, bought: paid });
+    var ctx = { boss: !!boss, left: targets(), total: boss ? 3 : layoutFor(level).filter(isTarget).length, fails: n, bought: paid };
+    ctx.group = tauntGroup(ctx); ctx.bought = bought; ctx.misses = misses;
+    taunt = pickTaunt(ctx); taunt = pickQuote('lose', ctx) || taunt;
   }
   function headline(y) { // uzun yazı iki satıra bölünür, yine sığmazsa küçülür
     var rows = [taunt], size = 38, max = 326;
@@ -619,6 +624,8 @@ export function createSapan(root, onExit, start, onHome) {
     else {
       var st = load('sapan-stars') || {};
       finale.start({ left: Math.max(0, ammo - bought), total: plan(level).ammo, level: level,
+        quote: pickQuote('win', { blast: blast, one: !bought && plan(level).ammo - ammo === 1, hard: plan(level).hard, stars: rank + 1,
+          misses: misses, combo: topCombo, walls: walls, earned: old ? 0 : earned, level: level }),
         tags: [
           !bought && plan(level).ammo - ammo === 1 && 'tek', !ammo && 'sonTop', bought && 'para', fails >= 2 && 'inat',
           rank < 2 && misses >= 2 && 'iska', rank < 2 && walls >= 5 && 'duvar', topCombo >= 15 && (rank ? 'seri' : 'serizor'),

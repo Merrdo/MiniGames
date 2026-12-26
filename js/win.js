@@ -4,18 +4,18 @@ var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4', GOLD = '#FFC93C', AMB
 export var PRAISE = [
   ['Ucu ucuna!', 'Son anda!', 'Geçtin ya, ona bak!', 'Kıl payı yırttın!', 'Zar zor ama oldu!', 'Ter döktürdün!', 'Olsun, galibiyet galibiyettir.', 'Kimse görmeden devam!'],
   ['Güzel atış!', 'Eline sağlık!', 'İşte bu!', 'Temiz iş!', 'Bayağı iyiydi!', 'Isınıyorsun!', 'Bir yıldız daha vardı ha!', 'Sapan seni sevdi.'],
-  ['Kusursuz!', 'Usta işi!', 'Bu nasıl nişan?!', 'Efsanesin!', 'Hedefler neye uğradı!', 'Şov yaptın!', 'Parmak ısırttın!', 'Sapanın efendisi!', 'Say my name.', '10 puan Gryffindor’a!']
+  ['Kusursuz!', 'Usta işi!', 'Bu nasıl nişan?!', 'Efsanesin!', 'Hedefler neye uğradı!', 'Şov yaptın!', 'Parmak ısırttın!', 'Sapanın efendisi!']
 ];
 // oynanışa göre yazılar; 'tek' mor çizilir
 export var SPECIAL_PRAISE = {
-  tek: ['Tek atış!', 'Bir top yetti!', 'Hepsi tek seferde!', 'Bu bir efsane!', 'Hasta la vista, baby.'],
+  tek: ['Tek atış!', 'Bir top yetti!', 'Hepsi tek seferde!', 'Bu bir efsane!'],
   sonTop: ['Son top kurtardı!', 'Cepte top kalmadı!', 'Nefesler tutuldu!', 'Son mermi, tam isabet!'],
   iska: ['Iskaladın ama yırttın!', 'Boşa giden toplar affetti.', 'Havayı da güzel dövdün!', 'Nişan biraz gezdi ama olsun.'],
-  duvar: ['Engellerle kanka oldun!', 'Duvarlar seni bırakmadı.', 'O engele ne garezin vardı?', 'Kafayı vura vura geçtin!', 'You shall not pass!'],
-  seri: ['Zincirleme ustası!', 'Durdurulamadın!', 'Ne seriydi ama!', 'To infinity and beyond!'],
+  duvar: ['Engellerle kanka oldun!', 'Duvarlar seni bırakmadı.', 'O engele ne garezin vardı?', 'Kafayı vura vura geçtin!'],
+  seri: ['Zincirleme ustası!', 'Durdurulamadın!', 'Ne seriydi ama!'],
   serizor: ['Seri güzeldi, gerisi eh.', 'Bir parladın, pir parladın!', 'O seri olmasa zordu.'],
-  kazanc: ['Cepler doldu!', 'Paraya para demedin!', 'Dükkân seni bekliyor!', 'My precious!'],
-  isabet: ['Hiç boş atış yok!', 'Her top yerini buldu!', 'Cetvelle mi attın?', 'Elementary, my dear Watson.'],
+  kazanc: ['Cepler doldu!', 'Paraya para demedin!', 'Dükkân seni bekliyor!'],
+  isabet: ['Hiç boş atış yok!', 'Her top yerini buldu!', 'Cetvelle mi attın?'],
   inat: ['Sonunda!', 'İnat kazandı!', 'Bölüm pes etti!'],
   para: ['Takviye işe yaradı!', 'Paranın hakkını verdin!', 'Cüzdan ağladı ama oldu!']
 };
@@ -60,7 +60,7 @@ export function createWin(kit) {
     var kind = tags.indexOf('tek') >= 0 ? 'tek' : pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
     try { localStorage.setItem('sapan-kind', kind || ''); } catch (e) {}
     R = { left: left, stars: stars, need: need, balls: balls, hit: hit, last: last,
-      done: Math.max(last + 0.6, left ? balls[left - 1].at + 0.3 : 0), kind: kind, line: kind ? pickPraise(kind, SPECIAL_PRAISE[kind]) : pickPraise(stars, PRAISE[stars - 1]) };
+      done: Math.max(last + 0.6, left ? balls[left - 1].at + 0.3 : 0), kind: kind, line: d.quote || (kind ? pickPraise(kind, SPECIAL_PRAISE[kind]) : pickPraise(stars, PRAISE[stars - 1])) };
     return R;
   }
 

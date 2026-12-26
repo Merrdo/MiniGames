@@ -2,10 +2,7 @@
 // sayılar oyundan / katalogdan okunur. Yeni özellik: ilgili sekmeye bir block() ekle.
 import { TAUNTS } from './taunts.js';
 import { PRAISE, SPECIAL_PRAISE } from './win.js';
-// gönderme yapılan replikler ve kaynakları
-var SOURCES = {"Say my name.": "Breaking Bad", "10 puan Gryffindor’a!": "Harry Potter", "Hasta la vista, baby.": "Terminator 2", "You shall not pass!": "Yüzüklerin Efendisi: engel geçit vermedi", "To infinity and beyond!": "Toy Story", "My precious!": "Yüzüklerin Efendisi", "Elementary, my dear Watson.": "Sherlock Holmes", "Olacak o kadar!": "Olacak O Kadar", "Idjit!": "Supernatural", "Houston, we have a problem.": "Apollo 13", "Oha falan oldum yani!": "Popüler kalıp", "Daha büyük bir sapan lazım.": "Jaws uyarlaması", "Reddedemeyeceği teklifti, reddetmedin.": "The Godfather uyarlaması", "I’ll be back.": "The Terminator", "Winchester’lar bile bu kadar ölmedi.": "Supernatural"};
-var WAITING = [["Yeah, science!", "Breaking Bad", "patlamayla biten bölüm algılanınca"], ["I am the one who knocks.", "Breaking Bad", "boss’a ilk darbede"], ["Better call Saul!", "Better Call Saul", "zor duruma özel bir an gelince"], ["Saving people, hunting things.", "Supernatural", "bir av görevi eklenirse"], ["What’s in the box?!", "Se7en", "sandık ödülleri gelince"], ["Run, Forrest, run!", "Forrest Gump", "hareketli hedefler gelince"], ["May the Force be with you.", "Star Wars", "bölüm öncesi uğurlama gelince"], ["There is no spoon.", "The Matrix", "görünmez hedef gelirse"], ["Wilson!", "Cast Away", "top alttan kaybolurken"], ["It’s alive!", "Frankenstein", "yeniden canlanan hedef gelirse"], ["Gotham’ın yeni kralı", "Gotham", "boss yenilince özel ekran yapılınca"]];
-function quoted(l) { return SOURCES[l] ? l + '<br><small style="opacity:.6">' + SOURCES[l] + '</small>' : l; }
+import { QUOTES, WAITING } from './quotes.js';
 import { ITEMS, ABILITIES, INVENTORY, SKINS } from './catalog.js';
 import { HUNT } from './hunt.js';
 import { RULES } from './rules.js';
@@ -184,14 +181,17 @@ export function openWiki(root, color, kit) {
     ['Laflar', function () { return block('Kayıp yazıları', TAUNTS.reduce(function (n, t) { return n + (t.id.indexOf('boss') ? t.lines.length : 0); }, 0) + ' laf',
         p('Bölümü kaybedince ekranda çıkan yazı, nasıl kaybettiğine göre seçilir. Bir gruptaki yazılar bitmeden aynısı tekrar gelmez.') +
         p('Birden fazla durum uyarsa sıra şöyle: kıl payı, üst üste kayıp, top satın alma, sonra kalan hedef oranı.')) +
-      TAUNTS.filter(function (t) { return t.id.indexOf('boss'); }).map(function (t) { return block(t.name, '', p(t.when.charAt(0).toLocaleUpperCase('tr-TR') + t.when.slice(1) + '.') + table(['Yazılar'], t.lines.map(function (l) { return [quoted(l)]; }))); }).join('') +
+      TAUNTS.filter(function (t) { return t.id.indexOf('boss'); }).map(function (t) { return block(t.name, '', p(t.when.charAt(0).toLocaleUpperCase('tr-TR') + t.when.slice(1) + '.') + table(['Yazılar'], t.lines.map(function (l) { return [l]; }))); }).join('') +
       block('Kazanma yazıları', '', p('Nasıl oynadığına göre seçilir. Birden fazla durum uyarsa biri gelir; hiçbiri uymazsa yıldız yazısı çıkar.')) +
       [['1 yıldız', 'Az topla bitirince', PRAISE[0]], ['2 yıldız', 'İyi bitirince', PRAISE[1]], ['3 yıldız', 'Çok top artınca', PRAISE[2]],
         ['Tek atış', 'Bölümü tek topla bitirince (mor yazı)', 'tek'], ['Son top', 'Elindeki son topla bitirince', 'sonTop'], ['Boş atışlar', '1–2 yıldız ve en az 2 boş atış', 'iska'],
         ['Engelciler', '1–2 yıldız ve sert engele en az 5 vuruş', 'duvar'], ['Uzun seri', '2–3 yıldız ve 15+ seri', 'seri'], ['Zorlu seri', '1 yıldız ve 15+ seri', 'serizor'],
         ['Bol kazanç', '350+ para kazanınca', 'kazanc'], ['Tam isabet', '3 yıldız ve hiç boş atış yok', 'isabet'], ['İnat', 'En az 2 kayıptan sonra geçince', 'inat'], ['Takviye', 'Top satın alıp geçince', 'para']]
-        .map(function (w) { var list = typeof w[2] === 'string' ? SPECIAL_PRAISE[w[2]] : w[2]; return block(w[0], '', p(w[1] + '.') + table(['Yazılar'], list.map(function (l) { return [quoted(l)]; }))); }).join('') +
-      block('Beklemede', 'Oyunda yok', p('Mantıklı bir yeri olmayan replikler. Karşılığı gelince eklenecek.') + table(['Replik', 'Kaynak', 'Ne zaman'], WAITING)); }],
+        .map(function (w) { var list = typeof w[2] === 'string' ? SPECIAL_PRAISE[w[2]] : w[2]; return block(w[0], '', p(w[1] + '.') + table(['Yazılar'], list.map(function (l) { return [l]; }))); }).join('') +
+      block('Dizi ve film replikleri', 'Spoilersız', p('Her replik yalnızca kendi durumunda, yarı yarıya ihtimalle çıkar. Aynı anda birkaç durum uyarsa replik bunların arasından rastgele seçilir. Kazanma ve kaybetme replikleri ayrıdır.')) +
+      [['win', 'Kazanınca'], ['lose', 'Kaybedince']].map(function (s) { return block(s[1], '', table(['Replik', 'Ne zaman, hangi sahne'], QUOTES.filter(function (x) { return x.side === s[0]; }).map(function (x) {
+        return [x.line + '<br><small>' + x.source + '</small>', '<b>' + x.when + '.</b> ' + x.scene]; }))); }).join('') +
+      block('Beklemede', 'Oyunda yok', table(['Replik', 'Ne zaman gelecek'], WAITING.map(function (w) { return [w[0] + '<br><small>' + w[1] + '</small>', w[2]]; }))); }],
 
     ['Para', function () { return [
       block('Sert engelden para', 'Şanslı', stage('wallet', 170) + chips([['Şans', '%' + pct], ['Tutar', '+' + COIN], ['Ne zaman', 'tam kırılınca']]) +

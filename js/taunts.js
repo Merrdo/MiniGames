@@ -2,14 +2,14 @@
 export var TAUNTS = [
   { id: 'kilpayi', name: 'Kıl payı', when: '1–2 hedef kaldıysa', lines: ['Kıl payı!', 'Yok artık, bu da mı kaçar?!', 'Ucundan döndü be!', 'Bir top! Tek bir top!', 'Burnunun dibindeydi!'] },
   { id: 'az', name: 'Az kaldı', when: 'hedeflerin en çok dörtte biri durduysa', lines: ['Az kalsın oluyordu!', 'Ah be, tam da sonunda!', 'Kokusunu almıştın!', 'Sonunu niye getirmiyorsun?', 'Bu sefer olacak, hissediyorum.'] },
-  { id: 'orta', name: 'Orta', when: 'hedeflerin %25–60’ı durduysa', lines: ['Tam ısınmıştın, toplar bitti!', 'Olacak gibiydi be!', 'Yarım yamalak!', 'Elin alışıyor gibi… Gibi.', 'Yarısı tamam, öbür yarısı kime kaldı?', 'Hadi ama, sende bu iş var!', 'Olacak o kadar!'] },
-  { id: 'kotu', name: 'Kötü', when: 'hedeflerin %60–85’i durduysa', lines: ['Beceriksiz!', 'Yapma be usta!', 'O nasıl atıştı öyle?', 'Sapan sende, suç kimde?', 'Toplar sana küstü.', 'Rüzgâr vardı, değil mi? Tabii tabii…', 'Idjit!'] },
-  { id: 'felaket', name: 'Felaket', when: 'hedeflerin %85’ten fazlası durduysa', lines: ['Bu neydi şimdi?!', 'Yuh artık!', 'Elin ayağına mı dolaştı?', 'Hedefler gülmekten kırılıyor.', 'Sapan bile utandı.', 'Dur, sen bunu bilerek yaptın!', 'Ben görmedim, sen de unut.', 'Houston, we have a problem.', 'Oha falan oldum yani!'] },
-  { id: 'boss3', name: 'Boss: 3 kafa', when: 'ejderhanın hiçbir kafası düşmediyse', lines: ['Ejderha esnedi bile.', 'Pulunu bile çizemedin!', 'Ejderha “Bu kim?” diyor.', 'Daha büyük bir sapan lazım.'] },
+  { id: 'orta', name: 'Orta', when: 'hedeflerin %25–60’ı durduysa', lines: ['Tam ısınmıştın, toplar bitti!', 'Olacak gibiydi be!', 'Yarım yamalak!', 'Elin alışıyor gibi… Gibi.', 'Yarısı tamam, öbür yarısı kime kaldı?', 'Hadi ama, sende bu iş var!'] },
+  { id: 'kotu', name: 'Kötü', when: 'hedeflerin %60–85’i durduysa', lines: ['Beceriksiz!', 'Yapma be usta!', 'O nasıl atıştı öyle?', 'Sapan sende, suç kimde?', 'Toplar sana küstü.', 'Rüzgâr vardı, değil mi? Tabii tabii…'] },
+  { id: 'felaket', name: 'Felaket', when: 'hedeflerin %85’ten fazlası durduysa', lines: ['Bu neydi şimdi?!', 'Yuh artık!', 'Elin ayağına mı dolaştı?', 'Hedefler gülmekten kırılıyor.', 'Sapan bile utandı.', 'Dur, sen bunu bilerek yaptın!', 'Ben görmedim, sen de unut.'] },
+  { id: 'boss3', name: 'Boss: 3 kafa', when: 'ejderhanın hiçbir kafası düşmediyse', lines: ['Ejderha esnedi bile.', 'Pulunu bile çizemedin!', 'Ejderha “Bu kim?” diyor.'] },
   { id: 'boss2', name: 'Boss: 2 kafa', when: 'bir kafa düştüyse', lines: ['Bir gitti, ikisi sana gülüyor.', 'Kafanın biri yetmez!'] },
   { id: 'boss1', name: 'Boss: 1 kafa', when: 'tek kafa kaldıysa', lines: ['Son kafaydı be!', 'Ejderha ucuz yırttı!'] },
-  { id: 'para', name: 'Top alıp kaybettin', when: 'o bölümde top satın aldıysan', lines: ['Paralar da gitti!', 'Takviye de kurtarmadı.', 'Dükkâncı sana bayılıyor.', 'Yatırım tavsiyesi değildir.', 'Reddedemeyeceği teklifti, reddetmedin.'] },
-  { id: 'inat', name: 'Üst üste kayıp', when: 'aynı bölümde 3. kayıp ve sonrası', lines: ['Yine mi sen?!', 'Bu bölümle senin derdin ne?', 'İnadına bayıldım!', 'Bölüm seni ezberledi.', 'Burada kira ödemeye başla artık.', 'I’ll be back.', 'Winchester’lar bile bu kadar ölmedi.'] }
+  { id: 'para', name: 'Top alıp kaybettin', when: 'o bölümde top satın aldıysan', lines: ['Paralar da gitti!', 'Takviye de kurtarmadı.', 'Dükkâncı sana bayılıyor.', 'Yatırım tavsiyesi değildir.'] },
+  { id: 'inat', name: 'Üst üste kayıp', when: 'aynı bölümde 3. kayıp ve sonrası', lines: ['Yine mi sen?!', 'Bu bölümle senin derdin ne?', 'İnadına bayıldım!', 'Bölüm seni ezberledi.', 'Burada kira ödemeye başla artık.'] }
 ];
 // Öncelik: boss, kıl payı, üst üste kayıp, top satın alma, sonra kalan hedef oranı
 export function tauntGroup(c) { // { boss, left, total, fails, bought }
