@@ -1,11 +1,10 @@
-// Boss bölümleri (20'nin katları). İlk boss: üç başlı ejderha.
+// Üç başlı ejderha. ŞU AN PASİF: hiçbir bölgeye bağlı değil (bkz. hunt.js BOSSES).
 // Üç aşama: işaretli kafaya vurup canını bitir, kafa kopsun. Orta kafa en sona kalır.
 // Dönen kılıçlar kalkandır: 3 darbede kırılır, her aşamada yenilenir.
 var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4';
 var SKIN = '#2FB083', SKIN_D = '#1D7A60', SKIN_L = '#58D3A2', BELLY = '#FFD98A', BELLY_D = '#E8AE55', HORN = '#F6E7C8', HORN_D = '#CBB084', MOUTH = '#5A1330';
 
 export var BOSS_THEME = ['#241A4D', '#17102F', '#FFC93C', '#FF6B57'];
-export function isBoss(n) { return n % 20 === 0; }
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function lerp(a, b, k) { return a + (b - a) * k; }

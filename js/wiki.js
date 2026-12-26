@@ -2,7 +2,7 @@
 // sayılar oyundan / katalogdan okunur. Yeni özellik: ilgili sekmeye bir block() ekle.
 import { TAUNTS } from './taunts.js';
 import { ITEMS, ABILITIES, INVENTORY, SKINS } from './catalog.js';
-import { BOSS_RULES } from './boss.js';
+import { HUNT } from './hunt.js';
 import { RULES } from './rules.js';
 import { paintBall, owned, skin, off } from './skins.js';
 
@@ -139,7 +139,7 @@ export function openWiki(root, color, kit) {
       block('Normal top', '', stage('sling', 190) + chips([['Atış', 'geri çek, bırak'], ['Tükenirse', 'kaybedersin']]) +
         p('Ne kadar çok çekersen o kadar hızlı gider. Noktalar yalnızca yolun başını gösterir. Duvarlardan ve tavandan seker.')),
       block('Balyoz top', 'Dükkan', stage('versus', 190) + table(['Özellik', 'Normal', 'Balyoz'], [
-          ['Sert engel', '2 vuruş', '1 vuruş'], ['Boss kafası', '1 can', '2 can'], ['Kılıca hasar', '1', '2'], ['Alev', 'yanar', 'ezip geçer'],
+          ['Sert engel', '2 vuruş', '1 vuruş'],
           ['Ağırlık', 'normal', 'daha ağır'], ['Duvardan sekme', 'canlı', 'sönük'], ['Hedeften geçiş', 'yavaşlar', 'neredeyse hiç']]) +
         chips([['Fiyat', ironPrice], ['En fazla', INVENTORY.iron.cap()], ['Bölüm geçince', 'kalır']]) +
         p('Sağ alttaki düğmeyle takılır. Normal top hakkını azaltmaz ama yıldız hesabında atılmış sayılır. Normal topların bitince kendiliğinden takılır.')),
@@ -155,38 +155,31 @@ export function openWiki(root, color, kit) {
       block('Bölüm türleri', '', table(['Tür', 'Hangi bölüm', 'Özellik'], [
           ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 6, 11, 21…', 'nefes bölümü'],
           ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
-          ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar'],
-          ['<i class="dot" style="background:#6236B8"></i>Boss', '20’nin katları', 'ejderha, 6 top']]) +
+          ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
-      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['20', 'Ejderha']])),
+      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel']])),
       block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az yarısı artsın'], ['★★', 'en az çeyreği artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 
     ['Boss', function () {
-      var R = BOSS_RULES;
       return [
-        block('Üç başlı ejderha', 'Canlı', '<canvas class="wk-stage wk-dragon" data-scene="dragon" data-h="370" width="640" height="740"></canvas>' +
-          '<div class="wk-step">' + [1, 2, 3].map(function (n) { return '<label data-a="ph" data-v="' + (n - 1) + '"' + (n === 1 ? ' class="on"' : '') + '><span>' + n + '. aşama</span>' + HX + '</label>'; }).join('') + '</div>' +
-          chips([['Geliş', 'her 20 bölüm'], ['Top', '6'], ['Kafa', '3 × ' + R.headHp + ' can'], ['Ödül', econ.boss]])),
-        block('Nasıl yenilir?', '', steps([
-          '<b>İşaretli kafayı bul.</b> Sarı ok sıradaki hedefi gösterir: önce sol, sonra sağ, en son orta kafa.',
-          '<b>Kılıçları aş.</b> Kalkan gibi döner, her biri ' + R.swordHp + ' darbede kırılır.',
-          '<b>Miğfer açıkken vur.</b> Kapalıyken hasar işlemez.',
-          '<b>Her atışta hasar vermeye çalış.</b> Bir atış bir kafaya en fazla bir kez hasar verir. Art arda 2 boş atışta kafa 1 can yeniler.',
-          '<b>Kafayı indir, +4 top al.</b> Kılıçlar yeniden dizilir.',
-          '<b>Üç kafa da düşünce</b> ejderha yenilir.'])),
-        block('Aşamalar', '', table(['', '1.', '2.', '3.'], [
-          ['Hedef kafa', 'sol', 'sağ', 'orta'], ['Kılıç'].concat(R.swords), ['Dönüş', 'düz', 'ters', 'düz'], ['Miğfer açık', '1,9 sn', '1,6 sn', '1,3 sn'], ['Miğfer kapalı', '1,5 sn', '1,5 sn', '1,5 sn'], ['Alev', 'yok', '2,2 sn’de bir', '1,5 sn’de bir']]) +
-          p('Alev normal topu yakar, balyoz ise ezip geçer.')),
-        block('Boss türleri', '', table(['Bölüm', 'Boss', 'Fark'], [['20', 'Ejderha', 'temel hız'], ['40, 60, 80', 'Ejderha', 'kılıçlar her seferinde biraz daha hızlı'], ['100+', 'Ejderha', 'en yüksek hız']]) +
-          p('Şu an oyunda tek boss türü var. Yeni boss eklendikçe burada yer alacak.'))
+        block('Kapıyı çalan fırsat', '', chips([['İlk boss', '21–40'], ['Bölge', '20 bölüm'], ['Sonuç', 'yola devam']]) +
+          p('Boss bir bölüm değildir: bir bölümü bitirip sonrakine geçerken araya girer. Yenersen ganimet senin; kaybedersen yine sıradaki bölüme geçersin.') +
+          p('İlk 20 bölümde boss yoktur.') +
+          p('<b>İlk boss savaşı hazırlanıyor.</b> Şimdilik hiçbir geçişte boss çıkmaz.')),
+        block('Ne zaman gelir?', '', steps([
+          'Her bölgede en az bir kez, ' + HUNT.first[0] + '.–' + HUNT.first[1] + '. bölümlerden birinin ardından kapıyı çalar.',
+          'Kaybedersen geri gelebilir: en az ' + HUNT.gap + ' bölüm sonra, her geçişte %' + Math.round(HUNT.chance * 100) + ' ihtimalle.',
+          'Bölgenin ' + HUNT.last + '. bölümünden sonra ya da ' + HUNT.max + '. karşılaşmadan sonra izini kaybettirir.',
+          '<b>Ustalara:</b> bölgenin 20 bölümünü de 3 yıldızla bitirirsen (60/60) geri döner; yenene kadar tekrar karşına çıkabilir.'])),
+        block('Afiş', '', p('Bölüm haritasında her bölgenin altında durur. Boss’u yenene kadar yalnızca gözlerini görürsün.'))
       ].join('');
     }],
 
-    ['Laflar', function () { return block('Kayıp yazıları', TAUNTS.reduce(function (n, t) { return n + t.lines.length; }, 0) + ' laf',
+    ['Laflar', function () { return block('Kayıp yazıları', TAUNTS.reduce(function (n, t) { return n + (t.id.indexOf('boss') ? t.lines.length : 0); }, 0) + ' laf',
         p('Bölümü kaybedince ekranda çıkan yazı, nasıl kaybettiğine göre seçilir. Bir gruptaki yazılar bitmeden aynısı tekrar gelmez.') +
-        p('Birden fazla durum uyarsa sıra şöyle: boss, kıl payı, üst üste kayıp, top satın alma, sonra kalan hedef oranı.')) +
-      TAUNTS.map(function (t) { return block(t.name, '', p(t.when.charAt(0).toLocaleUpperCase('tr-TR') + t.when.slice(1) + '.') + table(['Yazılar'], t.lines.map(function (l) { return [l]; }))); }).join(''); }],
+        p('Birden fazla durum uyarsa sıra şöyle: kıl payı, üst üste kayıp, top satın alma, sonra kalan hedef oranı.')) +
+      TAUNTS.filter(function (t) { return t.id.indexOf('boss'); }).map(function (t) { return block(t.name, '', p(t.when.charAt(0).toLocaleUpperCase('tr-TR') + t.when.slice(1) + '.') + table(['Yazılar'], t.lines.map(function (l) { return [l]; }))); }).join(''); }],
 
     ['Para', function () { return [
       block('Sert engelden para', 'Şanslı', stage('wallet', 170) + chips([['Şans', '%' + pct], ['Tutar', '+' + COIN], ['Ne zaman', 'tam kırılınca']]) +
@@ -195,11 +188,11 @@ export function openWiki(root, color, kit) {
           ['Sert engeli kırmak', '%' + pct, '+' + COIN],
           ['Yeni bölümü bitirmek', '%100', 'puan ÷ ' + econ.part + ', en çok ' + econ.cap],
           ['Artan her bölüm topu', '%100', '+' + econ.ball + ' puan (≈' + econ.ball / econ.part + ' para)'],
-          ['Boss’u ilk kez yenmek', '%100', econ.boss],
+          ['Boss yenmek', '%100', econ.boss],
           ['Eski bölümü tekrar', '%100', 'puan ÷ ' + econ.oldPart + ', en çok ' + econ.oldCap],
           ['Bölümü kaybetmek', '—', '0 (düşen paralar kalır)']]) +
         p('Artan top bonusu da üst sınıra dahildir. Hedef, bomba, bölücü ve kılıç para düşürmez; yalnızca puan verir.')),
-      block('Puan nasıl toplanır?', '', table(['Olay', 'Puan'], [['Engel kırmak', '10 × seri (en çok 200)'], ['Boss: kılıca vurmak', 20], ['Boss: kılıç kırmak', 100], ['Boss: kafaya hasar', 60], ['Boss: kafa düşürmek', 500]])),
+      block('Puan nasıl toplanır?', '', table(['Olay', 'Puan'], [['Engel kırmak', '10 × seri (en çok 200)']])),
       block('Nereye harcanır?', 'Dükkan', table(['Ürün', 'Fiyat'], ITEMS.map(function (i) { return [i.name, i.price]; }).concat(ABILITIES.map(function (a) { return [a.name, a.price]; }), SKINS.filter(function (s) { return s.price; }).map(function (s) { return [s.name + ' kaplama', s.price]; }))))
     ].join(''); }],
 
@@ -215,22 +208,17 @@ export function openWiki(root, color, kit) {
   ];
 
   /* ---------- Bölüm kaşifi ve ejderha ---------- */
-  var level = 1, layout = null, dragon = null, dragonAt = 0, phase = 0, preview = null;
+  var level = 1, layout = null;
   var KINDS = ['Petek', 'Halkalar', 'Dalgalar', 'Ok uçları', 'İki küme'], HARDS = ['Kale', 'Elmas', 'Sıralı duvarlar', 'Çifte halka'];
   function pick(n) {
     level = Math.max(1, Math.min(999, n));
     var d = kit.plan(level), info = el.querySelector('.wk-info');
-    layout = d.boss ? null : kit.layout(level); preview = d.boss ? preview || kit.dragon(0) : preview;
+    layout = kit.layout(level);
     function count(t) { return layout.filter(function (q) { return q.type === t; }).length; }
-    var hand = level < 100 && !d.boss;
-    var type = d.boss ? 'Boss' : d.hard ? 'Zor' : d.easy ? 'Rahat' : 'Normal';
-    info.innerHTML = '<h4>Bölüm ' + level + ' · ' + type + '</h4>' + (d.boss ? chips([['Top', d.ammo], ['Rakip', 'Ejderha'], ['Ödül', econ.boss]]) :
-      chips([['Diziliş', hand ? 'Özel' : d.hard ? HARDS[(Math.floor(level / 8) + 3) % 4] : KINDS[(level - 1) % 5]], ['Top', d.ammo], ['Hedef', count('n')], ['Sert', count('h')], ['Bomba', count('b')], ['Bölücü', count('s')]]));
-  }
-  function drawDragon(boss, dt, h) {
-    boss.update(dt, []);
-    var k = Math.min(320 / 360, h / 440);
-    g.save(); g.translate((320 - 360 * k) / 2, 0); g.scale(k, k); g.translate(0, -112); boss.scenery(g); boss.draw(g); g.restore();
+    var hand = level < 100;
+    var type = d.hard ? 'Zor' : d.easy ? 'Rahat' : 'Normal';
+    info.innerHTML = '<h4>Bölüm ' + level + ' · ' + type + '</h4>' +
+      chips([['Diziliş', hand ? 'Özel' : d.hard ? HARDS[(Math.floor(level / 8) + 3) % 4] : KINDS[(level - 1) % 5]], ['Top', d.ammo], ['Hedef', count('n')], ['Sert', count('h')], ['Bomba', count('b')], ['Bölücü', count('s')]]);
   }
 
   /* ---------- Döngü ---------- */
@@ -250,15 +238,13 @@ export function openWiki(root, color, kit) {
       if (name === 'map') {
         var th = kit.theme(level); g.fillStyle = th[0]; g.fillRect(0, 0, 320, h);
         if (th.length > 4) { g.fillStyle = th[4]; g.fillRect(160, 0, 160, h); }
-        if (!layout) { drawDragon(preview, dt, h); return; }
         var k = Math.min(320 / 360, h / (kit.bottom - 110));
         g.translate((320 - 360 * k) / 2, 0); g.scale(k, k); g.translate(0, -118);
         layout.forEach(function (q) { kit.peg({ x: q.x, y: q.y, r: 15, pop: 1, type: q.type, hp: q.hp, col: q.col }, th); });
         return;
       }
       g.fillStyle = ROOM; g.fillRect(0, 0, 320, h);
-      if (name === 'dragon') { if (!dragon) dragon = kit.dragon(phase); drawDragon(dragon, dt, h); }
-      else SCENE[name](t);
+      SCENE[name](t);
     });
   }
   var last = 0;
@@ -282,7 +268,7 @@ export function openWiki(root, color, kit) {
 
   function show(i) {
     if (i === cur) return;
-    var dir = i > cur ? 1 : -1; cur = i; box.scrollTop = 0; dragon = null; phase = 0;
+    var dir = i > cur ? 1 : -1; cur = i; box.scrollTop = 0;
     el.querySelectorAll('.tab').forEach(function (t, j) { t.classList.toggle('on', j === i); });
     var on = el.querySelectorAll('.tab')[i];
     nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
@@ -301,7 +287,6 @@ export function openWiki(root, color, kit) {
       if (closing) return;
       if (a === 'tab') show(+t.getAttribute('data-i'));
       else if (a === 'lv') pick(level + v);
-      else if (a === 'ph') { phase = v; dragon = null; t.parentNode.querySelectorAll('label').forEach(function (b) { b.classList.toggle('on', b === t); }); }
       else {
         closing = true;
         el.animate([{ transform: 'none' }, { transform: 'translateY(-102%)' }], { duration: 320, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).onfinish = function () { el.remove(); };

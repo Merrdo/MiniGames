@@ -1,6 +1,7 @@
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn, resetAll } from './dev.js';
-import { createBoss, isBoss, BOSS_THEME } from './boss.js';
+import { BOSS_THEME } from './boss.js';
+import * as hunt from './hunt.js';
 import { openShop, STALL } from './shop.js';
 import { openWiki, BOOK } from './wiki.js';
 import { LEVELS, SPECIAL } from './levels.js';
@@ -40,7 +41,7 @@ export function createSapan(root, onExit, start, onHome) {
   function isTarget(p) { return !p.dead && p.type === 'n'; } // sert engel, bomba ve bölücü şart değil
 
   var drops = [], walletT = 0;
-  var boss = null, pegs = [], balls = [], bits = [], rings = [], fuses = [];
+  var boss = null, raid = null, escaped = false, pegs = [], balls = [], bits = [], rings = [], fuses = [];
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
   var coins = devOn() ? Infinity : load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
   var pending = load('sapan-stock') || 0, incoming = 0, flyers = [], shopping = false;
@@ -71,7 +72,6 @@ export function createSapan(root, onExit, start, onHome) {
 
   /* ---------- Bölümler ---------- */
     function plan(n) {
-    if (isBoss(n)) return { boss: true, easy: false, hard: false, ammo: 6, bombs: 0, splits: 0, armor: 0 };
     if (LEVELS[n]) {
       var grid = LEVELS[n][1], c = function (ch) { return grid.split(ch).length - 1; };
       return { easy: !SPECIAL[n] && n % 8 !== 0 && (n % 10 === 1 || n % 10 === 6), hard: n % 8 === 0, ammo: LEVELS[n][0], bombs: c('b'), splits: c('s'), armor: c('h') };
@@ -84,6 +84,9 @@ export function createSapan(root, onExit, start, onHome) {
       splits: 1,
       armor: n < 3 ? 0 : easy ? Math.min(2, tier) : Math.min(7, 2 + tier + Math.floor(p / 3)) // sert engel sayısı
     };
+  }
+  function current() { // oynanan sahne: bölüm ya da araya giren boss
+    return raid === null ? plan(level) : { boss: true, easy: false, hard: false, ammo: hunt.BOSSES[raid].ammo || 6 };
   }
   function seeded(n) { var a = Math.imul(n, 2654435761) >>> 0; return function () {
     a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
@@ -180,7 +183,7 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function layoutFor(level) { // bir bölümün dizilişi; oyun ve wiki önizlemesi aynısını kullanır
     if (SPECIAL[level] && SPECIAL[level].points) return shaped(SPECIAL[level].points);
-    if (LEVELS[level] && !isBoss(level)) return handMade(LEVELS[level][1]);
+    if (LEVELS[level]) return handMade(LEVELS[level][1]);
     var rnd = seeded(level), squeeze = 0.9 + rnd() * 0.1, phase = rnd() * 6, gaps = {};
     var pts = [], kind = (level - 1) % 5, i, r, c;
     var top = 138, bottom = launchY() - 150, mid = (top + bottom) / 2, hh = bottom - top;
@@ -221,12 +224,12 @@ export function createSapan(root, onExit, start, onHome) {
   }
   function build() {
     intro.cancel(); paid = false; failed = false; taunt = '';
-    ammo = plan(level).ammo; score = shown = 0; newBest = false; bought = 0; incoming = 0; flyers = []; pending = load('sapan-stock') || 0;
-    pegs = isBoss(level) ? [] : layoutFor(level);
-    boss = isBoss(level) ? createBoss(level, WH, launchY(), hooks) : null;
+    ammo = current().ammo; escaped = false; score = shown = 0; newBest = false; bought = 0; incoming = 0; flyers = []; pending = load('sapan-stock') || 0;
+    pegs = raid !== null ? [] : layoutFor(level);
+    boss = raid !== null ? hunt.BOSSES[raid].fight((raid + 1) * 20, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
     balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0;
-    msg = boss ? 'işaretli kafaya vur!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
+    msg = boss ? hunt.BOSSES[raid].msg || 'fırsat kapıda!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
   // Sert engeller rastgele değil: her dizilişte aynalı bir şekil kurar, aralarından top geçer
@@ -249,27 +252,28 @@ export function createSapan(root, onExit, start, onHome) {
     shape[1].forEach(function (o) { if (count - placed >= 2) { mark(-o[0], o[1]); mark(o[0], o[1]); } });
     if (placed < count) mark(shape[0][0], shape[0][1]);
   }
-  function themeFor(n) { if (isBoss(n)) return BOSS_THEME; if (SPECIAL[n]) return SPECIAL[n].theme; return plan(n).hard ? HARD : THEMES[(n - 1) % THEMES.length]; }
-  function theme() { return themeFor(level); }
+  function themeFor(n) { if (SPECIAL[n]) return SPECIAL[n].theme; return plan(n).hard ? HARD : THEMES[(n - 1) % THEMES.length]; }
+  function theme() { return raid === null ? themeFor(level) : hunt.BOSSES[raid].theme || BOSS_THEME; }
   function paintTheme() {
     var c = theme()[0];
     document.documentElement.style.background = document.body.style.background = stage.style.background = c;
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
   }
   function save() {
-    store('sapan-save', state === 'over' || (state === 'offer' && !load('sapan-stock')) ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 5 } : {
-      v: 5, sp: SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought, k: paid, f: failed,
+    store('sapan-save', escaped || (raid === null && (state === 'over' || (state === 'offer' && !load('sapan-stock')))) ? { l: level, a: plan(level).ammo, s: 0, p: [], v: 5 } : {
+      v: 5, raid: raid === null ? undefined : raid, sp: raid === null && SPECIAL[level] ? 7 : 0, l: level, a: ammo + incoming, s: score, x: bought, k: paid, f: failed,
       p: pegs.map(function (p) { return [p.x, p.y, p.type, p.hp, p.col]; }), gd: gold, bs: boss ? boss.state() : undefined
     });
   }
   function restore() {
     var d = load('sapan-save');
-    if (!d || !d.p || (d.a <= 0 && !irons)) return false;
-    level = d.l; ammo = d.a; score = shown = d.s; bought = d.x || 0; paid = !!d.k; failed = !!d.f;
-    if ((!(d.v >= 4) && LEVELS[level]) || (d.v < 5 && level % 8 === 0 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 7 && d.p.length)) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
-    if (isBoss(level) && d.bs && d.bs.hp) { // yarım kalan boss: kılıçların durumu korunur
-      var keep = { a: ammo, s: score, x: bought, k: paid, f: failed }; build(); boss.restore(d.bs); paid = keep.k; failed = keep.f;
-      ammo = keep.a; score = shown = keep.s; bought = keep.x; return boss.left() > 0;
+    var owed = hunt.due(), fighting = !!d && d.raid !== undefined;
+    if (!d || !d.p || (d.a <= 0 && !irons && !fighting) || (fighting && (!owed || owed.k !== d.raid))) return false;
+    level = d.l; raid = fighting ? d.raid : null; ammo = d.a; score = shown = d.s; bought = d.x || 0; paid = !!d.k; failed = !!d.f;
+    if (!fighting && ((!(d.v >= 4) && LEVELS[level]) || (d.v < 5 && level % 8 === 0 && LEVELS[level]) || (SPECIAL[level] && d.sp !== 7 && d.p.length))) { build(); save(); return true; } // eski dizilişten kalan kayıt: bölüm yeni haliyle başlar
+    if (fighting) { // yarım kalan boss: kılıçların durumu korunur
+      var keep = { a: ammo, s: score, x: bought, k: paid, f: failed }; build(); if (d.bs) boss.restore(d.bs); paid = keep.k; failed = keep.f;
+      ammo = keep.a; score = shown = keep.s; bought = keep.x; return true;
     }
     if (!d.p.length) { build(); save(); return true; }
     boss = null;
@@ -367,7 +371,12 @@ export function createSapan(root, onExit, start, onHome) {
     quick.ups.forEach(function (u) { g.globalAlpha = 1 - u.t / 0.7; g.font = '800 17px system-ui, sans-serif'; g.lineWidth = 3.5; g.strokeStyle = INK; g.strokeText('+1', -8, -40 - u.t * 40); g.fillStyle = PAPER; g.fillText('+1', -8, -40 - u.t * 40); g.globalAlpha = 1; });
     g.restore();
   }
-  function newGame() { build(); save(); } // aynı bölümü tekrar oyna
+  function newGame() { build(); save(); }
+  function advance() { // kazanılan sahneden sonrakine: bölümden sonra boss girebilir, boss'tan sonra bölüm
+    var owed = hunt.due();
+    if (raid !== null) raid = null;
+    else { level++; if (owed) raid = owed.k; }
+  } // aynı bölümü tekrar oyna
 
   /* ---------- Ses, titreşim ---------- */
   var ac = null;
@@ -551,7 +560,11 @@ export function createSapan(root, onExit, start, onHome) {
     buzz(12);
   }
   var paid = false, failed = false, taunt = ''; // bu denemede top alındı mı, kayıp sayıldı mı, ekrandaki yazı
+  function escape() { // boss kaçtı: kayıp ekranı yok, sıradaki bölüme geçilir
+    escaped = true; hunt.finish(false); state = 'win'; stateT = 0; msgT = 0; save();
+  }
   function giveUp() {
+    if (raid !== null) { escape(); return; }
     state = 'over'; stateT = 0; msgT = 0; jingle('lose', 0.95);
     var f = load('sapan-fails'), n = f && f.l === level ? f.n : 0;
     if (!failed) { failed = true; n++; store('sapan-fails', { l: level, n: n }); } // aynı denemede dükkandan dönüp yine bitirmek tek kayıp sayılır
@@ -573,13 +586,17 @@ export function createSapan(root, onExit, start, onHome) {
     pegs = pegs.filter(function (p) { return !p.dead; });
     if (boss) boss.shotEnd();
     if (combo >= 6) { msg = combo >= 14 ? 'inanılmaz!' : combo >= 10 ? 'harika!' : 'güzel!'; msgT = 1.2; }
-    if (!targets()) {
+    if (raid !== null && !targets()) { // boss yenildi
+      state = 'win'; stateT = 0; hunt.finish(true);
+      coins += ECON.boss; if (!devOn()) store('sapan-coins', coins); // geçici ganimet; boss'un kendi ganimeti savaşla birlikte tasarlanacak
+      earned = ECON.boss; jingle('win');
+    } else if (!targets()) {
       state = 'win'; stateT = 0; store('sapan-fails', null);
       pegs.filter(function (p) { return p.type === 'h'; }).forEach(function (p, i) { p.gone = 0.1 + i * 0.07; }); // kalan sert engeller dağılır
       // cüzdan: eski bölüm çok az verir; kalan top bonusu yalnızca yeni bölümde ve bölümün kendi toplarından
       old = !!(load('sapan-stars') || {})[level] || (load('sapan-max') || 1) > level;
       bonus = old ? 0 : Math.max(0, Math.min(plan(level).ammo, ammo - bought)) * ECON.ball;
-      earned = old ? Math.min(ECON.oldCap, Math.round(score / ECON.oldPart)) : boss ? ECON.boss : Math.min(ECON.cap, Math.round((score + bonus) / ECON.part));
+      earned = old ? Math.min(ECON.oldCap, Math.round(score / ECON.oldPart)) : Math.min(ECON.cap, Math.round((score + bonus) / ECON.part));
       score += bonus; coins += earned; if (!devOn()) store('sapan-coins', coins);
       jingle('win');
     } else if (ammo <= 0 && !pending && !incoming && !irons) {
@@ -588,6 +605,7 @@ export function createSapan(root, onExit, start, onHome) {
     } else { state = 'aim'; }
     if (score > best) { best = score; newBest = true; store('sapan-best', best); }
     if (state !== 'win') save();
+    else if (raid !== null) store('sapan-save', { l: level, a: plan(level).ammo, s: 0, p: [], v: 5 }); // level zaten sıradaki bölüm
     else {
       var st = load('sapan-stars') || {};
       var left = Math.max(0, ammo - bought) / plan(level).ammo; // satın alınan top yıldız kazandırmaz
@@ -595,6 +613,7 @@ export function createSapan(root, onExit, start, onHome) {
       if (!devOn() || level <= (load('sapan-max') || 1)) store('sapan-stars', st); // geliştirici modunda atlanan bölüme yıldız yazılmaz
       if (!devOn()) store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
       store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 5 });
+      hunt.onWin(level, old); // sırada boss varsa kayıtlı kalır, geçişte başlar
     }
   }
 
@@ -641,7 +660,7 @@ export function createSapan(root, onExit, start, onHome) {
       if (p.dead || !p.gone || (p.gone -= dt) > 0) return;
       p.dead = true; hooks.spark(p.x, p.y, PAPER, 8); hooks.ring(p.x, p.y, PAPER, 30); tone(200, 0.05, 0.03, 'sine');
     });
-    if (state === 'win' && stateT > 1.7 && !drops.length) { slide(function () { level++; build(); save(); }); }
+    if (state === 'win' && stateT > (raid === null ? 1.7 : 2.6) && !drops.length) { slide(function () { advance(); build(); save(); }); }
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
@@ -943,13 +962,13 @@ export function createSapan(root, onExit, start, onHome) {
     /* üst bilgi */
     place(null);
     var hy = 74;
-    var dp = plan(level), red = dp.hard || dp.boss, ink = red ? PAPER : INK;
+    var dp = current(), red = dp.hard || dp.boss, ink = red ? PAPER : INK;
     g.fillStyle = INK; round(WW / 2 - 56, hy - 30, 112, 58, 20); g.fill();
     g.fillStyle = red ? '#E5432F' : PAPER; round(WW / 2 - 56, hy - 35, 112, 58, 20); g.fill();
-    text(SPECIAL[level] ? SPECIAL[level].title : dp.boss ? 'BOSS' : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
-    text(String(level), WW / 2, hy + 4, 30, ink);
+    text(dp.boss ? 'ARA' : SPECIAL[level] ? SPECIAL[level].title : 'BÖLÜM', WW / 2, hy - 20, 10, ink);
+    text(dp.boss ? 'BOSS' : String(level), WW / 2, hy + 4, dp.boss ? 26 : 30, ink);
     text(String(Math.round(shown)), 20, hy - 9, 22, PAPER, 'left');
-    text(targets() + (boss ? ' kafa' : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
+    text(targets() + (boss ? ' ' + (hunt.BOSSES[raid].unit || 'kafa') : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
     if (boss) boss.bars().forEach(function (v, i) { // her kafanın canı ayrı bölme
       var x = WW / 2 - 80 + i * 55;
       g.fillStyle = INK; round(x, hy + 30, 50, 12, 6); g.fill();
@@ -980,9 +999,15 @@ export function createSapan(root, onExit, start, onHome) {
       g.save(); g.translate(WW / 2, y); g.scale(o, o);
       g.fillStyle = t[1]; round(-134, -88, 268, 196, 30); g.fill();
       g.fillStyle = PAPER; round(-140, -98, 268, 196, 30); g.fill();
-      text(boss ? 'ejderha yenildi!' : 'temizlendi!', -6, -38, boss ? 26 : 30, INK);
-      text(old ? 'eski bölüm: az puan' : 'kalan top bonusu +' + bonus, -6, 6, 15, INK, 'center', 600);
-      text('+' + earned + ' puan cüzdana', -6, 48, 16, INK);
+      if (boss) {
+        text(escaped ? 'bu sefer kaçtı' : hunt.BOSSES[raid].name + ' yenildi!', -6, -38, 26, INK);
+        text(escaped ? 'yola devam' : 'ganimet senin', -6, 6, 15, INK, 'center', 600);
+        if (!escaped) text('+' + earned + ' puan cüzdana', -6, 48, 16, INK);
+      } else {
+        text('temizlendi!', -6, -38, 30, INK);
+        text(old ? 'eski bölüm: az puan' : 'kalan top bonusu +' + bonus, -6, 6, 15, INK, 'center', 600);
+        text('+' + earned + ' puan cüzdana', -6, 48, 16, INK);
+      }
       g.restore();
     }
     drawDrops();
@@ -1025,18 +1050,11 @@ export function createSapan(root, onExit, start, onHome) {
 
   // wiki, animasyonlarını oyunun kendi çizim fonksiyonlarıyla yapar
   function wikiKit() {
-    var quiet = function () {}, silent = { tone: quiet, shake: quiet, ring: quiet, spark: quiet, score: quiet, say: quiet, bonus: quiet };
     return {
       paint: function (ctx, fn) { var main = g; g = ctx; try { fn(); } finally { g = main; } },
       disc: disc, orb: orb, text: text, round: round, flame: flame, coin: coin, star: star, peg: drawPeg,
       plan: plan, layout: layoutFor, theme: themeFor, now: theme(), bottom: launchY() - 150,
       econ: ECON, chance: coinChance(), coinValue: COIN_VALUE,
-      dragon: function (stage) { // gerçek boss: istenen aşamada, sessiz
-        var d = createBoss(20, 760, 642, silent);
-        if (stage) d.restore({ ph: stage, hp: [0, stage > 1 ? 0 : 3, 3], sw: [] });
-        for (var i = 0; i < 600; i++) d.update(1 / 60, []);
-        return d;
-      }
     };
   }
   function wiki() { openWiki(root, theme()[0], wikiKit()); }
@@ -1071,7 +1089,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (!sure) { resetBtn.firstChild.nodeValue = 'Emin misin?'; resetBtn.classList.add('sure'); sure = setTimeout(disarm, 3000); return; }
     dead = true; resetAll(); location.reload();
   }
-  function setPause(v) { disarm(); paused = v; setTimeout(score_music); aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); menu.classList.toggle('on', v); }
+  function setPause(v) { disarm(); paused = v; setTimeout(score_music); aim = null; pid = null; snd.classList.toggle('off', !soundOn); menu.style.setProperty('--c', theme()[0]); menu.style.setProperty('--s', theme()[1]); var again = menu.querySelector('[data-a="again"]'); if (again) again.style.display = raid === null ? '' : 'none'; menu.classList.toggle('on', v); }
   pauseBtn.onclick = function () { setPause(true); };
   menu.onclick = function (e) {
     if (e.target.tagName === 'INPUT') return; // anahtarın ikinci tıklaması
@@ -1110,10 +1128,16 @@ export function createSapan(root, onExit, start, onHome) {
   window.addEventListener('resize', layout);
   
   layout();
-  var had = restore();
-  if (!had) level = start || load('sapan-max') || 1; else if (start && start !== level) { level = start; had = false; }
+  var had = restore(), owed = hunt.due();
+  if (owed) { // bekleyen boss önce gelir, sonra istenen bölüm
+    if (start) hunt.redirect(start);
+    var next = start || owed.next;
+    if (had && raid !== null) { level = next; save(); }
+    else { raid = owed.k; level = next; had = false; }
+  }
+  else if (!had) level = start || load('sapan-max') || 1; else if (start && start !== level) { level = start; had = false; }
   if (!had) newGame();
-  else if (!targets()) endShot(); // eski kayıtta yalnızca sert engel kaldıysa bölüm geçilmiş sayılır
+  else if (!targets() || (raid !== null && ammo <= 0 && !irons && !pending)) endShot(); // eski kayıtta yalnızca sert engel kaldıysa bölüm geçilmiş sayılır
   if (soundOn) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   if (!devOn()) store('sapan-max', Math.max(load('sapan-max') || 1, level));
   requestAnimationFrame(frame);
@@ -1123,7 +1147,7 @@ export function createSapan(root, onExit, start, onHome) {
   if (ro) ro.observe(stage);
   return { destroy: function () {
     dead = true; if (ro) ro.disconnect();
-    if (state === "win") { level++; build(); save(); }
+    if (state === "win") { advance(); build(); save(); }
     window.removeEventListener('resize', layout);
     document.removeEventListener('visibilitychange', onHide);
     if (ac) ac.close();
