@@ -5,9 +5,7 @@ var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4';
 var SKIN = '#2FB083', SKIN_D = '#1D7A60', SKIN_L = '#58D3A2', BELLY = '#FFD98A', BELLY_D = '#E8AE55', HORN = '#F6E7C8', HORN_D = '#CBB084', MOUTH = '#5A1330';
 
 export var BOSS_THEME = ['#241A4D', '#17102F', '#FFC93C', '#FF6B57'];
-// Ejderha şimdilik kapalı: hiçbir bölüm boss bölümü değil (ara boss'lar raid.js'te).
-// Yeniden açılırsa raid.js'e ara boss olarak bağlanacak.
-export function isBoss() { return false; }
+export function isBoss(n) { return n % 20 === 0; }
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function lerp(a, b, k) { return a + (b - a) * k; }
