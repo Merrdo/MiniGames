@@ -229,6 +229,14 @@ label.retry.bag{width:92px;height:92px;margin-left:-46px;padding:0;border-radius
 #dev{position:absolute;z-index:2;right:28px;top:calc(var(--full-h,100vh)*.09 - 2px);width:44px;height:44px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#FFF6E4;color:#14142B;box-shadow:0 4px 0 #14142B;cursor:pointer;transition:background .25s}
 #dev svg{display:block;width:24px;height:24px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #dev[aria-pressed=true]{background:#FFC93C}#dev:active{transform:translateY(3px);box-shadow:0 1px 0 #14142B}
+/* dükkan: beş top kartı tek ekranda (üstte 3 paket, altta 2 özel top) */
+.goods.balls{grid-template-columns:repeat(6,1fr)}
+.goods.balls .price{grid-column:span 2;min-width:0}
+.goods.balls .price[data-id=iron1],.goods.balls .price[data-id=torch1]{grid-column:span 3}
+.goods.balls .pack svg{display:block;width:100%;height:auto;max-height:54px}
+.shop footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shop footer .slot[data-k=ball]{grid-column:1/-1}
+.shop footer .slot{min-width:0}
 </style><script>
 /* Safe area YOK: env(safe-area-inset-*) kullanma, html/body'yi position:fixed yapma. */
 function full(){var p=innerHeight>=innerWidth,s=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
