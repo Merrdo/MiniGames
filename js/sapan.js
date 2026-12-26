@@ -611,7 +611,7 @@ export function createSapan(root, onExit, start, onHome) {
       var st = load('sapan-stars') || {};
       finale.start({ left: Math.max(0, ammo - bought), total: plan(level).ammo, level: level });
       var left = Math.max(0, ammo - bought) / plan(level).ammo; // satın alınan top yıldız kazandırmaz
-      st[level] = Math.max(st[level] || 0, left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1);
+      st[level] = Math.max(st[level] || 0, left >= 1 / 3 ? 3 : left >= 1 / 6 ? 2 : 1);
       if (!devOn() || level <= (load('sapan-max') || 1)) store('sapan-stars', st); // geliştirici modunda atlanan bölüme yıldız yazılmaz
       if (!devOn()) store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
       store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 5 });

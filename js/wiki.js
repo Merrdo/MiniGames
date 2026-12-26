@@ -158,7 +158,7 @@ export function openWiki(root, color, kit) {
           ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
       block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel']])),
-      block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az yarısı artsın'], ['★★', 'en az çeyreği artsın'], ['★', 'bölümü bitirmek yeter']]))
+      block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az üçte biri artsın'], ['★★', 'en az altıda biri artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 
     ['Boss', function () {

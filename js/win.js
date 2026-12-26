@@ -23,7 +23,7 @@ export function createWin(kit) {
 
   // left: atılmamış (satın alınmamış) top, total: bölümün top hakkı
   function start(d) {
-    var need = [0, Math.ceil(d.total * 0.25), Math.ceil(d.total * 0.5)]; // sapan.js'teki yıldız eşikleriyle aynı
+    var need = [0, Math.ceil(d.total / 6), Math.ceil(d.total / 3)]; // sapan.js'teki yıldız eşikleriyle aynı
     var left = Math.min(d.left, d.total), stars = left >= need[2] ? 3 : left >= need[1] ? 2 : 1;
     var hit = [0, 1, 2].map(function (k) { return SHOT + FLIGHT + k * BEAT; }), balls = [];
     for (var i = 0; i < left; i++) balls.push({ i: i, at: POP + i * GAP });
