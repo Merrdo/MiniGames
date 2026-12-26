@@ -2,6 +2,7 @@
 // sayılar oyundan / katalogdan okunur. Yeni özellik: ilgili sekmeye bir block() ekle.
 import { TAUNTS } from './taunts.js';
 import { PRAISE, SPECIAL_PRAISE } from './win.js';
+import { MULTI, CHARGES } from './multiplier.js';
 import { QUOTES, WAITING } from './quotes.js';
 import { ITEMS, ABILITIES, INVENTORY, SKINS } from './catalog.js';
 import { HUNT } from './hunt.js';
@@ -42,6 +43,18 @@ export function openWiki(root, color, kit) {
 
   /* ---------- Animasyonlu sahneler ---------- */
   var SCENE = {
+    multi: function (t) { // her turda bir model: top geçer, makine puan topu fırlatır
+      var k = (t % 3.6) / 3.6, model = 1 + Math.floor(t / 3.6) % 3, x = 160, y = 92;
+      var spots = [[[244, 62], [276, 62], [260, 90], [228, 90], [292, 90], [244, 118]], [[222, 92], [191, 38], [129, 38], [98, 92], [129, 146], [191, 146]],
+        [[198, 92], [179, 59], [141, 59], [122, 92], [141, 125], [179, 125]]][model - 1];
+      spots.forEach(function (s, i) {
+        var u = part(k, 0.28 + i * 0.03, 0.46 + i * 0.03);
+        if (u > 0) peg(mix(x, s[0], u), mix(y, s[1], u) - Math.sin(u * Math.PI) * 30, 'n', 1, i % 2 ? 3 : 2, 0.4 + 0.6 * u);
+      });
+      kit.peg({ x: x, y: y, r: 22, pop: 1 + 0.4 * Math.max(0, 1 - Math.abs(k - 0.28) * 12), type: 'm', hp: model, col: k < 0.27 ? 3 : 2 }, kit.now);
+      if (k < 0.45) { var b = path([[30, 170, 0], [160, 92, 0.27], [205, 20, 0.45]], k); ball(b[0], b[1]); }
+      word(model + '. model', 46, 24, 15);
+    },
     target: function (t) {
       var k = (t % 3) / 3, xs = [90, 150, 210, 270];
       xs.forEach(function (x, i) { var at = 0.2 + i * 0.13; if (k < at) peg(x, 70, 'n', 1, i % 2 ? 3 : 2); burst(x, 70, (k - at) * 4, kit.now[i % 2 ? 3 : 2]); rise('+' + 10 * (i + 1), x, 52, (k - at) * 2.5); });
@@ -133,6 +146,11 @@ export function openWiki(root, color, kit) {
       block('Bomba', 'İsteğe bağlı', stage('bomb') + chips([['Vuruş', '1'], ['Etki', 'geniş daire']]) +
         p('Vurunca kısa bir an sonra patlar. Dairenin içindeki her şeyi tek seferde kırar: hedefler, sert engeller ve diğer bombalar. Yan yana bombalar zincirleme patlar.') +
         p('Patlamayla kırılan sert engelden de para düşebilir.')),
+      block('Çoğaltıcı', 'Riskli', stage('multi') + chips([['Hak', CHARGES], ['Top', 'içinden geçer'], ['Bomba', '1 hak götürür']]) +
+        p('İçinden top geçince yeni puan topları fırlatır; atış başına bir kez çalışır. Çıkan toplar da hedeftir, temizlemen gerekir. Hakkı bitince parçalanır.') +
+        table(['Model', 'Ne yapar', 'Bölüm'], [['Turkuaz', '5–7 topu tek öbek yapar'], ['Mor', '6–10 topu çevresine dizer'], ['Kırmızı', '9–12 top ve 1–2 sert engel koyar; parçalanırken de top saçar']].map(function (r, i) {
+          return [r[0], r[1], Object.keys(MULTI).filter(function (n) { return MULTI[n] === i + 1; }).join(', ')];
+        }))),
       block('Bölücü', 'İsteğe bağlı', stage('split') + chips([['Vuruş', '1'], ['Sonuç', (RULES.split.angles.length + 1) + ' top'], ['Havada', 'en çok ' + (RULES.split.max + RULES.split.angles.length - 1) + ' top']]) +
         p('Vuran top yanına ' + RULES.split.angles.length + ' kopya daha alır. Kopyalar asıl topun türünü taşır: balyozdan balyoz çıkar. Havada zaten ' + RULES.split.max + ' veya daha çok top varsa yeni kopya çıkmaz.'))
     ].join(''); }],
@@ -159,7 +177,7 @@ export function openWiki(root, color, kit) {
           ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
           ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
-      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel']])),
+      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['13', 'Çoğaltıcı (turkuaz)'], ['31', 'Çoğaltıcı (mor)'], ['61', 'Çoğaltıcı (kırmızı)']])),
       block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az üçte biri artsın'], ['★★', 'en az altıda biri artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 
@@ -230,7 +248,7 @@ export function openWiki(root, color, kit) {
     var hand = level < 100;
     var type = d.hard ? 'Zor' : d.easy ? 'Rahat' : 'Normal';
     info.innerHTML = '<h4>Bölüm ' + level + ' · ' + type + '</h4>' +
-      chips([['Diziliş', hand ? 'Özel' : d.hard ? HARDS[(Math.floor(level / 8) + 3) % 4] : KINDS[(level - 1) % 5]], ['Top', d.ammo], ['Hedef', count('n')], ['Sert', count('h')], ['Bomba', count('b')], ['Bölücü', count('s')]]);
+      chips([['Diziliş', hand ? 'Özel' : d.hard ? HARDS[(Math.floor(level / 8) + 3) % 4] : KINDS[(level - 1) % 5]], ['Top', d.ammo], ['Hedef', count('n')], ['Sert', count('h')], ['Bomba', count('b')], ['Bölücü', count('s')], ['Çoğaltıcı', count('m')]]);
   }
 
   /* ---------- Döngü ---------- */

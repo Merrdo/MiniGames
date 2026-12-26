@@ -1,4 +1,4 @@
-import { MULTI, MR, addMachine, produce, drawMachine } from './multiplier.js';
+import { MULTI, MR, addMachine, produce, drawMachine, drawShards, loseCharge, shatter } from './multiplier.js';
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn, resetAll } from './dev.js';
 import { BOSS_THEME } from './boss.js';
@@ -234,7 +234,7 @@ export function createSapan(root, onExit, start, onHome) {
     pegs = raid !== null ? [] : layoutFor(level);
     boss = raid !== null ? hunt.BOSSES[raid].fight((raid + 1) * 20, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
-    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0; comfort = consoled = topCombo = misses = walls = 0; bombEnd = false; gain = shotStart = 0; leftNote = ''; clearedAt = null; stars = starSum();
+    balls = []; shards = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0; comfort = consoled = topCombo = misses = walls = 0; bombEnd = false; gain = shotStart = 0; leftNote = ''; clearedAt = null; stars = starSum();
     msg = boss ? hunt.BOSSES[raid].msg || 'fırsat kapıda!' : SPECIAL[level] ? SPECIAL[level].msg : MULTI[level] ? 'çoğaltıcıya dikkat!' : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
@@ -492,7 +492,7 @@ export function createSapan(root, onExit, start, onHome) {
     rings.push({ x: f.x, y: f.y, t: 0, c: PAPER, to: RULES.bomb.radius, fill: true });
     shake = 11; buzz(30); tone(70, 0.35, 0.16, 'sine');
     var had = targets();
-    pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < RULES.bomb.radius) { weaken(p, RULES.bomb.damage); damage(p); } });
+    pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < RULES.bomb.radius) { if (p.type === 'm') { if (p.col > 0) loseCharge(p); return; } weaken(p, RULES.bomb.damage); damage(p); } });
     if (had && !targets()) bombEnd = true; // son hedefi patlama kırdı
   }
   function collide(b) {
@@ -535,6 +535,12 @@ export function createSapan(root, onExit, start, onHome) {
     hooks.spark(m.x, m.y, theme()[2], 12); shake = Math.max(shake, m.hp * 2);
     tone(220, 0.2, 0.1, 'square'); tone(440 + m.hp * 60, 0.25, 0.09, 'triangle', 0.09);
     msg = 'çoğaltıldı!'; msgT = 1.1;
+  }
+  var shards = [];
+  function breakUp(m, scatter) {
+    shatter(m, pegs, field(), shards, scatter);
+    hooks.ring(m.x, m.y, PAPER, 90); hooks.ring(m.x, m.y, theme()[2], 55); hooks.spark(m.x, m.y, PAPER, 16);
+    shake = 10; tone(90, 0.3, 0.14, 'sine'); tone(700, 0.1, 0.06, 'square', 0.04);
   }
   function thud(power) { shake = Math.max(shake, power); tone(75, 0.18, 0.04 + power * 0.018, 'sine'); }
   var hooks = { // boss efektleri oyunun parçacıklarını, sesini ve puanını kullanır
@@ -689,20 +695,26 @@ export function createSapan(root, onExit, start, onHome) {
       fuses[i].t -= dt;
       if (fuses[i].t <= 0) blast(fuses.splice(i, 1)[0]);
     }
-    if (state === 'fly' && !balls.length && !fuses.length && !pegs.some(function (p) { return p.wait > 0; }) && !(boss && boss.busy())) endShot();
+    if (state === 'fly' && !balls.length && !fuses.length && !pegs.some(function (p) { return p.wait > 0 || (p.type === 'm' && !p.col && !p.dead); }) && !(boss && boss.busy())) endShot();
     pegs.forEach(function (p) {
       if (p.burst) p.burst = Math.max(0, p.burst - dt * 1.4);
-      if (p.type === 'm' && !p.col && !p.burst && !p.gone) p.gone = 0.01; // hakkı biten makine dağılır
+      if (p.type === 'm' && !p.col && !p.dead) { // hakkı bitti: titrer, çatlar, parçalanır
+        if (!p.die) { p.die = 0.8; tone(120, 0.5, 0.08, 'sawtooth'); }
+        else if ((p.die -= dt) <= 0) breakUp(p, true);
+      }
       if (p.wait > 0 && (p.wait -= dt) <= 0) { p.wait = 0; p.pop = 1.35; tone(600 + Math.random() * 300, 0.06, 0.04, 'sine'); }
     });
     moveDrops(dt);
     pegs.forEach(function (p) {
       if (p.dead || !p.gone || (p.gone -= dt) > 0) return;
+      if (p.type === 'm') return breakUp(p, false);
       p.dead = true; hooks.spark(p.x, p.y, PAPER, 8); hooks.ring(p.x, p.y, PAPER, 30); tone(200, 0.05, 0.03, 'sine');
     });
     if (state === 'win' && !starScreen() && stateT > 2.6 && !drops.length) { slide(function () { advance(); build(); save(); }); } // boss sonrası kendiliğinden geçer
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
+    shards.forEach(function (q) { q.t += dt; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; });
+    shards = shards.filter(function (q) { return q.t < 0.9; });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
     bits = bits.filter(function (q) { return q.t < 0.6; });
     rings.forEach(function (q) { q.t += dt; });
@@ -1004,6 +1016,7 @@ export function createSapan(root, onExit, start, onHome) {
     }
     pegs.forEach(function (p) { if (!p.dead && !intro.hides(p)) loose(p.x, p.y, function () { if (p.wait > 0) drawFlying(p); else drawPeg(p); }); });
     drawZaps();
+    drawShards(g, shards);
     rings.forEach(function (q) {
       var k = Math.min(1, q.t / 0.35), r = 10 + (q.to - 10) * (1 - Math.pow(1 - k, 3));
       g.strokeStyle = q.c; g.lineWidth = 5 * (1 - k) + 0.01; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
