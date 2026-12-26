@@ -1,4 +1,4 @@
-import { MULTI, MR, addMachine, produce, drawMachine, drawShards, loseCharge, shatter } from './multiplier.js';
+import { MULTI, MR, addMachine, produce, drawMachine, drawShards, drawEject, loseCharge, shatter } from './multiplier.js';
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn, resetAll } from './dev.js';
 import { BOSS_THEME } from './boss.js';
@@ -697,12 +697,13 @@ export function createSapan(root, onExit, start, onHome) {
     }
     if (state === 'fly' && !balls.length && !fuses.length && !pegs.some(function (p) { return p.wait > 0 || (p.type === 'm' && !p.col && !p.dead); }) && !(boss && boss.busy())) endShot();
     pegs.forEach(function (p) {
+      if (p.type === 'm') p.look = balls[0];
       if (p.burst) p.burst = Math.max(0, p.burst - dt * 1.4);
       if (p.type === 'm' && !p.col && !p.dead) { // hakkı bitti: titrer, çatlar, parçalanır
         if (!p.die) { p.die = 0.8; tone(120, 0.5, 0.08, 'sawtooth'); }
         else if ((p.die -= dt) <= 0) breakUp(p, true);
       }
-      if (p.wait > 0 && (p.wait -= dt) <= 0) { p.wait = 0; p.pop = 1.35; tone(600 + Math.random() * 300, 0.06, 0.04, 'sine'); }
+      if (p.wait > 0 && (p.wait -= dt) <= 0) { p.wait = 0; p.pop = 1.35; rings.push({ x: p.x, y: p.y, t: 0, c: PAPER, to: 25 }); tone(600 + Math.random() * 300, 0.06, 0.04, 'sine'); }
     });
     moveDrops(dt);
     pegs.forEach(function (p) {
@@ -713,7 +714,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (state === 'win' && !starScreen() && stateT > 2.6 && !drops.length) { slide(function () { advance(); build(); save(); }); } // boss sonrası kendiliğinden geçer
     pegs.forEach(function (p) { p.cool -= dt;
             p.pv = (p.pv || 0) + ((1 - p.pop) * 320 - (p.pv || 0) * 17) * dt; p.pop = Math.max(0, p.pop + p.pv * dt); });
-    shards.forEach(function (q) { q.t += dt; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; });
+    shards.forEach(function (q) { q.t += dt; });
     shards = shards.filter(function (q) { return q.t < 0.9; });
     bits.forEach(function (q) { q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; });
     bits = bits.filter(function (q) { return q.t < 0.6; });
@@ -818,12 +819,7 @@ export function createSapan(root, onExit, start, onHome) {
       disc(p.x, p.y, r, t[p.col]);
     }
   }
-  function drawFlying(p) { // makineden yay çizerek yerine uçar
-    if (p.wait >= 0.45) return;
-    var k = 1 - p.wait / 0.45, e = k * k * (3 - 2 * k);
-    drawPeg({ x: p.from.x + (p.x - p.from.x) * e, y: p.from.y + (p.y - p.from.y) * e - Math.sin(k * Math.PI) * 42,
-      r: p.r, pop: 0.45 + 0.55 * k, type: p.type, hp: p.hp, col: p.col });
-  }
+  function drawFlying(p) { if (p.wait < 0.32) drawEject(g, p.from, p, 1 - p.wait / 0.32, drawPeg); }
   /* ---------- Kayıp: titre, dökül, kuru kafa ---------- */
   var QUAKE = 0.7; // dökülmeden önceki titreme süresi
   function ease(a, b) { return Math.max(0, Math.min(1, (stateT - a) / b)); }

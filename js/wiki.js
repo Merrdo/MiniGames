@@ -147,8 +147,8 @@ export function openWiki(root, color, kit) {
         p('Vurunca kısa bir an sonra patlar. Dairenin içindeki her şeyi tek seferde kırar: hedefler, sert engeller ve diğer bombalar. Yan yana bombalar zincirleme patlar.') +
         p('Patlamayla kırılan sert engelden de para düşebilir.')),
       block('Çoğaltıcı', 'Riskli', stage('multi') + chips([['Hak', CHARGES], ['Top', 'içinden geçer'], ['Bomba', '1 hak götürür']]) +
-        p('İçinden top geçince yeni puan topları fırlatır; atış başına bir kez çalışır. Çıkan toplar da hedeftir, temizlemen gerekir. Hakkı bitince parçalanır.') +
-        table(['Model', 'Ne yapar', 'Bölüm'], [['Turkuaz', '5–7 topu tek öbek yapar'], ['Mor', '6–10 topu çevresine dizer'], ['Kırmızı', '9–12 top ve 1–2 sert engel koyar; parçalanırken de top saçar']].map(function (r, i) {
+        p('Tek gözlü bir tuzak: dişleri kalan hakkıdır. İçinden top geçince yeni puan topları fırlatır; atış başına bir kez çalışır. Çıkan toplar da hedeftir, temizlemen gerekir. Hakkı bitince parçalanır.') +
+        table(['Model', 'Ne yapar', 'Bölüm'], [['Uykulu (mor)', '5–7 topu tek öbek yapar'], ['Hırçın (pembe)', '6–10 topu çevresine dizer'], ['Azılı (kırmızı)', '9–12 top ve 1–2 sert engel koyar; parçalanırken de top saçar']].map(function (r, i) {
           return [r[0], r[1], Object.keys(MULTI).filter(function (n) { return MULTI[n] === i + 1; }).join(', ')];
         }))),
       block('Bölücü', 'İsteğe bağlı', stage('split') + chips([['Vuruş', '1'], ['Sonuç', (RULES.split.angles.length + 1) + ' top'], ['Havada', 'en çok ' + (RULES.split.max + RULES.split.angles.length - 1) + ' top']]) +
@@ -177,7 +177,7 @@ export function openWiki(root, color, kit) {
           ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
           ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
-      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['13', 'Çoğaltıcı (turkuaz)'], ['31', 'Çoğaltıcı (mor)'], ['61', 'Çoğaltıcı (kırmızı)']])),
+      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['13', 'Çoğaltıcı (uykulu)'], ['31', 'Çoğaltıcı (hırçın)'], ['61', 'Çoğaltıcı (azılı)']])),
       block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az üçte biri artsın'], ['★★', 'en az altıda biri artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 

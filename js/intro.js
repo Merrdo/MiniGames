@@ -1,3 +1,4 @@
+import { drawEject, drawBurst } from './multiplier.js';
 // İlk kez karşılaşılan özelliğin tanıtımı: kamera ona yaklaşır, çevre kararır,
 // ne yaptığı bölümün gerçek dizilişi üzerinde oynatılır ve kısaca yazılır.
 // Yeni engel / top / yetenek eklerken FEATURES listesine bir kayıt ekle; sayıları rules.js'ten oku.
@@ -32,34 +33,51 @@ function multiplierScene(model, title, text, count, spots) {
   return { id: 'multi' + model, find: function (w) {
     var m = ofType(w, 'm').filter(function (p) { return p.hp === model; })[0];
     if (!m) return null;
-    var HIT = 0.8, BACK = 3.4;
+    var HIT = 0.9, LOSE = 2.5, DIE = 3.5, period = model === 3 ? 5.4 : 4.2;
     return {
-      x: m.x, y: m.y, mark: [m.x, m.y, 33], hole: 100, zoom: 1.4, period: 4.2, cast: [m], ring: false,
+      x: m.x, y: m.y, hole: 150, zoom: 1.2, period: period, cast: [m], ring: false,
       title: title, text: text, chips: [['Puan topu', count], ['Hak', '3']],
-      sounds: [[HIT, 440 + model * 60, 0.2], [HIT + 0.15, 700, 0.08], [HIT + 0.3, 880, 0.08], [HIT + 0.45, 1050, 0.1]],
-      impacts: [[HIT, 1]],
+      sounds: [[HIT, 180, 0.3, 'square'], [HIT + 0.25, 700, 0.08], [HIT + 0.35, 880, 0.08], [HIT + 0.45, 1050, 0.1]].concat(model === 3 ? [[DIE, 70, 0.4]] : []),
+      impacts: model === 3 ? [[HIT, 1], [DIE, 1.4]] : [[HIT, 1]],
       draw: function (k, t) {
-        var u = t - HIT, fade = 1 - smooth((t - BACK) / 0.4);
-        spots.forEach(function (s, i) {
-          var v = clamp((u - i * 0.07) / 0.5), e = smooth(v);
-          if (!v || !fade) return;
-          k.peg({ type: s[2] || 'n', hp: 2, col: i % 2 ? 3 : 2, r: 15, x: m.x + s[0] * e, y: m.y + s[1] * e - Math.sin(v * Math.PI) * 26 }, { pop: (0.4 + 0.6 * back(v)) * fade });
-        });
-        var hot = u > 0 ? Math.max(0, 1 - u / 0.6) : 0;
-        k.peg(m, { col: u > 0 && t < BACK ? 2 : 3, burst: hot, pop: 1 + 0.3 * Math.sin(hot * Math.PI) });
-        k.ring(m.x, m.y, u / 0.5, 70);
-        if (u < 0.45) k.comet(function (v) { return v < HIT ? { x: m.x - 75 * (1 - v / HIT), y: m.y + 150 * (1 - v / HIT) } : { x: m.x + (v - HIT) * 160, y: m.y - (v - HIT) * 320 }; }, t);
+        var u = t - HIT, dead = model === 3 && t >= DIE, ball = { x: m.x - 70 + t / HIT * 70, y: m.y + 130 - t / HIT * 130 };
+        var shoot = function (list, start) {
+          list.forEach(function (s, i) {
+            var v = clamp((t - start - i * 0.07) / 0.32);
+            if (v) drawEject(k.g, m, { x: m.x + s[0], y: m.y + s[1], type: s[2] || 'n', hp: 2, col: i % 2 ? 3 : 2 }, v, function (p) { k.peg(p, { pop: p.pop }); });
+          });
+        };
+        shoot(spots, HIT + 0.22);
+        if (dead) { shoot([[86, -37], [-86, -37], [64, 37], [-64, 37]], DIE + 0.05); drawBurst(k.g, m.x, m.y, '#D92A2F', t - DIE); }
+        else {
+          var hot = u > 0 ? Math.max(0, 1 - u / 0.8) : 0;
+          k.peg(m, { col: model === 3 && t > 3 ? 0 : t > LOSE ? 2 : 3, burst: hot, die: model === 3 && t > 3 ? 1 : 0, look: t < HIT + 0.4 ? { x: m.x - 70 + t * 80, y: m.y + 130 - t * 150 } : null });
+        }
+        k.ring(m.x, m.y, u / 0.45, 55);
+        if (u < 0.3) k.comet(function (v) { return { x: m.x - 70 + v / HIT * 70, y: m.y + 130 - v / HIT * 130 }; }, t);
+        k.text(t < HIT ? 'Top içinden geçerse' : t < LOSE ? 'yeni toplar fışkırır' : model === 3 && t > 3 ? 'hakkı bitince patlayıp saçar' : 'bir dişini, yani bir hakkını yitirir', m.x, m.y - 93, 11, PAPER);
       }
     };
   } };
 }
 
+// tanıtım sahneleri bölümün kendisinde değil, her özellik için kurulmuş temiz bir dizilişte oynar
+function peg(x, y, type, col) { return { x: 180 + x, y: 250 + y, r: 15, type: type || 'n', hp: type === 'h' ? 2 : 1, col: col || 2, pop: 1, cool: 0 }; }
+var DEMO = {
+  bomb: [function () { return [peg(0, -15, 'b'), peg(-52, -35), peg(0, -73, 'h'), peg(52, -35, 'n', 3), peg(-52, 20, 'n', 3), peg(52, 20), peg(-110, -15), peg(110, -15, 'n', 3)]; }, 1.05],
+  split: [function () { return [peg(0, 20, 's'), peg(-60, -60), peg(-35, -75, 'n', 3), peg(0, -80), peg(0, -45, 'n', 3), peg(35, -75), peg(60, -60, 'n', 3)]; }, 1.05],
+  hard: [function () { return [peg(0, 0, 'h')]; }, 1.5],
+  multi1: [function () { return [Object.assign(peg(0, 10, 'm'), { r: 23, hp: 1, col: 3 })]; }, 1.2],
+  multi2: [function () { return [Object.assign(peg(0, 0, 'm'), { r: 23, hp: 2, col: 3 })]; }, 1.2],
+  multi3: [function () { return [Object.assign(peg(0, 0, 'm'), { r: 23, hp: 3, col: 3 })]; }, 1.2]
+};
+
 var FEATURES = [
   multiplierScene(1, 'Çoğaltıcı', 'İçinden top geçince yeni puan topları fırlatır. Bunlar tek bir öbekte toplanır.', '5–7',
     [[43, -74], [86, -74], [64, -37], [21, -37], [107, -37]]),
-  multiplierScene(2, 'Mor çoğaltıcı', 'Topları kendi çevresine dizer. Toplarken makineye değersen yeniden üretir.', '6–10',
+  multiplierScene(2, 'Hırçın çoğaltıcı', 'Topları kendi çevresine dizer. Toplarken makineye değersen yeniden üretir.', '6–10',
     [[86, 0], [43, -74], [-43, -74], [-86, 0], [-43, 74], [43, 74]]),
-  multiplierScene(3, 'Kırmızı çoğaltıcı', 'Dibine sık toplar ve sert engel koyar. Parçalanırken etrafa top saçar.', '9–12',
+  multiplierScene(3, 'Azılı çoğaltıcı', 'Dibine sık toplar ve sert engel koyar. Parçalanırken etrafa top saçar.', '9–12',
     [[43, 0], [-43, 0], [21, -37], [-21, -37], [43, 74, 'h'], [-43, 74, 'h'], [86, 0], [-86, 0]]),
   { id: 'bomb', find: function (w) {
     var b = pick(ofType(w, 'b'), function (p) { return blastPlan(w.pegs, p.x, p.y, p).length * 100 + central(p) / 10; });
@@ -266,14 +284,20 @@ export function createIntro(env) {
     for (var i = 0; i < FEATURES.length; i++) {
       if (s[FEATURES[i].id]) continue;
       var sc = FEATURES[i].find(w);
-      if (sc) { sc.id = FEATURES[i].id; return sc; }
+      if (!sc) continue;
+      var d = DEMO[FEATURES[i].id];
+      if (d) {
+        var list = d[0](); sc = FEATURES[i].find(Object.assign({}, w, { pegs: list }));
+        sc.stage = list; sc.x = 180; sc.y = 250; sc.zoom = d[1]; sc.hole = 145 / d[1];
+      }
+      sc.id = FEATURES[i].id; return sc;
     }
     return null;
   }
   function home() { return { fx: 180, fy: env.WH() / 2, x: 180, y: env.WH() / 2, z: 1 }; }
   function goal(sc) { return { fx: sc.x, fy: sc.y, x: 180, y: env.WH() * 0.36, z: sc.zoom }; }
   function camera() {
-    if (!scene) return null;
+    if (!scene || scene.stage) return null;
     var a = from, b = goal(scene), k = smooth(t / IN);
     if (out >= 0) { a = goal(scene); b = home(); k = smooth(out / OUT); }
     var c = { fx: mix(a.fx, b.fx, k), fy: mix(a.fy, b.fy, k), x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), z: mix(a.z, b.z, k) };
@@ -293,6 +317,7 @@ export function createIntro(env) {
   function tools() {
     var g = env.g(), k = env.kit;
     return {
+      g: g, text: k.text,
       disc: k.disc,
       peg: function (p, over) { k.peg(Object.assign({}, p, { pop: 1 }, over)); },
       regrow: function (p, time) { var u = (time - (scene.period - 0.5)) / 0.4; if (u > 0) k.peg(Object.assign({}, p, { pop: Math.max(0, back(clamp(u))) })); },
@@ -481,21 +506,28 @@ export function createIntro(env) {
     tap: function () {
       if (!scene || out >= 0 || t < 0.7) return;
       mark(scene.id); env.tone(660, 0.08, 0.05);
-      var cam = camera(), sc = next();
+      var cam = camera() || home(), sc = next();
       if (sc) start(sc, cam); else out = 0;
     },
     draw: function (place) { // place(cam): dünyayı kameraya göre ayarlar, place(null): ekrana döner
       if (!scene) return;
-      var g = env.g(), cam = camera(), WH = env.WH();
+      var g = env.g(), cam = scene.stage ? goal(scene) : camera(), WH = env.WH();
       place(cam);
       var shade = g.createRadialGradient(scene.x, scene.y, scene.hole, scene.x, scene.y, scene.hole + 26);
       shade.addColorStop(0, 'rgba(20,20,43,0)'); shade.addColorStop(1, 'rgba(20,20,43,' + 0.84 * dim() + ')');
-      g.fillStyle = shade; g.fillRect(-720, -WH, 1800, WH * 3);
-      lockOn(g);
+      var st = scene.stage;
+      g.fillStyle = st ? 'rgba(20,20,43,' + 0.97 * dim() + ')' : shade; g.fillRect(-720, -WH, 1800, WH * 3);
+      if (st) { // çerçeveli sahne: dışarı taşan hiçbir şey görünmez
+        var hw = 150 / scene.zoom, hh = 135 / scene.zoom;
+        g.save(); g.globalAlpha *= dim(); g.fillStyle = env.kit.color(0);
+        env.kit.round(scene.x - hw, scene.y - hh, hw * 2, hh * 2, 22); g.fill(); g.clip();
+      } else lockOn(g);
       // kapanırken parçalar yerli yerinde durur
       var k = tools();
       try {
+        if (st) st.forEach(function (p) { if (scene.cast.indexOf(p) < 0) k.peg(p); });
         if (out >= 0) scene.cast.forEach(function (p) { k.peg(p); }); else scene.draw(k, local());
+        if (st) g.restore();
         place(null);
         card(cam);
       } catch (e) { // gösteride hata olursa oyun donmasın: tanıtım atlanır
