@@ -2,10 +2,35 @@
 // Kayıp ekranı (death.js) gibi: her şey geçen süreden (t) hesaplanır, saklanan parçacık yoktur, duraklatınca aynen donar.
 var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4', GOLD = '#FFC93C', AMBER = '#F2A900', HOT = '#FFF3B0', RED = '#E5432F';
 export var PRAISE = [
-  ['Ucu ucuna!', 'Son anda!', 'Geçtin ya, ona bak!'],
-  ['Güzel atış!', 'Eline sağlık!', 'İşte bu!'],
-  ['Kusursuz!', 'Usta işi!', 'Bu nasıl nişan?!']
+  ['Ucu ucuna!', 'Son anda!', 'Geçtin ya, ona bak!', 'Kıl payı yırttın!', 'Zar zor ama oldu!', 'Ter döktürdün!', 'Olsun, galibiyet galibiyettir.', 'Kimse görmeden devam!'],
+  ['Güzel atış!', 'Eline sağlık!', 'İşte bu!', 'Temiz iş!', 'Bayağı iyiydi!', 'Isınıyorsun!', 'Bir yıldız daha vardı ha!', 'Sapan seni sevdi.'],
+  ['Kusursuz!', 'Usta işi!', 'Bu nasıl nişan?!', 'Efsanesin!', 'Hedefler neye uğradı!', 'Şov yaptın!', 'Parmak ısırttın!', 'Sapanın efendisi!', 'Say my name.', '10 puan Gryffindor’a!']
 ];
+// oynanışa göre yazılar; 'tek' mor çizilir
+export var SPECIAL_PRAISE = {
+  tek: ['Tek atış!', 'Bir top yetti!', 'Hepsi tek seferde!', 'Bu bir efsane!', 'Hasta la vista, baby.'],
+  sonTop: ['Son top kurtardı!', 'Cepte top kalmadı!', 'Nefesler tutuldu!', 'Son mermi, tam isabet!'],
+  iska: ['Iskaladın ama yırttın!', 'Boşa giden toplar affetti.', 'Havayı da güzel dövdün!', 'Nişan biraz gezdi ama olsun.'],
+  duvar: ['Engellerle kanka oldun!', 'Duvarlar seni bırakmadı.', 'O engele ne garezin vardı?', 'Kafayı vura vura geçtin!', 'You shall not pass!'],
+  seri: ['Zincirleme ustası!', 'Durdurulamadın!', 'Ne seriydi ama!', 'To infinity and beyond!'],
+  serizor: ['Seri güzeldi, gerisi eh.', 'Bir parladın, pir parladın!', 'O seri olmasa zordu.'],
+  kazanc: ['Cepler doldu!', 'Paraya para demedin!', 'Dükkân seni bekliyor!', 'My precious!'],
+  isabet: ['Hiç boş atış yok!', 'Her top yerini buldu!', 'Cetvelle mi attın?', 'Elementary, my dear Watson.'],
+  inat: ['Sonunda!', 'İnat kazandı!', 'Bölüm pes etti!'],
+  para: ['Takviye işe yaradı!', 'Paranın hakkını verdin!', 'Cüzdan ağladı ama oldu!']
+};
+// aynı gruptaki yazıların hepsi çıkmadan biri tekrar gelmez
+function pickPraise(key, lines) {
+  var seen = {};
+  try { seen = JSON.parse(localStorage.getItem('sapan-praise')) || {}; } catch (e) {}
+  var used = seen[key] || [], last = used[used.length - 1];
+  if (used.length >= lines.length) used = [];
+  var rest = lines.filter(function (s) { return used.indexOf(s) < 0 && s !== last; });
+  var s = rest[Math.floor(Math.random() * rest.length)];
+  seen[key] = used.concat(s);
+  try { localStorage.setItem('sapan-praise', JSON.stringify(seen)); } catch (e) {}
+  return s;
+}
 var SHOT = 0.65, FLIGHT = 0.44, BEAT = 0.52; // ilk atış, uçuş süresi, iki atış arası
 var POP = 0.7, GAP = 0.13; // artan topların yerinde patlayıp puana yazılması
 var SLOTS = [[-108, 20, 47, -0.2], [0, -8, 64, 0], [108, 20, 47, 0.2]]; // [x, y, yarıçap, eğim]; soldan sağa
@@ -27,9 +52,15 @@ export function createWin(kit) {
     var left = Math.min(d.left, d.total), stars = left >= need[2] ? 3 : left >= need[1] ? 2 : 1;
     var hit = [0, 1, 2].map(function (k) { return SHOT + FLIGHT + k * BEAT; }), balls = [];
     for (var i = 0; i < left; i++) balls.push({ i: i, at: POP + i * GAP });
-    var last = hit[stars - 1], lines = PRAISE[stars - 1];
+    var last = hit[stars - 1];
+    // uyan durumlardan biri seçilir, bir öncekiyle aynı tür gelmez; hiçbiri uymazsa yıldız yazısı
+    var tags = d.tags || [], prev = null;
+    try { prev = localStorage.getItem('sapan-kind'); } catch (e) {}
+    var pool = tags.filter(function (k) { return k !== prev; });
+    var kind = tags.indexOf('tek') >= 0 ? 'tek' : pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    try { localStorage.setItem('sapan-kind', kind || ''); } catch (e) {}
     R = { left: left, stars: stars, need: need, balls: balls, hit: hit, last: last,
-      done: Math.max(last + 0.6, left ? balls[left - 1].at + 0.3 : 0), line: lines[(d.level + left) % lines.length] };
+      done: Math.max(last + 0.6, left ? balls[left - 1].at + 0.3 : 0), kind: kind, line: kind ? pickPraise(kind, SPECIAL_PRAISE[kind]) : pickPraise(stars, PRAISE[stars - 1]) };
     return R;
   }
 
@@ -190,7 +221,10 @@ export function createWin(kit) {
       done += ch;
       if (!k2) continue;
       g.save(); g.translate(lx, (1 - back(k2)) * -26); g.globalAlpha = span(k2, 0, 0.35);
-      kit.text(ch, 0, 5, 40, INK, 'left'); kit.text(ch, 0, 0, 40, PAPER, 'left');
+      var epic = R.kind === 'tek', wave = epic ? Math.sin(t * 4 - c * 0.45) * 3 : 0;
+      kit.text(ch, 0, 6 + wave, 40, epic ? '#3B1670' : INK, 'left');
+      if (epic) { g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#3B1670'; g.textAlign = 'left'; g.strokeText(ch, 0, wave); }
+      kit.text(ch, 0, wave, 40, epic ? (c % 2 ? '#C79BFF' : '#E2CCFF') : PAPER, 'left');
       g.restore();
     }
     g.restore();

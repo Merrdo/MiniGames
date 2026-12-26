@@ -1,9 +1,9 @@
 // Elle tasarlanan bölümler. Kurallar: TASARIM-KILAVUZU.md
-// [top sayısı, satırlar]  o hedef · b bomba · s bölücü · h sert engel · 13 sütun, '|' satır ayırır
+// [top sayısı, satırlar, sık dizilişte satır aralığı]  o hedef · b bomba · s bölücü · h sert engel · 13 sütun, '|' satır ayırır
 export var LEVELS = {
-  1: [9, '..o.o.o.o.o..|.o.o.o.o.o.o.|..o.o.o.o.o..'],
-  2: [9, '......o......|....o.o.o....|..o.o.o.o.o..|.o.o.o.o.o.o.'],
-  3: [9, 'o...........o|.o.o.....o.o.|..o.o.o.o.o..|...o.o.o.o...'],
+  1: [9, '.o.o.o.o.o.o.|o.o.o.o.o.o.o|.o.o.o.o.o.o.|o.o.o.o.o.o.o|.o.o.o.o.o.o.', 36],
+  2: [9, '......o......|.....o.o.....|....o.o.o....|...o.o.o.o...|..o.o.o.o.o..|.o.o.o.o.o.o.|o.o.o.o.o.o.o', 36],
+  3: [9, 'o.o.......o.o|.o.o.....o.o.|o.o.o...o.o.o|.o.o.o.o.o.o.|..o.o.o.o.o..|...o.o.o.o...', 36],
   4: [8, '..b.o.o.o.b..|.o.o.o.o.o.o.|..o.o.b.o.o..|..b.o.o.o.b..'],
   5: [8, '.o.o.....o.o.|o.b.o...o.b.o|.o.o.o.o.o.o.|o.b.o...o.b.o|.o.o.....o.o.'],
   6: [9, '..b.o.o.o.b..|.o.o.o.o.o.o.|o.o.o.o.o.o.o|.o.b.o.o.b.o.|..o.o.b.o.o..'],
