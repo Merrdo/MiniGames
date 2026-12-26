@@ -3,6 +3,7 @@
 import { TAUNTS } from './taunts.js';
 import { ITEMS, ABILITIES, INVENTORY, SKINS } from './catalog.js';
 import { BOSS_RULES } from './boss.js';
+import { RAID } from './raid.js';
 import { RULES } from './rules.js';
 import { paintBall, owned, skin, off } from './skins.js';
 
@@ -156,15 +157,23 @@ export function openWiki(root, color, kit) {
           ['<i class="dot" style="background:#2FA45A"></i>Rahat', '1, 6, 11, 21…', 'nefes bölümü'],
           ['<i class="dot" style="background:#1780D0"></i>Normal', 'aradakiler', 'yavaş yavaş zorlaşır'],
           ['<i class="dot" style="background:#E5432F"></i>Zor', '8, 16, 24…', 'daha sıkı toplar'],
-          ['<i class="dot" style="background:#6236B8"></i>Boss', '21–40 arasında ara bölüm', 'köstebek']]) +
+          ['<i class="dot" style="background:#6236B8"></i>Ara boss', 'iki bölüm arasında', 'ganimet fırsatı']]) +
         p('İlk 99 bölüm tek tek elle tasarlandı. Aynı bölüm her açılışta aynı dizilir.')),
-      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['24+', 'Ara boss']])),
+      block('Yeni özellikler', '', table(['Bölüm', 'Gelen'], [['4', 'Bomba'], ['7', 'Bölücü'], ['11', 'Sert engel'], ['21–40', 'Köstebek (ara boss)']])),
       block('Yıldızlar', '', table(['Yıldız', 'Gereken'], [['★★★', 'bölüm toplarının en az yarısı artsın'], ['★★', 'en az çeyreği artsın'], ['★', 'bölümü bitirmek yeter']]))
     ].join(''); }],
 
-    ['Boss', function () { return block('Köstebek', 'Ara boss', table(['Kural', 'Nasıl'], [
-      ['Ne zaman', '21–40 alanında, iki bölümün arasında'], ['Hedef', 'hazırlanıyor'], ['Ganimet', econ.boss + ', ya hep ya hiç'],
-      ['Kaçarsa', 'sıradaki bölüme geçilir; alan bitmeden dönebilir'], ['Engel', '16 delik']])); }],
+    ['Boss', function () {
+      return [
+        block('Köstebek baskını', 'Ara boss', chips([['Bölge', '21–40'], ['Top', RAID.balls], ['Hedef', RAID.goal + ' köstebek'], ['Ödül', RAID.coins + ' + ' + RAID.irons + ' balyoz']]) +
+          steps(['<b>Kapıyı kendisi çalar.</b> Bir bölümü geçince, sıradaki bölümden önce çıkabilir.',
+            '<b>Toprak titreyince nişan al.</b> Köstebek birazdan oradan çıkacak.',
+            '<b>Toplar bitmeden ' + RAID.goal + ' köstebek vur.</b>',
+            '<b>Kazansan da kaybetsen de</b> sıradaki bölüme geçersin.'])),
+        block('Ne zaman çıkar?', '', p('İlk 20 bölümde boss yoktur. Her boss kendi 20’lik bölgesinde yaşar; bölgenin ne başında ne sonunda çıkar.') +
+          p('Kaçırırsan aynı bölgede tekrar gelebilir ama garantisi yoktur. Bir kez yenersen o bölgede bir daha gelmez.'))
+      ].join('');
+    }],
 
     ['Laflar', function () { return block('Kayıp yazıları', TAUNTS.reduce(function (n, t) { return n + t.lines.length; }, 0) + ' laf',
         p('Bölümü kaybedince ekranda çıkan yazı, nasıl kaybettiğine göre seçilir. Bir gruptaki yazılar bitmeden aynısı tekrar gelmez.') +
@@ -178,11 +187,11 @@ export function openWiki(root, color, kit) {
           ['Sert engeli kırmak', '%' + pct, '+' + COIN],
           ['Yeni bölümü bitirmek', '%100', 'puan ÷ ' + econ.part + ', en çok ' + econ.cap],
           ['Artan her bölüm topu', '%100', '+' + econ.ball + ' puan (≈' + econ.ball / econ.part + ' para)'],
-          ['Boss’u ilk kez yenmek', '%100', econ.boss],
+          ['Ara boss’u yenmek', '%100', RAID.coins + ' + ' + RAID.irons + ' balyoz'],
           ['Eski bölümü tekrar', '%100', 'puan ÷ ' + econ.oldPart + ', en çok ' + econ.oldCap],
           ['Bölümü kaybetmek', '—', '0 (düşen paralar kalır)']]) +
         p('Artan top bonusu da üst sınıra dahildir. Hedef, bomba, bölücü ve kılıç para düşürmez; yalnızca puan verir.')),
-      block('Puan nasıl toplanır?', '', table(['Olay', 'Puan'], [['Engel kırmak', '10 × seri (en çok 200)'], ['Boss: kılıca vurmak', 20], ['Boss: kılıç kırmak', 100], ['Boss: kafaya hasar', 60], ['Boss: kafa düşürmek', 500]])),
+      block('Puan nasıl toplanır?', '', table(['Olay', 'Puan'], [['Engel kırmak', '10 × seri (en çok 200)'], ['Köstebek vurmak', '100 × seri']])),
       block('Nereye harcanır?', 'Dükkan', table(['Ürün', 'Fiyat'], ITEMS.map(function (i) { return [i.name, i.price]; }).concat(ABILITIES.map(function (a) { return [a.name, a.price]; }), SKINS.filter(function (s) { return s.price; }).map(function (s) { return [s.name + ' kaplama', s.price]; }))))
     ].join(''); }],
 
