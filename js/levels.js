@@ -201,7 +201,6 @@ export var LEVELS = {
   198: [8, '..o.h...h.o..|.o.o.h.h.o.o.|..o.h.h.h.o..|.o.b.h.h.b.o.|o.o.z.h.z.o.o|.o.o.h.h.o.o.|..o.h.h.h.o..|.o.s.h.h.o.o.|..o.h...h.o..', 36],
   199: [7, 'h.o.o.o.o.o.h|.o.o.o.o.o.o.|h.h.h...h.h.h|.o.h.....h.o.|o.o.......z.o|.h.o.....o.h.|h.b.o...o.b.h|.o.o.o.o.o.o.|h.o.h.s.h.o.h', 36],
   200: [7, '.o.o.o.o.o.o.|o.o.o.s.o.o.o|.o.o.z.z.o.o.|b.o.b.s.b.o.b|.o.h.o.o.h.o.|h.h.h.h.h.h.h|.h.h.h.h.h.h.|..h.h.h.h.h..|.....h.h.....', 36],
-  201: [9, 'o.o.o...o.o.o|.o.o.....o.o.|o.o.o.f.o.o.o|.o.o.f.f.o.o.|o.o.o.f.o.o.o|.o.o.....o.o.'],
 };
 
 // Özel (temalı) bölümler. Bu dizilişlerde r kırmızı · y sarı · k siyah hedef

@@ -1,4 +1,3 @@
-import { torchImage } from './alev.js';
 import { CATEGORIES, INVENTORY, ITEMS, ABILITIES, SKINS } from './catalog.js';
 import { devOn } from './dev.js';
 import { paintBall, ballImage, owned, off, active, skin } from './skins.js';
@@ -34,7 +33,7 @@ export function openShop(root, color, have, onClosing) { // have: bölümdeki to
   var wallet = el.querySelector('.wallet b'), note = el.querySelector('.note'), goods = el.querySelector('.goods');
 
   var picked = skin(), stage = null, born = 0;
-  function art(k) { return k === 'torch' ? torchImage() : ballImage(k === 'iron' ? 'iron' : skin()); }
+  function art(k) { return ballImage(k === 'iron' ? 'iron' : skin()); }
   function pile(i) {
     var img = art(i.gives), s = i.r * 160 / 54; // resimdeki topun yarıçapı 54/160
     return '<svg viewBox="0 0 ' + i.box + ' 100">' + i.spots.map(function (p) {

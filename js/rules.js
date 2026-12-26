@@ -15,7 +15,7 @@ export function blastPlan(pegs, x, y, skip) {
   while (queue.length) {
     var f = queue.shift();
     pegs.forEach(function (p) {
-      if (p.dead || p.type === 'm' || p.wait > 0 || p.fire || done.indexOf(p) >= 0 || Math.hypot(p.x - f.x, p.y - f.y) >= RULES.bomb.radius) return;
+      if (p.dead || p.type === 'm' || p.wait > 0 || done.indexOf(p) >= 0 || Math.hypot(p.x - f.x, p.y - f.y) >= RULES.bomb.radius) return;
       done.push(p);
       var breaks = p.hp <= RULES.bomb.damage;
       out.push({ p: p, wave: f.wave, breaks: breaks });
