@@ -75,16 +75,82 @@ export function drawOrb(g, p, r, shadow, clock) {
   });
   g.restore();
 }
+// içeriğin kendi yüzeyindeki buzlanma: hafif buz rengi, kenardan içeri yürüyen kırağı, iki ince buz dalı. k: 0..1
+function frost(g, R, k, face) {
+  if (k <= 0) return;
+  g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
+  g.fillStyle = 'rgba(143,227,255,' + 0.13 * k + ')'; g.fillRect(-R, -R, 2 * R, 2 * R);
+  var rim = g.createRadialGradient(0, 0, R * (1 - 0.34 * k), 0, 0, R);
+  rim.addColorStop(0, 'rgba(232,250,255,0)'); rim.addColorStop(1, 'rgba(232,250,255,' + 0.7 * k + ')');
+  g.fillStyle = rim; g.fillRect(-R, -R, 2 * R, 2 * R);
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = R * 0.065; g.lineCap = 'round'; g.beginPath();
+  (face ? [[-0.55, 0.36]] : [[2.35, 0.48], [-0.55, 0.36]]).forEach(function (f) { // [açı, boy]
+    var cx = Math.cos(f[0]), cy = Math.sin(f[0]), len = R * f[1] * k;
+    function at(d, side) { return [cx * (R - d) - cy * side, cy * (R - d) + cx * side]; }
+    function line(a, b) { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
+    line(at(0, 0), at(len, 0));
+    [0.35, 0.68].forEach(function (m) { [-1, 1].forEach(function (side) { line(at(len * m, 0), at(len * (m + 0.2), side * len * 0.24 * (1 - m * 0.4))); }); });
+  });
+  g.stroke();
+  g.restore();
+}
+
+// donmuş çoğaltıcı: kırık yüzlü, simetrik olmayan buz kütlesi. Buz alttan yukarı yürür, sonra üstünden bir kez ışık geçer.
+var BLOCK = [[-32, 31], [-34, 22], [-28, 17], [-30, 2], [-26, -4], [-27, -17], [-18, -22], [-13, -29], [-2, -27], [8, -31], [18, -24], [20, -20], [28, -12], [26, -2], [31, 8], [28, 17], [35, 23], [32, 31], [21, 34], [8, 31], [-7, 35], [-20, 32]];
+var HOLE = [[-20, -3], [-17, -13], [-8, -19], [3, -20], [13, -16], [19, -8], [21, 3], [17, 13], [9, 19], [-3, 21], [-13, 17], [-20, 8]];
+function frozenMachine(g, p, k, age) {
+  g.scale(k, k);
+  function quad(a, b, c, d) { g.quadraticCurveTo(a, b, c, d); }
+  function add(pts) { pts.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); g.closePath(); }
+  function body() { g.beginPath(); add(BLOCK); add(HOLE); }
+  function face(c, pts) { g.fillStyle = c; path(g, pts); g.fill(); }
+  function line(c, w, pts) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); g.stroke(); }
+  var u = clamp(age / 0.7), e = u * u * (3 - 2 * u), top = 47 - 81 * e, jag = 1 - e;
+  g.save();
+  if (u < 1) { // donma cephesi kırık kırık ilerler
+    g.beginPath(); add([[-42, 44], [-42, top], [-29, top - 6 * jag], [-18, top + 3 * jag], [-7, top - 4 * jag], [5, top + 5 * jag], [17, top - 5 * jag], [28, top + 2 * jag], [42, top - 3 * jag], [42, 44]]); g.clip();
+  }
+  frost(g, 21, e, true);
+  body(); g.fillStyle = '#BEEEFF'; g.fill('evenodd');
+  g.save(); body(); g.clip('evenodd');
+  face('#E4F9FF', [[-27, -17], [-13, -29], [-2, -27], [-8, -19], [-17, -13], [-20, -3], [-30, 2]]); // ışık alan yüzler
+  face('#E4F9FF', [[-2, -27], [8, -31], [18, -24], [3, -20]]);
+  face('#94D8F7', [[28, -12], [26, -2], [31, 8], [28, 17], [17, 13], [21, 3], [19, -8]]); // gölge yüzler
+  face('#94D8F7', [[-30, 2], [-20, 8], [-13, 17], [-28, 17]]);
+  face('#7CCBF0', [[-34, 22], [-19, 26], [-7, 23], [-7, 35], [-32, 31]]); // taban: kırık ön yüz
+  face('#5FB8E8', [[-7, 23], [12, 27], [8, 31], [-7, 35]]);
+  face('#7CCBF0', [[12, 27], [35, 23], [32, 31], [21, 34], [8, 31]]);
+  line('#FFFFFF', 1.8, [[-34, 22], [-19, 26], [-7, 23], [12, 27], [35, 23]]);
+  line('#2477C9', 1.3, [[26, -2], [21, 1], [24, 7], [20, 10]]); // çatlaklar
+  line('#2477C9', 1.3, [[-20, 32], [-17, 27], [-21, 23], [-16, 20]]); line('#2477C9', 1, [[-17, 27], [-12, 28]]);
+  g.fillStyle = '#FFFFFF'; [[-25, 9, 1.8], [-23, 14, 1], [23, -13, 1.2], [19, 29, 1.6]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, TAU); g.fill(); }); // hapsolmuş kabarcık
+  var sweep = (age - 0.7) / 0.45;
+  if (sweep > 0 && sweep < 1) { var x = -55 + 110 * sweep; face('rgba(255,255,255,.75)', [[x, -36], [x + 11, -36], [x - 9, 38], [x - 20, 38]]); }
+  g.restore();
+  body(); g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke();
+  line('#FFFFFF', 2.6, [[-24, -7], [-23, -15], [-17, -19]]);
+  [[[-39, 34], [-37, 27], [-31, 29], [-30, 35]], [[29, 35], [32, 29], [39, 30], [38, 35]]].forEach(function (c) { // dipte kopmuş parçalar
+    face('#BEEEFF', c); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke();
+  });
+  g.restore();
+  if (p.hp < 2 || u < 1) return; // boynuzlar buz tepeye varana dek makinenin kendisininkiler
+  var long = p.hp === 3, w = long ? 6 : 5.5, h = long ? 15 : 10, bend = long ? -4 : 0;
+  [-1, 1].forEach(function (side) {
+    g.save(); g.scale(side, 1); g.translate(18, -21); g.rotate(long ? 0.72 : 0.68);
+    g.beginPath(); g.moveTo(-w, 0); quad(-w * 0.7, -h * 0.75, bend, -h); quad(w, -h * 0.5, w, 0); quad(0, 3, -w, 0); g.closePath();
+    g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke();
+    g.restore();
+  });
+}
+
 // buz kabuğu: içeriğin kendi gövde ölçüsüne oturur (yol, gövde yarıçapı 24 kabul edilerek çizildi)
 export function drawShell(g, p, r, clock) {
   var age = clock - (p.iceAt || 0); if (age < 0) return;
   var u = clamp(age / 0.3), o = over(u), bomb = p.type === 'b', R = bomb ? r * 14 / 15 : r, s = R / 24 * (1.3 - 0.3 * o);
-  g.save(); g.translate(p.x, p.y + (bomb ? r * 2 / 15 : 0)); g.lineJoin = g.lineCap = 'round'; g.globalAlpha *= u;
-  if (p.type === 'm') { // çoğaltıcının yüzü kapanmaz: başında kırağı takkesi
-    g.beginPath(); g.arc(0, 0, r + 1, Math.PI * 1.15, Math.PI * 1.85); g.quadraticCurveTo(0, -r * 0.55, Math.cos(Math.PI * 1.15) * (r + 1), Math.sin(Math.PI * 1.15) * (r + 1));
-    g.fillStyle = ICE; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke(); g.restore(); return;
-  }
+  g.save(); g.translate(p.x, p.y + (bomb ? r * 2 / 15 : 0)); g.lineJoin = g.lineCap = 'round'; if (p.type !== 'm') g.globalAlpha *= u;
+  if (p.type === 'm') { frozenMachine(g, p, r / 23 * 0.93, age); g.restore(); return; }
   g.scale(s, s);
+  frost(g, p.type === 'h' ? 24 * (r + 2) / r : 24, clamp(age / 0.5));
   function curve(c) { g.bezierCurveTo(c[0], c[1], c[2], c[3], c[4], c[5]); }
   function quad(c) { g.quadraticCurveTo(c[0], c[1], c[2], c[3]); }
   g.beginPath(); // dış çizgi: yuvarlak tepe, altta sarkıtlar
