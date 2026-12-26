@@ -407,6 +407,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (b.y < r + 112) { b.y = r + 112; b.vy = Math.abs(b.vy) * (b.iron ? 0.35 : 0.8); hit = true; }
     return hit;
   }
+  var flag = null; // seri ödülü yazısı
   function damage(p) {
     if (p.dead) return;
     p.cool = 0.12;
@@ -417,7 +418,7 @@ export function createSapan(root, onExit, start, onHome) {
     pops.push({ x: p.x, y: p.y, t: 0, v: 10 * Math.min(combo, 20) });
     topCombo = Math.max(topCombo, combo);
     var extra = ECON.chain[combo]; // uzun seri ödülü
-    if (extra) { score += extra; pops.push({ x: p.x, y: p.y - 24, t: 0, word: 'seri ' + combo + '! +' + extra }); shake = Math.max(shake, 6); tone(520 + combo * 30, 0.18, 0.09, 'triangle', 0.05); }
+    if (extra) { score += extra; flag = { s: 'seri ' + combo + '!', v: '+' + extra, t: 0 }; shake = Math.max(shake, { 5: 4, 10: 6, 15: 8 }[combo]); tone(520 + combo * 30, 0.18, 0.09, 'triangle', 0.05); }
     var col = p.type === 'b' ? INK : p.type === 's' ? PAPER : theme()[p.col];
     for (var i = 0; i < 9; i++) {
       var a = i / 9 * TAU + Math.random() * 0.5, s = 90 + Math.random() * 150;
@@ -426,7 +427,6 @@ export function createSapan(root, onExit, start, onHome) {
     rings.push({ x: p.x, y: p.y, t: 0, c: PAPER, to: 32 });
     tone(330 * Math.pow(2, [0, 2, 4, 7, 9][(combo - 1) % 5] / 12 + Math.min(2, Math.floor((combo - 1) / 5))), 0.18, 0.09);
     buzz(7);
-    shake = Math.min(7, shake + 1.2);
     if (p.type === 'h' && Math.random() < coinChance()) dropCoin(p.x, p.y);
     if (p.type === 'n' && SPECIAL[level] && SPECIAL[level].art && (p.col === 3 || p.col === 4)) goldLetter(p.col);
     if (p.type === 'b') fuses.push({ x: p.x, y: p.y, t: RULES.bomb.fuse });
@@ -483,15 +483,27 @@ export function createSapan(root, onExit, start, onHome) {
     });
   }
   // sonuç ekranı: puan şeridinden cüzdan kartına paralar uçar; dönen değer cüzdana varan miktar
-  function payout(cardY, dy, points, note, amount, t0) {
+  function payout(cardY, dy, points, note, amount, t0, rank) {
     var y = cardY + dy, t = stateT - t0 - 0.45, n = amount ? Math.min(10, Math.ceil(amount / 10)) : 0, landed = 0, i;
     var show = Math.max(0, Math.min(1, (stateT - t0) / 0.3));
     for (i = 0; i < n; i++) if (t >= i * 0.09 + 0.5) landed++;
     g.save(); g.globalAlpha *= show;
-    g.fillStyle = 'rgba(20,20,43,.55)'; round(WW / 2 - 132, y - 10, 264, 20, 10); g.fill();
-    text(points + ' puan ' + note + '  →  +' + amount + ' para', WW / 2, y + 1, 12, PAPER, 'center', 700);
+    if (rank === undefined) {
+      g.fillStyle = 'rgba(20,20,43,.55)'; round(WW / 2 - 132, y - 10, 264, 20, 10); g.fill();
+      text(points + ' puan ' + note + '  →  +' + amount + ' para', WW / 2, y + 1, 12, PAPER, 'center', 700);
+    } else { // puan + yıldıza göre kazanç oranı basamakları
+      text(String(points), WW / 2 - 84, y + 1, 22, PAPER, 'right'); text('puan', WW / 2 - 80, y + 3, 11, PAPER, 'left', 600);
+      ['★ %15', '★★ %20', '★★★ %30'].forEach(function (s, c) {
+        var x = WW / 2 - 44 + c * 60, on = c === rank;
+        g.fillStyle = on ? '#FFC93C' : 'rgba(20,20,43,.55)'; round(x, y - 11, 56, 24, 12); g.fill();
+        g.save(); if (!on) g.globalAlpha *= 0.45; text(s, x + 28, y + 2, 10, on ? INK : PAPER); g.restore();
+      });
+      if (rank < 0 || note === '· en çok') text(rank < 0 ? 'eski bölüm' : 'kazanç üst sınırda', WW / 2, y + 23, 10, PAPER, 'center', 600);
+    }
     g.restore();
-    return { value: n ? Math.round(amount * landed / n) : 0, fly: function () {
+    var hop = 0;
+    for (i = 0; i < n; i++) { var h = t - i * 0.09 - 0.5; if (h >= 0) hop = Math.max(hop, 1 - h / 0.14); }
+    return { hop: hop, value: n ? Math.round(amount * landed / n) : 0, fly: function () {
       for (var j = 0; j < n; j++) {
         var k = (t - j * 0.09) / 0.5;
         if (k <= 0 || k >= 1) continue;
@@ -710,6 +722,7 @@ export function createSapan(root, onExit, start, onHome) {
     pops.forEach(function (q) { q.t += dt; }); pops = pops.filter(function (q) { return q.t < 0.7; });
     comboT = Math.max(0, comboT - dt * 4);
     msgT = Math.max(0, msgT - dt);
+    if (flag && (flag.t += dt) > 1.1) flag = null;
     var counting = state === 'fly' && combo > 1;
     var say = counting ? 'x' + Math.min(combo, 20) : msgT > 0 && (shots > 0 || state !== 'aim') && state !== 'over' && state !== 'win' ? msg : '';
     if (say) {
@@ -843,8 +856,9 @@ export function createSapan(root, onExit, start, onHome) {
     var k = ease(at, 0.4); if (!k) return;
     var s = back(k); g.save(); g.translate(x, y); g.scale(s, s); paint(); g.restore();
   }
-  function card(x, y, at, big, small, icon, hot) { // puan / cüzdan kutusu
+  function card(x, y, at, big, small, icon, hot, bump) { // puan / cüzdan kutusu
     popIn(x, y, at, function () {
+      if (bump) g.scale(1 + bump * 0.09, 1 + bump * 0.09);
       g.fillStyle = INK; round(-66, -38, 132, 88, 22); g.fill();
       g.fillStyle = PAPER; round(-66, -44, 132, 88, 22); g.fill();
       icon(0, -23);
@@ -937,13 +951,16 @@ export function createSapan(root, onExit, start, onHome) {
       from: { x: WW / 2, y: launchY() }, slot: slot, bank: bank, each: r.left && bonus ? Math.round(bonus / r.left) : 0
     };
     finale.backdrop(stateT, o);
-    var t0 = Math.max(r.done, 2) + 0.2, add = Math.max(0, Math.min(1, (stateT - t0) / 0.6)); // yıldızlar oturduktan sonra
-    card(bank.x, bank.y, 1.2, stars - gain + Math.round(gain * add), gain && add ? '+' + gain + ' yıldız' : 'toplam yıldız', star);
+    var t0 = Math.max(r.done, 2) + 0.2, got = 0, hop = 0; // yıldızlar oturduktan sonra karta uçar
+    for (var j = 0; j < gain; j++) { var d = stateT - t0 - j * 0.16 - 0.45; if (d >= 0) { got++; hop = Math.max(hop, 1 - d / 0.18); } }
+    card(bank.x, bank.y, 1.2, stars - gain + got, gain && got ? '+' + got + ' yıldız' : 'toplam yıldız', star, false, hop);
     var capped = !old && Math.round(total * ECON.rate[r.stars - 1]) > earned;
-    var pay = payout(y + 218, 66, total, old ? '· eski bölüm' : capped ? '· en çok' : '· ' + ['%15’i', '%20’si', '%30’u'][r.stars - 1], earned, t0 + 0.9);
-    card(WW / 2 + 74, y + 218, 1.3, devOn() ? '∞' : coins - earned + pay.value, pay.value ? 'cüzdan +' + pay.value : 'cüzdan', coin);
-    if (gain && add && stateT < t0 + 1) { // yıldız kartından yükselen +3
-      var up = (stateT - t0); g.save(); g.globalAlpha = Math.min(1, up * 6, (1 - up) * 3); text('+' + gain, bank.x + 40, bank.y - 30 - up * 26, 22, '#FFC93C', 'center', 800); g.restore();
+    var pay = payout(y + 218, 66, total, old ? '· eski bölüm' : capped ? '· en çok' : '· ' + ['%15’i', '%20’si', '%30’u'][r.stars - 1], earned, t0 + 0.9, old ? -1 : r.stars - 1);
+    card(WW / 2 + 74, y + 218, 1.3, devOn() ? '∞' : coins - earned + pay.value, pay.value ? 'cüzdan +' + pay.value : 'cüzdan', coin, false, pay.hop);
+    for (var m = 0; m < gain; m++) {
+      var k = (stateT - t0 - m * 0.16) / 0.45; if (k <= 0 || k >= 1) continue;
+      var e = k * k, sx = WW / 2 + (m - (gain - 1) / 2) * 90;
+      g.save(); g.translate(sx + (bank.x - sx) * e, y + (bank.y - 23 - y) * e - Math.sin(k * Math.PI) * 40); g.scale(1.8 - 0.8 * k, 1.8 - 0.8 * k); star(0, 0); g.restore();
     }
     pay.fly();
     finale.draw(stateT, o);
@@ -977,7 +994,14 @@ export function createSapan(root, onExit, start, onHome) {
       g.strokeStyle = q.c; g.lineWidth = 5 * (1 - k) + 0.01; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
     });
     bits.forEach(function (q) { disc(q.x, q.y, q.r * (1 - q.t / 0.6), q.c); });
-    pops.forEach(function (q) { text(q.word || '+' + q.v, q.x, q.y - 14 - q.t * 46, Math.max(1, 15 * Math.min(1, (0.7 - q.t) * 5)), PAPER); });
+    pops.forEach(function (q) { text(q.word || '+' + q.v, q.x, q.y - 14 - q.t * 46, Math.max(1, 12 * Math.min(1, (0.7 - q.t) * 5)), PAPER); });
+    if (flag && (state === 'fly' || state === 'aim')) {
+      var fk = Math.min(1, flag.t / 0.18), fs = fk + Math.sin(fk * Math.PI) * 0.35;
+      g.save(); g.globalAlpha = Math.min(1, (1.1 - flag.t) * 4); g.translate(WW / 2, 170); g.scale(fs, fs);
+      g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = INK;
+      [[flag.s, 0, 36], [flag.v, 32, 22]].forEach(function (l) { g.font = '800 ' + l[2] + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText(l[0], 0, l[1]); text(l[0], 0, l[1], l[2], '#FFC93C'); });
+      g.restore();
+    }
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
@@ -1052,9 +1076,21 @@ export function createSapan(root, onExit, start, onHome) {
       if (boss) text(n + ' ' + (hunt.BOSSES[raid].unit || 'kafa'), 20, hy + 13, 12, PAPER, 'left', 600);
       else if (n > 0) { clearedAt = null; leftNote = n <= 5 ? 'son ' + n + ' hedef' : ''; if (leftNote) text(leftNote, 20, hy + 13, 13, PAPER, 'left', 700); }
       else if (leftNote) {
-        if (clearedAt === null) clearedAt = clock;
-        var wipe = Math.max(0, Math.min(1, (clock - clearedAt - 0.15) / 0.45));
-        if (wipe < 1) { g.save(); g.beginPath(); g.rect(0, hy, 20 + 110 * (1 - wipe), 28); g.clip(); text(leftNote, 20, hy + 13, 13, PAPER, 'left', 700); g.restore(); }
+        if (clearedAt === null) { clearedAt = clock; tone(1175, 0.14, 0.06, 'sine', 0.12); }
+        var age = clock - clearedAt, wipe = Math.max(0, Math.min(1, (age - 0.8) / 0.4));
+        if (wipe < 1) {
+          g.save(); g.beginPath(); g.rect(0, hy, 20 + 120 * (1 - wipe), 28); g.clip();
+          text(leftNote, 20, hy + 13, 13, PAPER, 'left', 700);
+          var pk = Math.min(1, age / 0.25), ps = pk + Math.sin(pk * Math.PI) * 0.25, dk = Math.max(0, Math.min(1, (age - 0.12) / 0.2));
+          g.translate(20 + g.measureText(leftNote).width + 13, hy + 13); g.scale(ps, ps);
+          disc(0, 0, 9.5, INK); disc(0, 0, 7.5, '#3FBF6F');
+          if (dk > 0) { // tik iki hamlede çizilir
+            var a = Math.min(1, dk * 2.5), b = Math.max(0, (dk - 0.4) / 0.6);
+            g.strokeStyle = PAPER; g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round';
+            g.beginPath(); g.moveTo(-3.8, 0.2); g.lineTo(-3.8 + 2.6 * a, 0.2 + 2.6 * a); if (b) g.lineTo(-1.2 + 5.2 * b, 2.8 - 5.4 * b); g.stroke();
+          }
+          g.restore();
+        }
       }
       g.restore();
     }

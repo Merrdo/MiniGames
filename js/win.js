@@ -80,8 +80,10 @@ export function createWin(kit) {
       var a = i / 5 * TAU - TAU / 4, b = a + TAU / 10;
       g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(b) * r * 0.52, Math.sin(b) * r * 0.52); g.closePath(); g.fill();
     }
-    g.lineCap = 'round'; g.strokeStyle = HOT; g.lineWidth = r * 0.09;
-    g.beginPath(); g.moveTo(-r * 0.56, -r * 0.19); g.lineTo(-r * 0.26, -r * 0.23); g.lineTo(-r * 0.14, -r * 0.5); g.stroke();
+    starPath(g, r * 0.83); g.lineWidth = r * 0.035; g.strokeStyle = 'rgba(255,255,255,.38)'; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.75)';
+    g.beginPath(); g.ellipse(-r * 0.33, -r * 0.2, r * 0.17, r * 0.065, -0.35, 0, TAU); g.fill();
+    g.beginPath(); g.arc(-r * 0.1, -r * 0.36, r * 0.045, 0, TAU); g.fill();
     if (white > 0) { g.globalAlpha *= white; starPath(g, r * 1.05); g.fillStyle = PAPER; g.fill(); g.globalAlpha /= white; }
   }
   function socket(g, r, shade) { // boş yuva
@@ -89,7 +91,7 @@ export function createWin(kit) {
     g.save(); g.translate(0, r * 0.1); starPath(g, r); g.lineWidth = r * 0.24; g.strokeStyle = INK; g.fillStyle = INK; g.stroke(); g.fill(); g.restore();
     starPath(g, r); g.lineWidth = r * 0.24; g.strokeStyle = INK; g.stroke(); g.fillStyle = shade; g.fill();
     g.fillStyle = 'rgba(20,20,43,.34)'; g.fill();
-    starPath(g, r * 0.78); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,246,228,.28)'; g.setLineDash([7, 7]); g.stroke(); g.setLineDash([]);
+    starPath(g, r * 0.66); g.fillStyle = 'rgba(255,246,228,.08)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,246,228,.14)'; g.stroke();
   }
   function glint(g, x, y, r) {
     if (r <= 0) return;
@@ -174,9 +176,10 @@ export function createWin(kit) {
       g.restore();
       if (!won && t > R.done) { // kaçan yıldız: kaç top daha artmalıydı
         var m = out3(span(t, R.done, 0.3)), miss = R.need[k] - R.left;
-        g.save(); g.translate(x, y + r * 0.95); g.scale(back(m), back(m));
-        g.fillStyle = INK; kit.round(-31, -13, 62, 26, 13); g.fill();
-        kit.orb(-16, 0, 7, 0); kit.text('+' + miss, 10, 1, 15, PAPER);
+        g.save(); g.translate(x, y + r * 1.2); g.scale(back(m), back(m));
+        g.fillStyle = INK; kit.round(-38, -12, 76, 26, 13); g.fill();
+        g.fillStyle = PAPER; kit.round(-38, -15, 76, 26, 13); g.fill();
+        kit.text(miss + ' top daha', 0, -1, 12, INK);
         g.restore();
       }
     });
