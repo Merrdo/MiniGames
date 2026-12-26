@@ -34,13 +34,11 @@ export var WAITING = [
   ['It’s alive!', 'Frankenstein', 'yeniden canlanan hedef gelirse'], ['Gotham’ın yeni kralı', 'Gotham', 'boss zafer ekranı yenilenince']
 ];
 // uyan repliklerin hepsi havuza girer; en son çıkan, başka seçenek varken tekrar gelmez
-export function pickQuote(side, c) {
-  var pool = QUOTES.filter(function (x) { return x.side === side && x.test(c); }).map(function (x) { return x.line; });
-  if (!pool.length || Math.random() >= 0.5) return null;
-  var key = 'sapan-quote-' + side, last = null;
-  try { last = localStorage.getItem(key); } catch (e) {}
-  if (pool.length > 1) pool = pool.filter(function (l) { return l !== last; });
-  var line = pool[Math.floor(Math.random() * pool.length)];
-  try { localStorage.setItem(key, line); } catch (e) {}
+export function pickQuote(side, c) { // aynı replik, o taraftaki son 5 sonuç içinde bir daha çıkmaz
+  var key = 'sapan-quote-' + side + '-son', past = [];
+  try { past = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
+  var pool = QUOTES.filter(function (x) { return x.side === side && past.indexOf(x.line) < 0 && x.test(c); }).map(function (x) { return x.line; });
+  var line = pool.length && Math.random() < 0.5 ? pool[Math.floor(Math.random() * pool.length)] : null;
+  try { localStorage.setItem(key, JSON.stringify(past.concat(line).slice(-5))); } catch (e) {}
   return line;
 }

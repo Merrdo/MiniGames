@@ -482,24 +482,6 @@ export function createSapan(root, onExit, start, onHome) {
       spinCoin(u * u * x + 2 * u * e * mx + e * e * tx, u * u * q.y + 2 * u * e * my + e * e * wy, 1.2 - 0.4 * e, f * 12);
     });
   }
-  // sonuç ekranı: puan şeridinden cüzdan kartına paralar uçar; dönen değer cüzdana varan miktar
-  function payout(cardY, dy, points, note, amount, t0) {
-    var y = cardY + dy, t = stateT - t0 - 0.45, n = amount ? Math.min(10, Math.ceil(amount / 10)) : 0, landed = 0, i;
-    var show = Math.max(0, Math.min(1, (stateT - t0) / 0.3));
-    for (i = 0; i < n; i++) if (t >= i * 0.09 + 0.5) landed++;
-    g.save(); g.globalAlpha *= show;
-    g.fillStyle = 'rgba(20,20,43,.55)'; round(WW / 2 - 132, y - 10, 264, 20, 10); g.fill();
-    text(points + ' puan ' + note + '  →  +' + amount + ' para', WW / 2, y + 1, 12, PAPER, 'center', 700);
-    g.restore();
-    return { value: n ? Math.round(amount * landed / n) : 0, fly: function () {
-      for (var j = 0; j < n; j++) {
-        var k = (t - j * 0.09) / 0.5;
-        if (k <= 0 || k >= 1) continue;
-        var e = k * k * (3 - 2 * k);
-        spinCoin(WW / 2 + 40 + 34 * e + Math.sin(e * Math.PI) * (j % 2 ? 26 : -8), y + (cardY - 24 - y) * e, 0.8, k * 10);
-      }
-    } };
-  }
   function blast(f) {
     if (f.strike) return strike(f);
     if (f.spawn) return spawn(f);
@@ -877,7 +859,7 @@ export function createSapan(root, onExit, start, onHome) {
     g.globalAlpha = a; text(boss ? boss.left() + ' kafa kaldı' : left.length + ' hedef kaldı', WW / 2, y + 170, 13, PAPER, 'center', 600); g.globalAlpha = 1;
     var c = 1 - Math.pow(1 - ease(2, 0.8), 3); // sayılar akarak dolar
     card(WW / 2 - 74, y + 232, 1.85, stars, 'toplam yıldız', star);
-    var pay = payout(y + 232, 58, score, Math.floor(score * ECON.lose) > comfort ? '· en çok' : '· %3’ü', comfort, 2.9);
+    var pay = convert(score, Math.floor(score * ECON.lose) > comfort ? 'en çok ' + comfort + ' para' : '%3’ü paraya', comfort, 2.4, y + 209, 1.5);
     card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : coins - comfort + pay.value, pay.value ? 'cüzdan +' + pay.value : 'cüzdan', coin);
     pay.fly();
   }
@@ -929,10 +911,9 @@ export function createSapan(root, onExit, start, onHome) {
       ball: function () { tone(988, 0.1, 0.07, 'sine'); }
     });
   }
-  function convert(points, rank, amount, t0, ty) {
+  function convert(points, label, amount, t0, ty, at) { // sonuç ve kayıp ekranı ortak
     var n = amount ? Math.min(10, Math.ceil(amount / 10)) : 0, landed = 0, i;
-    var show = ease(0.6, 0.3), part = ease(t0, 0.35), t = stateT - t0 - 0.35;
-    var full = !old && Math.round(points * ECON.rate[rank]) <= amount;
+    var show = ease(at, 0.3), part = ease(t0, 0.35), t = stateT - t0 - 0.35;
     g.save(); g.globalAlpha *= show;
     text(String(points), 20, 72, points > 9999 ? 22 : 28, PAPER, 'left'); // 5 hane bölüm yazısına taşmasın
     var wide = Math.max(90, g.measureText(String(points)).width + 36);
@@ -941,7 +922,7 @@ export function createSapan(root, onExit, start, onHome) {
     g.fillStyle = 'rgba(20,20,43,.55)'; round(20, 89, wide, 7, 3.5); g.fill();
     if (amount && part) { g.fillStyle = '#FFC93C'; round(20, 89, gw * part, 7, Math.min(3.5, gw * part / 2)); g.fill(); }
     g.globalAlpha *= part;
-    text(old ? 'eski bölüm' : full ? ['%15’i', '%20’si', '%30’u'][rank] + ' paraya' : 'en çok ' + amount + ' para', 20, 108, 12, '#FFC93C', 'left', 700);
+    text(label, 20, 108, 12, '#FFC93C', 'left', 700);
     g.restore();
     for (i = 0; i < n; i++) if (t >= i * 0.09 + 0.6) landed++;
     return { value: n ? Math.round(amount * landed / n) : 0, fly: function () {
@@ -964,7 +945,9 @@ export function createSapan(root, onExit, start, onHome) {
     finale.backdrop(stateT, o);
     var t0 = Math.max(r.done, 2) + 0.2, add = Math.max(0, Math.min(1, (stateT - t0) / 0.6)); // yıldızlar oturduktan sonra
     card(bank.x, bank.y, 1.2, stars - gain + Math.round(gain * add), gain && add ? '+' + gain + ' yıldız' : 'toplam yıldız', star);
-    var pay = convert(total, r.stars - 1, earned, t0 + 0.5, y + 195);
+    var full = !old && Math.round(total * ECON.rate[r.stars - 1]) <= earned;
+    var label = old ? 'eski bölüm' : full ? ['%15’i', '%20’si', '%30’u'][r.stars - 1] + ' paraya' : 'en çok ' + earned + ' para';
+    var pay = convert(total, label, earned, t0 + 0.5, y + 195, 0.6);
     card(WW / 2 + 74, y + 218, 1.3, devOn() ? '∞' : coins - earned + pay.value, pay.value ? 'cüzdan +' + pay.value : 'cüzdan', coin);
     if (gain && add && stateT < t0 + 1) { // yıldız kartından yükselen +3
       var up = (stateT - t0); g.save(); g.globalAlpha = Math.min(1, up * 6, (1 - up) * 3); text('+' + gain, bank.x + 40, bank.y - 30 - up * 26, 22, '#FFC93C', 'center', 800); g.restore();
