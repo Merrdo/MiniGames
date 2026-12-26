@@ -15,7 +15,6 @@ export var QUOTES = [
 
   q('lose', 'Dracarys.', 'Game of Thrones', 'Ejderhanın hiçbir kafası düşmeyince', 'Daenerys’in ejderhalarına ateş püskürtme emri.', function (c) { return c.group === 'boss3'; }),
   q('lose', 'Daha büyük bir sapan lazım.', 'Jaws uyarlaması', 'Ejderhaya 1–2 kafa kala', 'Şerif köpekbalığını yakından görünce daha büyük bir tekne gerektiğini söyler.', function (c) { return c.group === 'boss2' || c.group === 'boss1'; }),
-  q('lose', 'Wilsooon!', 'Cast Away', '1–2 hedef kala', 'Issız adadaki adam, arkadaş edindiği voleybol topuna seslenir.', function (c) { return c.group === 'kilpayi'; }),
   q('lose', 'Déjà vu.', 'The Matrix', 'Aynı bölümde 5. kayıptan itibaren', 'Neo aynı kediyi iki kez görünce söyler.', function (c) { return c.group === 'inat' && c.fails >= 5; }),
   q('lose', 'I’ll be back.', 'The Terminator', 'Aynı bölümde 3. ve 4. kayıp', 'Terminator içeri alınmayınca bunu söyleyip çıkar.', function (c) { return c.group === 'inat' && c.fails < 5; }),
   q('lose', 'Show me the money!', 'Jerry Maguire', '6+ top satın alıp kaybedince', 'Sporcu, menajerine bu sözü coşkuyla bağırtır.', function (c) { return c.group === 'para' && c.bought >= 6; }),
