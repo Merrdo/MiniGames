@@ -3,6 +3,7 @@ import { drawEject, drawBurst } from './multiplier.js';
 // ne yaptığı bölümün gerçek dizilişi üzerinde oynatılır ve kısaca yazılır.
 // Yeni engel / top / yetenek eklerken FEATURES listesine bir kayıt ekle; sayıları rules.js'ten oku.
 import { RULES, blastPlan } from './rules.js';
+import { drawShell, drawCrystals } from './ice.js';
 
 var TAU = Math.PI * 2, INK = '#14142B', PAPER = '#FFF6E4', GOLD = '#FFC93C';
 var KEY = 'sapan-seen', IN = 0.65, OUT = 0.45;
@@ -64,6 +65,8 @@ function multiplierScene(model, title, text, count, spots) {
 // tanıtım sahneleri bölümün kendisinde değil, her özellik için kurulmuş temiz bir dizilişte oynar
 function peg(x, y, type, col) { return { x: 180 + x, y: 250 + y, r: 15, type: type || 'n', hp: type === 'h' ? 2 : 1, col: col || 2, pop: 1, cool: 0 }; }
 var DEMO = {
+  ice: [function () { return [peg(0, 0, 'z'), peg(-62, -36), peg(62, -36, 'n', 3), peg(-62, 36, 'n', 3), peg(62, 36), peg(0, -72, 'h')]; }, 1.1],
+  frost: [function () { return [peg(-85, 40, 'z'), Object.assign(peg(10, -10, 'm'), { r: 23, hp: 2, col: 3 })]; }, 1.1],
   bomb: [function () { return [peg(0, -15, 'b'), peg(-52, -35), peg(0, -73, 'h'), peg(52, -35, 'n', 3), peg(-52, 20, 'n', 3), peg(52, 20), peg(-110, -15), peg(110, -15, 'n', 3)]; }, 1.05],
   split: [function () { return [peg(0, 20, 's'), peg(-60, -60), peg(-35, -75, 'n', 3), peg(0, -80), peg(0, -45, 'n', 3), peg(35, -75), peg(60, -60, 'n', 3)]; }, 1.05],
   hard: [function () { return [peg(0, 0, 'h')]; }, 1.5],
@@ -79,6 +82,58 @@ var FEATURES = [
     [[86, 0], [43, -74], [-43, -74], [-86, 0], [-43, 74], [43, 74]]),
   multiplierScene(3, 'Azılı çoğaltıcı', 'Dibine sık toplar ve sert engel koyar. Parçalanırken etrafa top saçar.', '9–12',
     [[43, 0], [-43, 0], [21, -37], [-21, -37], [43, 74, 'h'], [-43, 74, 'h'], [86, 0], [-86, 0]]),
+  { id: 'ice', find: function (w) {
+    var z = ofType(w, 'z')[0];
+    if (!z) return null;
+    var HIT = 0.75, FLY = 0.45, IN_ICE = HIT + FLY, A = 2.6, B = 3.7;
+    return {
+      x: z.x, y: z.y, hole: 120, zoom: 1.1, period: 5, ring: false, cast: w.pegs.slice(),
+      title: 'Buz küresi', text: 'Vurunca kristal saçar ve çevresini dondurur. Önce buzu, sonra içindekini kır.',
+      chips: [['Ek vuruş', '+1']],
+      sounds: [[HIT, 880, 0.2], [IN_ICE, 1300, 0.15], [A, 1500, 0.1, 'square'], [B, 330, 0.15]], impacts: [[HIT, 1], [A, 0.6], [B, 0.8]],
+      draw: function (k, t) {
+        var rest = w.pegs.filter(function (p) { return p !== z; }), aim = rest[3];
+        rest.forEach(function (p) {
+          if (p === aim && t >= B) return k.shatter(p, p.x, p.y + 20, t - B);
+          k.peg(p);
+          if (t >= IN_ICE && !(p === aim && t >= A)) drawShell(k.g, { x: p.x, y: p.y, type: p.type, iceAt: IN_ICE }, 15, t);
+        });
+        if (t < HIT) { k.peg(z); k.shot(z.x, z.y + 150, z.x, z.y + 18, t / HIT); }
+        else {
+          k.ring(z.x, z.y, (t - HIT) / 0.5, 80); k.spark(z.x, z.y, (t - HIT) / 0.45, PAPER);
+          if (t < IN_ICE) drawCrystals(k.g, rest.map(function (p) { return { x0: z.x, y0: z.y, x: p.x, y: p.y, t: t - HIT, d: FLY, bow: p.x < z.x ? 18 : -18 }; }), t);
+        }
+        if (t > A - 0.45 && t < A) k.shot(aim.x - 40, aim.y + 130, aim.x, aim.y + 20, (t - A + 0.45) / 0.45);
+        if (t > B - 0.45 && t < B) k.shot(aim.x + 40, aim.y + 130, aim.x, aim.y + 18, (t - B + 0.45) / 0.45);
+        k.spark(aim.x, aim.y, (t - A) / 0.45, '#8FE3FF'); k.boomText('buz kırıldı', aim.x, aim.y - 20, t - A);
+      }
+    };
+  } },
+
+  { id: 'frost', find: function (w) {
+    var z = ofType(w, 'z')[0], m = ofType(w, 'm')[0];
+    if (!z || !m) return null;
+    var HIT = 0.75, FROZEN = 1.2, OUT_AT = 2.1;
+    return {
+      x: m.x, y: m.y, hole: 120, zoom: 1.1, period: 4.6, ring: false, cast: [z, m],
+      title: 'Donan çoğaltıcı', text: 'Kristal çoğaltıcıya çarparsa ürettiği topların bir kısmı buzlu gelir.',
+      chips: [['Buzlu', '%25–50']],
+      sounds: [[HIT, 880, 0.2], [FROZEN, 1300, 0.15], [OUT_AT, 220, 0.2, 'square']], impacts: [[HIT, 0.8], [OUT_AT, 1]],
+      draw: function (k, t) {
+        if (t < HIT) { k.peg(z); k.shot(z.x, z.y + 120, z.x, z.y + 18, t / HIT); }
+        else if (t < FROZEN) drawCrystals(k.g, [{ x0: z.x, y0: z.y, x: m.x, y: m.y, t: t - HIT, d: FROZEN - HIT, bow: 24 }], t);
+        k.peg(m);
+        if (t >= FROZEN) drawShell(k.g, { x: m.x, y: m.y, type: 'm', iceAt: FROZEN }, 23, t);
+        [[-55, -55], [0, -75], [55, -55], [65, 15]].forEach(function (o, i) {
+          var v = clamp((t - OUT_AT - i * 0.08) / 0.32), p = { x: m.x + o[0], y: m.y + o[1], r: 15, type: 'n', col: i % 2 ? 3 : 2 };
+          if (!v) return;
+          drawEject(k.g, m, p, v, function (q) { k.peg(q, { pop: q.pop }); });
+          if (v === 1 && i % 2) drawShell(k.g, { x: p.x, y: p.y, type: 'n', iceAt: OUT_AT + 0.6 }, 15, t);
+        });
+      }
+    };
+  } },
+
   { id: 'bomb', find: function (w) {
     var b = pick(ofType(w, 'b'), function (p) { return blastPlan(w.pegs, p.x, p.y, p).length * 100 + central(p) / 10; });
     if (!b) return null;

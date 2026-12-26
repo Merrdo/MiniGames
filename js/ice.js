@@ -75,21 +75,20 @@ export function drawOrb(g, p, r, shadow, clock) {
   });
   g.restore();
 }
-// buz küpü: içerik görünür; donarken ezilip yaylanır
+// altıgen buz çerçevesi (buz kristalinin biçimi): içerik ortada net görünür, buz çevresini sarar
 export function drawShell(g, p, r, clock) {
   var age = clock - (p.iceAt || 0); if (age < 0) return;
-  var u = clamp(age / 0.28), o = over(u), h = r + 3;
-  function cube() { var c = h * 0.45; g.beginPath(); g.moveTo(-h + c, -h); g.arcTo(h, -h, h, h, c); g.arcTo(h, h, -h, h, c); g.arcTo(-h, h, -h, -h, c); g.arcTo(-h, -h, h, -h, c); g.closePath(); }
-  g.save(); g.translate(p.x, p.y); g.lineCap = g.lineJoin = 'round';
-  g.scale(1.3 - 0.3 * o, 0.7 + 0.3 * o); g.globalAlpha *= u;
-  if (p.type === 'm') { // çoğaltıcının yüzü kapanmaz: başında tek kırağı takkesi
+  var u = clamp(age / 0.32), o = over(u), R = r + 7 + 12 * (1 - o), inr = r - 3, i;
+  function v(rad, i) { var a = i * TAU / 6 - Math.PI / 2 + (1 - o) * 0.9; return [Math.cos(a) * rad, Math.sin(a) * rad]; }
+  function hex(rad) { var pts = []; for (var j = 0; j < 6; j++) pts.push(v(rad, j)); path(g, pts); }
+  g.save(); g.translate(p.x, p.y); g.lineJoin = g.lineCap = 'round'; g.globalAlpha *= u;
+  if (p.type === 'm') { // çoğaltıcının yüzü kapanmaz: başında kırağı takkesi
     g.beginPath(); g.arc(0, 0, r + 1, Math.PI * 1.15, Math.PI * 1.85); g.quadraticCurveTo(0, -r * 0.55, Math.cos(Math.PI * 1.15) * (r + 1), Math.sin(Math.PI * 1.15) * (r + 1));
-    g.fillStyle = ICE; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke();
-  } else {
-    cube(); g.fillStyle = 'rgba(143,227,255,.38)'; g.fill();
-    g.save(); cube(); g.clip(); g.fillStyle = 'rgba(46,143,208,.45)'; g.fillRect(-h, h * 0.55, h * 2, h); g.fillRect(h * 0.6, -h, h, h * 2); g.restore();
-    cube(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke();
-    g.strokeStyle = PAPER; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-h * 0.68, -h * 0.2); g.lineTo(-h * 0.68, -h * 0.55); g.quadraticCurveTo(-h * 0.68, -h * 0.68, -h * 0.52, -h * 0.68); g.lineTo(-h * 0.2, -h * 0.68); g.stroke();
+    g.fillStyle = ICE; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke(); g.restore(); return;
   }
+  hex(inr); g.fillStyle = 'rgba(143,227,255,.22)'; g.fill();
+  var tone = [ICE, '#4FB4E8', '#2E8FD0', '#4FB4E8', ICE, '#E4F9FF']; // ışık sol üstten
+  for (i = 0; i < 6; i++) { path(g, [v(R, i), v(R, i + 1), v(inr, i + 1), v(inr, i)]); g.fillStyle = tone[i]; g.fill(); }
+  g.strokeStyle = INK; hex(R); g.lineWidth = 2.5; g.stroke(); hex(inr); g.lineWidth = 1.5; g.stroke();
   g.restore();
 }
