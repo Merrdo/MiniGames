@@ -445,6 +445,7 @@ export function createSapan(root, onExit, start, onHome) {
         if ((q.spark -= dt) <= 0) { q.spark = 0.05; bits.push({ x: q.x + (Math.random() - 0.5) * 12, y: q.y - 8, vx: 0, vy: -40, t: 0.25, c: '#FFE9A8', r: 3.5 }); }
         if (q.y >= WH - COIN_FLOOR) { // yere çarptı: paraya dönüşür
           q.y = WH - COIN_FLOOR; q.hit = 0; shake = Math.max(shake, 3); jingle('coin');
+          pops.push({ x: q.x, y: q.y - 26, t: 0, word: '+' + COIN_VALUE, gold: true });
           rings.push({ x: q.x, y: q.y, t: 0, c: '#FFC93C', to: 58 }); rings.push({ x: q.x, y: q.y, t: 0, c: PAPER, to: 34 });
           for (var j = 0; j < 12; j++) { var a = -Math.PI * (j + 0.5) / 12, v = 110 + Math.random() * 130; bits.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, c: j % 3 ? '#FFC93C' : PAPER, r: 2 + Math.random() * 3 }); }
         }
@@ -984,7 +985,14 @@ export function createSapan(root, onExit, start, onHome) {
       g.strokeStyle = q.c; g.lineWidth = 5 * (1 - k) + 0.01; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
     });
     bits.forEach(function (q) { disc(q.x, q.y, q.r * (1 - q.t / 0.6), q.c); });
-    pops.forEach(function (q) { text(q.word || '+' + q.v, q.word ? Math.max(48, Math.min(WW - 48, q.x)) : q.x, q.y - 14 - q.t * 46, Math.max(1, 12 * Math.min(1, (0.7 - q.t) * 5)), PAPER); });
+    pops.forEach(function (q) {
+      if (q.gold) { // yere değen paranın değeri
+        g.save(); g.globalAlpha *= Math.min(1, (0.7 - q.t) * 5);
+        var px = Math.max(24, Math.min(WW - 24, q.x)), py = q.y - 14 - q.t * 46;
+        text(q.word, px + 1.5, py + 2, 19, INK); text(q.word, px, py, 19, '#FFC93C'); g.restore(); return;
+      }
+      text(q.word || '+' + q.v, q.word ? Math.max(48, Math.min(WW - 48, q.x)) : q.x, q.y - 14 - q.t * 46, Math.max(1, 12 * Math.min(1, (0.7 - q.t) * 5)), PAPER);
+    });
 
     /* yakalayıcı */
     var cx = catcherX(), cy = WH - 46;
