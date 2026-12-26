@@ -2,14 +2,14 @@
 // Bölüm: model. Zor (8'in katı), boss (20'nin katı) ve özel bölümlerde yok; aralık 6'dan 4'e iner.
 // 100. bölümden sonra daha sık çıkacak (o bölümler tasarlanırken eklenecek).
 export var MULTI = { 13: 1, 18: 1, 23: 1, 31: 2, 37: 1, 43: 2, 49: 2, 55: 2, 61: 3, 66: 2, 71: 3, 77: 3, 83: 2, 87: 3, 91: 3, 95: 3, 99: 3 };
-export var MR = 22, CHARGES = 3;
-var TAU = Math.PI * 2, INK = '#1B1B2F', PAPER = '#FFF8EC', STEP = 37; // petek aralığı
+export var MR = 23, CHARGES = 3;
+var TAU = Math.PI * 2, INK = '#1B1B2F', PAPER = '#FFF8EC', STEP = 43; // petek aralığı
 var BODY = ['#2FD4C4', '#9B6BFF', '#FF4D3D']; // modele özel renk: hiçbir topla karışmaz
 
 function between(a, b) { return a + (Math.random() * (b - a + 1) | 0); }
 function free(list, x, y, box) {
   if (x < 24 || x > 336 || y < box.top || y > box.bottom) return false;
-  return !list.some(function (p) { return !p.dead && Math.hypot(p.x - x, p.y - y) < (p.type === 'm' ? 36 : 33); });
+  return !list.some(function (p) { return !p.dead && Math.hypot(p.x - x, p.y - y) < (p.type === 'm' ? 43 : 36); });
 }
 // makineye hizalı petek hücreleri: her üretim aynı ızgaraya oturur, dağınıklık olmaz
 function cells(m, list, box) {
@@ -26,7 +26,7 @@ function mirrored(m) { return function (a, b) { return a.ring - b.ring || Math.r
 // bölümün tam ortasına yerleşir ve çevresini açar
 export function addMachine(list, model, box) {
   var x = 180, y = Math.round((box.top + box.bottom) / 2);
-  for (var i = list.length - 1; i >= 0; i--) if (Math.hypot(list[i].x - x, list[i].y - y) < (list[i].type === 'n' ? 80 : 44)) list.splice(i, 1);
+  for (var i = list.length - 1; i >= 0; i--) if (Math.hypot(list[i].x - x, list[i].y - y) < (list[i].type === 'n' ? 80 : 46)) list.splice(i, 1);
   list.push({ x: x, y: y, r: MR, type: 'm', hp: model, col: CHARGES, pop: 0, cool: 0 });
 }
 
@@ -57,7 +57,8 @@ export function produce(m, pegs, box) {
     var first = model === 2 ? 2 : 1;
     spots = all.filter(function (s) { return s.ring >= first; }).sort(mirrored(m));
   }
-  spots.forEach(function (s) { if (made < count && put(m, pegs, box, s, 'n', made)) made++; });
+  spots.concat(cells({ x: m.x + STEP / 2, y: m.y + STEP * 0.29 }, pegs, box).sort(mirrored(m)))
+    .forEach(function (s) { if (made < count && put(m, pegs, box, s, 'n', made)) made++; });
 }
 
 export function loseCharge(m) { m.col = Math.max(0, m.col - 1); m.pop = 1.4; m.burst = 1; }
@@ -84,29 +85,21 @@ export function drawShards(g, shards) {
   });
 }
 
-// altıgen makine: köşeli gövde, cam hazne (içinde toplar döner), çevresinde hak göstergesi
+// makine: koyu disk, dönen üç kalın dilim (her dilim bir hak), ortada tek bir artı. Yarıçapının dışına taşmaz.
 export function drawMachine(g, p, r, t, clock) {
   function disc(x, y, rad, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, rad), 0, TAU); g.fill(); }
-  function hex(x, y, rad, c) {
-    g.beginPath(); for (var i = 0; i < 6; i++) g.lineTo(x + Math.cos(i / 6 * TAU) * rad, y + Math.sin(i / 6 * TAU) * rad);
-    g.closePath(); g.fillStyle = g.strokeStyle = c; g.lineJoin = 'round'; g.lineWidth = rad * 0.2; g.fill(); g.stroke();
-  }
   var k = r / MR, model = p.hp, hot = p.burst || 0, body = BODY[model - 1];
-  var spin = clock * (0.8 + model * 0.4) + hot * hot * 14, shake = p.die > 0 ? Math.sin(clock * 70) * 3 : 0;
-  g.save(); g.translate(p.x + shake, p.y);
-  hex(3 * k, 5 * k, r, t[1]);
-  for (var j = 0; model > 1 && j < 6; j++) { // 2: ağızlıklar, 3: dikenler
-    g.save(); g.rotate(j / 6 * TAU + (model === 3 ? clock * 0.5 : 0));
-    g.fillStyle = INK; g.beginPath();
-    if (model === 2) g.rect(r * 0.7, -5 * k, r * 0.55 + hot * 5, 10 * k);
-    else { g.moveTo(r * 0.7, -6 * k); g.lineTo(r * 1.45 + hot * 5, 0); g.lineTo(r * 0.7, 6 * k); }
-    g.fill(); g.restore();
+  var spin = clock * (0.35 + model * 0.25) + hot * hot * 9;
+  g.save(); g.translate(p.x + (p.die > 0 ? Math.sin(clock * 70) * 3 : 0), p.y);
+  disc(3 * k, 5 * k, r, t[1]); disc(0, 0, r, INK);
+  g.lineCap = 'round'; g.lineWidth = 5 * k;
+  for (var c = 0; c < CHARGES; c++) {
+    var a = spin + c / CHARGES * TAU;
+    g.strokeStyle = c < p.col ? body : 'rgba(255,248,236,.18)';
+    g.beginPath(); g.arc(0, 0, r - 5.5 * k, a + 0.22, a + TAU / CHARGES - 0.22); g.stroke();
   }
-  hex(0, 0, r, INK); hex(0, 0, r - 4 * k, body);
-  disc(0, 0, 12.5 * k, INK); disc(0, 0, 10 * k, PAPER);
-  for (var i = 0; i < 3; i++) { var b = i / 3 * TAU + spin; disc(Math.cos(b) * 4.8 * k, Math.sin(b) * 4.8 * k, 3.8 * k, [t[2], t[3], body][i]); }
-  g.lineCap = 'round'; g.lineWidth = 3.5 * k; // kalan hak: üstte üç ışık
-  for (var c = 0; c < CHARGES; c++) { g.strokeStyle = c < p.col ? PAPER : INK; g.beginPath(); g.arc(0, 0, r + 9 * k, -2.45 + c * 0.6, -2.05 + c * 0.6); g.stroke(); }
-  if (p.die > 0) { g.strokeStyle = PAPER; g.lineWidth = 2; g.beginPath(); g.moveTo(-r * 0.7, -5); g.lineTo(-4, 2); g.lineTo(1, -8); g.lineTo(9, 5); g.lineTo(r * 0.7, 2); g.stroke(); }
+  var beat = 1 + (model === 3 ? Math.sin(clock * 6) * 0.12 : 0) + hot * 0.35, h = 6 * k * beat;
+  g.strokeStyle = p.die > 0 ? body : PAPER; g.lineWidth = 4.5 * k; g.beginPath();
+  g.moveTo(-h, 0); g.lineTo(h, 0); g.moveTo(0, -h); g.lineTo(0, h); g.stroke();
   g.restore();
 }

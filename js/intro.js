@@ -28,7 +28,39 @@ function central(p) { return -Math.abs(p.x - 180); }
      hole     aydınlık dairenin yarıçapı,  zoom: yaklaşma
      cast     gösteri sırasında gizlenip sahnece çizilen parçalar
      title, text, chips, period, draw(k, t)   (k: çizim araçları, t: döngü içi saniye) */
+function multiplierScene(model, title, text, count, spots) {
+  return { id: 'multi' + model, find: function (w) {
+    var m = ofType(w, 'm').filter(function (p) { return p.hp === model; })[0];
+    if (!m) return null;
+    var HIT = 0.8, BACK = 3.4;
+    return {
+      x: m.x, y: m.y, mark: [m.x, m.y, 33], hole: 100, zoom: 1.4, period: 4.2, cast: [m], ring: false,
+      title: title, text: text, chips: [['Puan topu', count], ['Hak', '3']],
+      sounds: [[HIT, 440 + model * 60, 0.2], [HIT + 0.15, 700, 0.08], [HIT + 0.3, 880, 0.08], [HIT + 0.45, 1050, 0.1]],
+      impacts: [[HIT, 1]],
+      draw: function (k, t) {
+        var u = t - HIT, fade = 1 - smooth((t - BACK) / 0.4);
+        spots.forEach(function (s, i) {
+          var v = clamp((u - i * 0.07) / 0.5), e = smooth(v);
+          if (!v || !fade) return;
+          k.peg({ type: s[2] || 'n', hp: 2, col: i % 2 ? 3 : 2, r: 15, x: m.x + s[0] * e, y: m.y + s[1] * e - Math.sin(v * Math.PI) * 26 }, { pop: (0.4 + 0.6 * back(v)) * fade });
+        });
+        var hot = u > 0 ? Math.max(0, 1 - u / 0.6) : 0;
+        k.peg(m, { col: u > 0 && t < BACK ? 2 : 3, burst: hot, pop: 1 + 0.3 * Math.sin(hot * Math.PI) });
+        k.ring(m.x, m.y, u / 0.5, 70);
+        if (u < 0.45) k.comet(function (v) { return v < HIT ? { x: m.x - 75 * (1 - v / HIT), y: m.y + 150 * (1 - v / HIT) } : { x: m.x + (v - HIT) * 160, y: m.y - (v - HIT) * 320 }; }, t);
+      }
+    };
+  } };
+}
+
 var FEATURES = [
+  multiplierScene(1, 'Çoğaltıcı', 'İçinden top geçince yeni puan topları fırlatır. Bunlar tek bir öbekte toplanır.', '5–7',
+    [[43, -74], [86, -74], [64, -37], [21, -37], [107, -37]]),
+  multiplierScene(2, 'Mor çoğaltıcı', 'Topları kendi çevresine dizer. Toplarken makineye değersen yeniden üretir.', '6–10',
+    [[86, 0], [43, -74], [-43, -74], [-86, 0], [-43, 74], [43, 74]]),
+  multiplierScene(3, 'Kırmızı çoğaltıcı', 'Dibine sık toplar ve sert engel koyar. Parçalanırken etrafa top saçar.', '9–12',
+    [[43, 0], [-43, 0], [21, -37], [-21, -37], [43, 74, 'h'], [-43, 74, 'h'], [86, 0], [-86, 0]]),
   { id: 'bomb', find: function (w) {
     var b = pick(ofType(w, 'b'), function (p) { return blastPlan(w.pegs, p.x, p.y, p).length * 100 + central(p) / 10; });
     if (!b) return null;
@@ -91,7 +123,7 @@ var FEATURES = [
       if (first < 9) hits.push({ p: p, u: first });
     });
     return {
-      x: s.x, y: s.y - 14, hole: 92, zoom: 1.45, period: BACK + 0.9,
+      x: s.x, y: s.y - 14, mark: [s.x, s.y], hole: 92, zoom: 1.45, period: BACK + 0.9,
       cast: [s].concat(hits.map(function (h) { return h.p; })),
       title: 'Bölücü',
       text: 'Değen top bir anda ' + total + ' top olur. Tek atışla daha geniş alanı tarar.',
@@ -157,7 +189,7 @@ var FEATURES = [
     var at = w.ironAt, peg = { x: at.x - 34, y: at.y - 120, r: 15, type: 'h', hp: RULES.hard.hp, pop: 1, col: 2 };
     var one = RULES.iron.damage >= RULES.hard.hp, HIT = 0.8, scene_back = 2.3;
     return {
-      x: at.x - 22, y: at.y - 58, hole: 98, zoom: 1.45, period: 3.2, cast: [],
+      x: at.x - 22, y: at.y - 58, mark: [at.x, at.y, 36], hole: 98, zoom: 1.45, period: 3.2, cast: [],
       title: 'Balyoz top',
       text: (one ? 'Sert engeli tek vuruşta kırar.' : 'Sert engele daha güçlü vurur.') + ' Takmak için sağ alttaki düğmeye dokun.',
       chips: [['Elinde', String(w.irons)]],
@@ -176,7 +208,7 @@ var FEATURES = [
     if (!w.catcher) return null;
     var c = w.catcher, HIT = 0.85;
     return {
-      x: c.x, y: c.y - 30, hole: 72, zoom: 1.6, period: 2.6, cast: [],
+      x: c.x, y: c.y - 30, mark: [c.x, c.y + 4, 46], hole: 72, zoom: 1.6, period: 2.6, cast: [],
       title: 'Top tutucu',
       text: 'Altta gezer. İçine düşen top sana geri döner.',
       chips: [['Kazanç', '+1 top']],
@@ -377,11 +409,14 @@ export function createIntro(env) {
       g.save(); g.globalAlpha = fade * 0.6; g.strokeStyle = PAPER; g.lineWidth = 2;
       g.beginPath(); g.arc(scene.x, scene.y, (scene.hole + 6) * (1 + 1.4 * Math.pow(1 - u, 3)), 0, TAU); g.stroke(); g.restore();
     }
-    var gone = 1 - smooth((t - IN - 0.35) / 0.25);
+    // sarı işaret nesnenin tam merkezine oturur: yaylanarak kilitlenir, bir kez atar, söner
+    var gone = 1 - smooth((t - IN - 0.9) / 0.3);
     if (gone <= 0) return;
-    var r = 24 + 120 * Math.pow(1 - u, 3), turn = (1 - u) * 2.2;
+    var p = scene.mark || [scene.x, scene.y], v = clamp((t - 0.1) / (IN + 0.25)), end = p[2] || 25;
+    var r = end + 110 * (1 - back(v)), turn = Math.pow(1 - v, 3) * 2.6, beat = clamp((t - IN - 0.35) / 0.4);
     g.save(); g.globalAlpha = fade * gone; g.strokeStyle = GOLD; g.lineWidth = 4; g.lineCap = 'round';
-    for (var i = 0; i < 4; i++) { var a = i * TAU / 4 + TAU / 8 + turn; g.beginPath(); g.arc(scene.x, scene.y, r, a - 0.34, a + 0.34); g.stroke(); }
+    for (var i = 0; i < 4; i++) { var a = i * TAU / 4 + TAU / 8 + turn; g.beginPath(); g.arc(p[0], p[1], Math.max(end - 4, r), a - 0.34, a + 0.34); g.stroke(); }
+    if (beat > 0 && beat < 1) { g.globalAlpha *= 1 - beat; g.lineWidth = 3 * (1 - beat) + 0.5; g.beginPath(); g.arc(p[0], p[1], end + 18 * beat, 0, TAU); g.stroke(); }
     g.restore();
   }
   function wrap(g, s, max) {

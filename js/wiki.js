@@ -51,7 +51,7 @@ export function openWiki(root, color, kit) {
         var u = part(k, 0.28 + i * 0.03, 0.46 + i * 0.03);
         if (u > 0) peg(mix(x, s[0], u), mix(y, s[1], u) - Math.sin(u * Math.PI) * 30, 'n', 1, i % 2 ? 3 : 2, 0.4 + 0.6 * u);
       });
-      kit.peg({ x: x, y: y, r: 22, pop: 1 + 0.4 * Math.max(0, 1 - Math.abs(k - 0.28) * 12), type: 'm', hp: model, col: k < 0.27 ? 3 : 2 }, kit.now);
+      kit.peg({ x: x, y: y, r: 23, pop: 1 + 0.4 * Math.max(0, 1 - Math.abs(k - 0.28) * 12), type: 'm', hp: model, col: k < 0.27 ? 3 : 2 }, kit.now);
       if (k < 0.45) { var b = path([[30, 170, 0], [160, 92, 0.27], [205, 20, 0.45]], k); ball(b[0], b[1]); }
       word(model + '. model', 46, 24, 15);
     },
