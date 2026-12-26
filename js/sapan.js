@@ -50,7 +50,7 @@ export function createSapan(root, onExit, start, onHome) {
   var soundOn = !!load('sapan-sound'), combo = 0, comboT = 0, shake = 0, clock = 0;
   var irons = +load('sapan-iron') || 0, want = !!load('sapan-armed'); // balyoz top: çantadaki sayı, oyuncu takılı bıraktı mı
   function armed() { return irons > 0 && (want || ammo <= 0); } // normal top bitince kendiliğinden takılır
-  var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0, comfort = 0, consoled = 0, topCombo = 0, stars = 0, misses = 0, walls = 0, blast = false;
+  var earned = 0, bonus = 0, old = false, born = -9, state = 'aim', stateT = 0, aim = null, shots = 0, newBest = false, msg = '', msgT = 0, comfort = 0, consoled = 0, topCombo = 0, stars = 0, misses = 0, walls = 0, bombEnd = false, shotStart = 0, gain = 0;
   function starSum() { var st = load('sapan-stars') || {}; return Object.keys(st).reduce(function (n, k) { return n + st[k]; }, 0); }
   var note = { s: '', a: 0, combo: false, out: false }; // alttaki yazı (güzel!, x2...)
 
@@ -231,7 +231,7 @@ export function createSapan(root, onExit, start, onHome) {
     pegs = raid !== null ? [] : layoutFor(level);
     boss = raid !== null ? hunt.BOSSES[raid].fight((raid + 1) * 20, WH, launchY(), hooks) : null;
     pegs.forEach(function (p) { p.pop = 1; });
-    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0; comfort = consoled = topCombo = misses = walls = 0; blast = false; stars = starSum();
+    balls = []; bits = []; rings = []; fuses = []; zaps = []; flash = 0; charge = 0; gold = {}; pops = []; drops = []; walletT = 0; combo = 0; comfort = consoled = topCombo = misses = walls = 0; bombEnd = false; gain = shotStart = 0; stars = starSum();
     msg = boss ? hunt.BOSSES[raid].msg || 'fırsat kapıda!' : SPECIAL[level] ? SPECIAL[level].msg : 'bölüm ' + level; msgT = boss ? 2.6 : 1.8; state = 'aim'; stateT = 0; born = clock;
     paintTheme();
   }
@@ -462,29 +462,43 @@ export function createSapan(root, onExit, start, onHome) {
     disc(0, 0, 12.5, INK); coin(0, 0); g.restore();
   }
   function drawDrops() {
-    if (walletT > 0) { // cüzdan göstergesi: yalnızca para geldiğinde
-      var waiting = 0, bump = 0;
-      drops.forEach(function (q) { if (q.hit < 1.1) waiting += COIN_VALUE; });
-      if (!drops.length) bump = Math.max(0, (walletT - 1.15) / 0.25);
-      var label = devOn() ? '∞' : String(coins - waiting);
-      g.save(); g.globalAlpha = Math.min(1, walletT * 4); g.translate(WALLET.x, WALLET.y); g.scale(1 + bump * 0.14, 1 + bump * 0.14);
-      g.font = '800 15px ' + FONT;
-      g.fillStyle = INK; round(-6, -14, g.measureText(label).width + 40, 28, 14); g.fill();
-      spinCoin(8, 0, 0.8, 0); text(label, 23, 1, 15, PAPER, 'left'); g.restore();
+    var wx = WW - 20, wy = 122; // duraklat düğmesinin altı: üst bilgiyle çakışmaz
+    g.font = '800 15px ' + FONT;
+    var waiting = 0;
+    drops.forEach(function (q) { if (q.hit < 1.1) waiting += COIN_VALUE; });
+    var label = devOn() ? '∞' : String(coins - waiting), w = g.measureText(label).width + 44;
+    if (walletT > 0) {
+      var show = Math.min(1, walletT * 4), bump = drops.length ? 0 : Math.max(0, (walletT - 1.15) / 0.25);
+      g.save(); g.globalAlpha = show; g.translate(wx + (1 - show) * 24, wy); g.scale(1 + bump * 0.1, 1 + bump * 0.1);
+      g.fillStyle = INK; round(-w, -12, w, 30, 15); g.fill();
+      g.fillStyle = PAPER; round(-w, -15, w, 30, 15); g.fill();
+      spinCoin(-w + 17, 0, 0.8, 0); text(label, -13, 1, 15, INK, 'right'); g.restore();
     }
     drops.forEach(function (q) {
-      if (q.hit < 0) { disc(q.x, q.y, 17 + Math.sin(q.t * 14) * 2, 'rgba(255,233,168,.3)'); spinCoin(q.x, q.y, 1.1, q.t * 11); return; }
-      var x = Math.max(34, Math.min(WW - 34, q.x));
-      if (q.hit < 0.6) { // +5 yazısı zıplayarak belirir
-        var k = Math.min(1, q.hit / 0.25), sc = back(k), y = q.y - 16 - 26 * (1 - Math.pow(1 - q.hit / 0.6, 3));
-        g.save(); g.translate(x, y); g.scale(sc, sc); g.lineJoin = 'round';
-        g.font = '800 24px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = INK;
-        g.strokeText('+' + COIN_VALUE, -9, 0); text('+' + COIN_VALUE, -9, 0, 24, '#FFC93C'); spinCoin(24, 0, 0.9, 0); g.restore();
-      } else { // cüzdana uçar
-        var f = Math.min(1, (q.hit - 0.6) / 0.5), e = f * f * (3 - 2 * f), sy = q.y - 42, tx = WALLET.x + 8;
-        spinCoin(x + (tx - x) * e - Math.sin(e * Math.PI) * 30, sy + (WALLET.y - sy) * e, 1.1 - 0.3 * e, f * 9);
-      }
+      if (q.hit < 0) { spinCoin(q.x, q.y, 1.1, q.t * 11); return; }
+      var x = Math.max(24, Math.min(WW - 24, q.x)), tx = wx - w + 17;
+      if (q.hit < 0.35) { spinCoin(x, q.y - Math.sin(q.hit / 0.35 * Math.PI) * 22, 1.2, q.hit * 18); return; } // yerden seker
+      var f = Math.min(1, (q.hit - 0.35) / 0.75), e = f * f, u = 1 - e, mx = (x + tx) / 2 - 70, my = (q.y + wy) / 2;
+      spinCoin(u * u * x + 2 * u * e * mx + e * e * tx, u * u * q.y + 2 * u * e * my + e * e * wy, 1.2 - 0.4 * e, f * 12);
     });
+  }
+  // sonuç ekranı: puan şeridinden cüzdan kartına paralar uçar; dönen değer cüzdana varan miktar
+  function payout(cardY, dy, points, note, amount) {
+    var y = cardY + dy, t = stateT - 1.9, n = amount ? Math.min(10, Math.ceil(amount / 10)) : 0, landed = 0, i;
+    var show = Math.max(0, Math.min(1, (stateT - 1.5) / 0.3));
+    for (i = 0; i < n; i++) if (t >= i * 0.09 + 0.5) landed++;
+    g.save(); g.globalAlpha *= show;
+    g.fillStyle = 'rgba(20,20,43,.55)'; round(WW / 2 - 132, y - 10, 264, 20, 10); g.fill();
+    text(points + ' puan ' + note + '  →  +' + amount + ' para', WW / 2, y + 1, 12, PAPER, 'center', 700);
+    g.restore();
+    return { value: n ? Math.round(amount * landed / n) : 0, fly: function () {
+      for (var j = 0; j < n; j++) {
+        var k = (t - j * 0.09) / 0.5;
+        if (k <= 0 || k >= 1) continue;
+        var e = k * k * (3 - 2 * k);
+        spinCoin(WW / 2 + 40 + 34 * e + Math.sin(e * Math.PI) * (j % 2 ? 26 : -8), y + (cardY - 24 - y) * e, 0.8, k * 10);
+      }
+    } };
   }
   function blast(f) {
     if (f.strike) return strike(f);
@@ -493,7 +507,7 @@ export function createSapan(root, onExit, start, onHome) {
     shake = 11; buzz(30); tone(70, 0.35, 0.16, 'sine');
     var had = targets();
     pegs.forEach(function (p) { if (!p.dead && Math.hypot(p.x - f.x, p.y - f.y) < RULES.bomb.radius) { weaken(p, RULES.bomb.damage); damage(p); } });
-    if (had && !targets()) blast = true; // son hedefi patlama kırdı
+    if (had && !targets()) bombEnd = true; // son hedefi patlama kırdı
   }
   function collide(b) {
     for (var i = 0; i < pegs.length; i++) {
@@ -562,7 +576,7 @@ export function createSapan(root, onExit, start, onHome) {
     var iron = armed();
     // balyoz normal top hakkını azaltmaz ama yıldız hesabında atılmış sayılır
     if (iron) { irons--; store('sapan-iron', irons); bought++; if (!irons) { want = false; store('sapan-armed', want); } } else ammo--;
-    shots++; combo = 0; msgT = 0; state = 'fly';
+    shots++; shotStart = score; combo = 0; msgT = 0; state = 'fly';
     balls = [{ x: WW / 2, y: launchY(), vx: v.x, vy: v.y, trail: [], squash: 1, age: 0, iron: iron, own: iron }];
     if (iron) { thud(6); tone(55, 0.35, 0.18, 'sine'); } else tone(150, 0.14, 0.12, 'sine');
     buzz(12);
@@ -624,7 +638,7 @@ export function createSapan(root, onExit, start, onHome) {
     else {
       var st = load('sapan-stars') || {};
       finale.start({ left: Math.max(0, ammo - bought), total: plan(level).ammo, level: level,
-        quote: pickQuote('win', { blast: blast, one: !bought && plan(level).ammo - ammo === 1, hard: plan(level).hard, stars: rank + 1,
+        quote: pickQuote('win', { blast: bombEnd, one: !bought && plan(level).ammo - ammo === 1, hard: plan(level).hard, stars: rank + 1,
           misses: misses, combo: topCombo, walls: walls, earned: old ? 0 : earned, level: level }),
         tags: [
           !bought && plan(level).ammo - ammo === 1 && 'tek', !ammo && 'sonTop', bought && 'para', fails >= 2 && 'inat',
@@ -636,7 +650,7 @@ export function createSapan(root, onExit, start, onHome) {
       if (!devOn() || level <= (load('sapan-max') || 1)) store('sapan-stars', st); // geliştirici modunda atlanan bölüme yıldız yazılmaz
       if (!devOn()) store('sapan-max', Math.max(load('sapan-max') || 1, level + 1));
       store('sapan-save', { l: level + 1, a: plan(level + 1).ammo, s: 0, p: [], v: 5 });
-      stars = starSum();
+      gain = starSum() - stars; stars += gain;
       hunt.onWin(level, old); // sırada boss varsa kayıtlı kalır, geçişte başlar
     }
   }
@@ -861,8 +875,10 @@ export function createSapan(root, onExit, start, onHome) {
     var a = ease(1.8, 0.3);
     g.globalAlpha = a; text(boss ? boss.left() + ' kafa kaldı' : left.length + ' hedef kaldı', WW / 2, y + 170, 13, PAPER, 'center', 600); g.globalAlpha = 1;
     var c = 1 - Math.pow(1 - ease(2, 0.8), 3); // sayılar akarak dolar
-    card(WW / 2 - 74, y + 232, 1.85, Math.round(score * c), '%3’ü para', point);
-    card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : Math.round(coins - comfort + comfort * c), 'cüzdan +' + comfort, coin);
+    card(WW / 2 - 74, y + 232, 1.85, stars, 'toplam yıldız', star);
+    var pay = payout(y + 232, 58, score, '· %3’ü', comfort);
+    card(WW / 2 + 74, y + 232, 1.97, devOn() ? '∞' : coins - comfort + pay.value, 'cüzdan +' + pay.value, coin);
+    pay.fly();
   }
   function deathKind() { return boss ? 'blade' : plan(level).hard ? 'fire' : null; }
   function deathCues(was) { // tutuşma ve saplanma anının sesi, sarsıntısı
@@ -921,8 +937,10 @@ export function createSapan(root, onExit, start, onHome) {
       from: { x: WW / 2, y: launchY() }, slot: slot, bank: bank, each: r.left && bonus ? Math.round(bonus / r.left) : 0
     };
     finale.backdrop(stateT, o);
-    card(bank.x, bank.y, 1.2, total, old ? 'puan' : ['%15’i para', '%20’si para', '%30’u para'][r.stars - 1], point);
-    card(WW / 2 + 74, y + 218, 1.3, devOn() ? '∞' : Math.round(coins - earned + earned * c), old ? 'eski bölüm +' + earned : 'cüzdan +' + earned, coin);
+    card(bank.x, bank.y, 1.2, Math.round(stars - gain + gain * c), gain ? '+' + gain + ' yıldız' : 'toplam yıldız', star);
+    var pay = payout(y + 218, 66, total, old ? '· eski bölüm' : '· ' + ['%15’i', '%20’si', '%30’u'][r.stars - 1], earned);
+    card(WW / 2 + 74, y + 218, 1.3, devOn() ? '∞' : coins - earned + pay.value, 'cüzdan +' + pay.value, coin);
+    pay.fly();
     finale.draw(stateT, o);
   }
   function out3Count(at, len) { return 1 - Math.pow(1 - ease(at, len), 3); }
@@ -1026,8 +1044,6 @@ export function createSapan(root, onExit, start, onHome) {
       text(dp.boss ? 'BOSS' : String(level), WW / 2, hy + 4, dp.boss ? 26 : 30, ink);
       g.save(); g.translate(30, hy - 10); star(0, 0); g.restore(); text(String(stars), 46, hy - 9, 22, PAPER, 'left');
       text(targets() + (boss ? ' ' + (hunt.BOSSES[raid].unit || 'kafa') : ' hedef'), 20, hy + 13, 12, PAPER, 'left', 600);
-      var beat = 1 + 0.22 * Math.max(0, comboT); // puan her vuruşta atar
-      g.save(); g.translate(20, hy + 35); g.scale(beat, beat); text(Math.round(shown) + ' puan', 0, 0, 14, '#FFC93C', 'left', 800); g.restore();
       g.restore();
     }
     if (end && !boss) {
@@ -1045,7 +1061,9 @@ export function createSapan(root, onExit, start, onHome) {
     if (note.a > 0) {
       var na = note.a * note.a * (3 - 2 * note.a); // yumuşak geçiş
       g.save(); g.globalAlpha = na; g.translate(WW / 2, launchY() - (note.combo ? 40 : 70) - (note.out ? (1 - na) * 16 : 0));
-      g.scale(0.85 + 0.15 * na, 0.85 + 0.15 * na); text(note.s, 0, 0, note.combo ? 30 + comboT * 12 : 26, PAPER); g.restore();
+      g.scale(0.85 + 0.15 * na, 0.85 + 0.15 * na); text(note.s, 0, 0, note.combo ? 30 + comboT * 12 : 26, PAPER);
+      if (note.combo && score > shotStart) text('+' + (score - shotStart), 0, -30 - comboT * 6, 16, '#FFC93C', 'center', 800);
+      g.restore();
     }
 
     if (state === 'aim' && irons > 0) loose(ironX(), ly, function () { // balyoz seçici
