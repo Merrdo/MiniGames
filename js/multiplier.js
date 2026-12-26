@@ -1,7 +1,7 @@
 // Çoğaltıcı: içinden top geçince puan topu üretir. Peg alanları: hp = model (1-3), col = kalan hak.
 // Bölüm: model. Zor (8'in katı), boss (20'nin katı) ve özel bölümlerde yok; aralık 6'dan 4'e iner.
-// 100. bölümden sonra daha sık çıkacak (o bölümler tasarlanırken eklenecek).
-export var MULTI = { 13: 1, 18: 1, 23: 1, 31: 2, 37: 1, 43: 2, 49: 2, 55: 2, 61: 3, 66: 2, 71: 3, 77: 3, 83: 2, 87: 3, 91: 3, 95: 3, 99: 3 };
+// 100. bölümden sonra daha sık; 150 sonrası buz küresiyle birlikte.
+export var MULTI = { 13: 1, 18: 1, 23: 1, 31: 2, 37: 1, 43: 2, 49: 2, 55: 2, 61: 3, 66: 2, 71: 3, 77: 3, 83: 2, 87: 3, 91: 3, 95: 3, 99: 3, 103: 3, 109: 3, 114: 2, 118: 3, 123: 2, 127: 3, 133: 3, 138: 2, 143: 3, 147: 2, 151: 3, 155: 3, 159: 2, 163: 3, 167: 3, 171: 2, 175: 3, 179: 3, 183: 2, 187: 3, 191: 3, 195: 2, 199: 3 };
 export var MR = 23, CHARGES = 3;
 var TAU = Math.PI * 2, INK = '#1B1B2F', PAPER = '#FFF8EC', STEP = 43; // petek aralığı
 var BODY = ['#7A55D9', '#C9367F', '#D92A2F']; // modele özel renk: hiçbir topla karışmaz
