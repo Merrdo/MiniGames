@@ -85,6 +85,20 @@ export function drawShell(g, p, r, clock) {
     g.fillStyle = ICE; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke(); g.restore(); return;
   }
   g.scale(s, s);
+  // içeriğin üstü buğulanır ve kenarlardan kırağı yürür
+  g.save(); g.beginPath(); g.arc(0, 0, 23, 0, TAU); g.clip();
+  g.fillStyle = 'rgba(190,238,255,.34)'; g.fillRect(-24, -24, 48, 48);
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.6;
+  [[-21, 11, -0.55, 17], [21, -7, 2.75, 14], [9, 21, -1.9, 12]].forEach(function (f) {
+    var len = f[3] * clamp((age - 0.15) / 0.6), cx = Math.cos(f[2]), cy = Math.sin(f[2]);
+    g.beginPath(); g.moveTo(f[0], f[1]); g.lineTo(f[0] + cx * len, f[1] + cy * len);
+    [0.4, 0.7].forEach(function (k) {
+      var x = f[0] + cx * len * k, y = f[1] + cy * len * k;
+      [-0.9, 0.9].forEach(function (b) { g.moveTo(x, y); g.lineTo(x + Math.cos(f[2] + b) * len * 0.28, y + Math.sin(f[2] + b) * len * 0.28); });
+    });
+    g.stroke();
+  });
+  g.restore();
   function curve(c) { g.bezierCurveTo(c[0], c[1], c[2], c[3], c[4], c[5]); }
   function quad(c) { g.quadraticCurveTo(c[0], c[1], c[2], c[3]); }
   g.beginPath(); // dış çizgi: yuvarlak tepe, altta sarkıtlar
@@ -96,6 +110,53 @@ export function drawShell(g, p, r, clock) {
   curve([22, -12, 14, -19, 7, -17]); quad([1, -15, -4, -18]); curve([-13, -21, -22, -12, -22, 0]); g.closePath();
   g.fillStyle = '#BEEEFF'; g.fill('evenodd'); g.strokeStyle = INK; g.lineWidth = 2.6 / s; g.stroke();
   g.strokeStyle = '#5FB8E8'; g.lineWidth = 3; g.beginPath(); g.moveTo(25, 3); quad([24, 13, 17, 19]); g.lineTo(14, 28); g.stroke();
-  g.strokeStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-21, -12); quad([-16, -22, -6, -24]); g.stroke();
+  g.beginPath(); g.moveTo(-27, -6); // tepede kar birikintisi
+  curve([-26, -21, -14, -29, 0, -29]); curve([14, -29, 26, -21, 27, -6]);
+  quad([21, -4, 19, -12]); quad([15, -17, 10, -14]); quad([6, -22, -1, -18]); quad([-8, -23, -12, -16]); quad([-18, -19, -20, -11]); quad([-22, -4, -27, -6]); g.closePath();
+  g.fillStyle = '#FFFFFF'; g.strokeStyle = INK; g.lineWidth = 2.2 / s; g.fill(); g.stroke();
+  g.strokeStyle = '#BEEEFF'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(8, -24); quad([17, -23, 22, -15]); g.stroke();
+  g.strokeStyle = '#FFFFFF'; g.lineWidth = 2.2; g.beginPath(); // sarkıtlardaki ışık
+  [[-15, 22, -15, 28], [-2, 29, -1, 35], [12, 26, 13, 29]].forEach(function (l) { g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); }); g.stroke();
+  var swell = clamp(1 - ((p.dripAt || 0) - clock) / 0.8); // uçta damla birikir
+  if (p.dripAt && swell) { g.beginPath(); g.arc(0, 40 + 3 * swell, 4 * swell, 0, TAU); g.fillStyle = '#8FE3FF'; g.strokeStyle = INK; g.lineWidth = 1.5 / s; g.fill(); g.stroke(); }
   g.restore();
 }
+
+// eriyen damlalar: yerçekimiyle düşer, alttaki içeriklerin yüzeyinde kayar, ucundan kopup devam eder. Yalnızca görsel.
+var drips = [], last = 0;
+export function meltDrips(g, pegs, clock) {
+  var dt = Math.max(0, Math.min(0.033, clock - last)) / 3; last = clock;
+  pegs.forEach(function (p) {
+    if (!p.ice || p.dead || p.type === 'm' || p.wait > 0) return;
+    if (!p.dripAt || p.dripAt > clock + 4) p.dripAt = clock + 0.8 + Math.random() * 2;
+    else if (clock >= p.dripAt) {
+      p.dripAt = clock + 1.6 + Math.random() * 2;
+      if (drips.length < 24) drips.push({ x: p.x, y: p.y + p.r * 1.8, vx: (Math.random() - 0.5) * 10, vy: 0, age: 0, from: p });
+    }
+  });
+  drips.forEach(function (d) {
+    for (var n = 0; n < 3; n++) {
+      d.age += dt; d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      for (var i = 0; i < pegs.length; i++) {
+        var p = pegs[i];
+        if (p.dead || p === d.from || p.wait > 0) continue;
+        var dx = d.x - p.x, dy = d.y - p.y, min = p.r + (p.ice ? 4 : 2), h = Math.hypot(dx, dy);
+        if (h >= min || !h) continue;
+        var nx = dx / h, ny = dy / h, vn = d.vx * nx + d.vy * ny;
+        d.x = p.x + nx * min; d.y = p.y + ny * min;
+        if (vn < 0) { d.vx -= vn * nx; d.vy -= vn * ny; } // yüzeye dik hız söner, teğet kalır
+        d.vx *= 0.975; d.vy *= 0.975; // suyun yapışkanlığı
+        if (Math.abs(nx) < 0.12) d.vx += (nx < 0 ? -1 : 1) * 60 * dt; // tam tepede asılı kalmasın
+      }
+    }
+  });
+  drips = drips.filter(function (d) { return d.age < 3.2; });
+  drips.forEach(function (d) {
+    var len = Math.min(7, 3 + Math.hypot(d.vx, d.vy) * 0.03);
+    g.save(); g.globalAlpha *= clamp((3.2 - d.age) * 2); g.translate(d.x, d.y); g.rotate(Math.atan2(d.vy, d.vx) - Math.PI / 2);
+    g.beginPath(); g.moveTo(0, -len); g.quadraticCurveTo(3.4, -1, 3, 1); g.arc(0, 1, 3, 0, Math.PI); g.quadraticCurveTo(-3.4, -1, 0, -len); g.closePath();
+    g.fillStyle = '#8FE3FF'; g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke(); g.fill(); dot(g, -0.9, 0.6, 0.9, PAPER);
+    g.restore();
+  });
+}
+export function dripList() { return drips; }
