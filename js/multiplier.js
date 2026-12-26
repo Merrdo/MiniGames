@@ -101,22 +101,38 @@ export function drawBurst(g, x, y, color, t) {
 }
 export function drawShards(g, shards) { shards.forEach(function (q) { drawBurst(g, q.x, q.y, q.c, q.t); }); }
 
-// hırçın yaratık: tek göz topu izler, dişleri kalan haktır (her geçişte biri düşer). 3. model boynuzlu
+// hırçın yaratık: kocaman ağzındaki üç iri diş kalan hakkıdır, tek gözü topu izler. Boynuzu modelle büyür.
 export function drawMachine(g, p, r, t, clock) {
   var k = r / MR, model = p.hp, hot = p.burst || 0, body = BODY[model - 1];
-  var wob = Math.sin((1 - hot) * 16) * hot * hot * 0.25, breathe = Math.sin(clock * 3 + p.x) * 0.025;
+  var wob = Math.sin((1 - hot) * 16) * hot * hot * 0.25, breathe = Math.sin(clock * 3 + p.x) * 0.03;
   g.save(); g.translate(p.x + (p.die > 0 ? Math.sin(clock * 70) * 3 : 0), p.y); g.scale(k * (1 + wob + breathe), k * (1 - wob - breathe));
-  dot(g, 3, 5, MR, t[1]);
-  if (model === 3) [-1, 1].forEach(function (s) { g.fillStyle = INK; g.beginPath(); g.moveTo(s * 7, -19); g.quadraticCurveTo(s * 22, -22, s * 21, -31); g.quadraticCurveTo(s * 25, -17, s * 18, -11); g.fill(); });
-  dot(g, 0, 0, MR, INK); dot(g, 0, 0, MR - 3, body);
-  var look = p.look ? Math.atan2(p.look.y - p.y, p.look.x - p.x) : Math.sin(clock * 0.9) * 2 + 1.6;
-  dot(g, 0, -5, 9.5, INK); dot(g, 0, -5, 7.5, PAPER);
-  g.fillStyle = INK; g.beginPath(); g.ellipse(Math.cos(look) * 3, -5 + Math.sin(look) * 2.5, hot > 0.4 ? 4.5 : 2.2, 4.5, 0, 0, TAU); g.fill();
-  var brow = model === 1 ? 1 : 4.5; // kaş: model büyüdükçe çatılır
-  g.fillStyle = body; g.beginPath(); g.moveTo(-12, -16); g.lineTo(12, -16); g.lineTo(12, -10 - brow); g.lineTo(0, -10); g.lineTo(-12, -10 - brow); g.fill();
-  g.strokeStyle = INK; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(-11, -10 - brow); g.lineTo(0, -10); g.lineTo(11, -10 - brow); g.stroke();
-  var open = 7 + hot * 5 + (p.die > 0 ? 3 : 0);
-  g.fillStyle = INK; g.beginPath(); g.moveTo(-13, 7); g.quadraticCurveTo(0, 10, 13, 7); g.quadraticCurveTo(0, 9 + open * 1.7, -13, 7); g.fill();
-  for (var c = 0; c < CHARGES; c++) if (c < p.col) fang(g, (c - 1) * 7, 8.3, 3, 5.5);
-  g.restore();
+  g.lineCap = g.lineJoin = 'round';
+  dot(g, 3, 6, 22, t[1]);
+  if (model > 1) [-1, 1].forEach(function (side) { // boynuzlar
+    var big = model === 3 ? 1.35 : 0.85;
+    g.fillStyle = INK; g.beginPath(); g.moveTo(side * 8, -16);
+    g.quadraticCurveTo(side * (12 + 10 * big), -17, side * (13 + 8 * big), -19 - 12 * big);
+    g.quadraticCurveTo(side * (20 + 7 * big), -12, side * 20, -5); g.fill();
+  });
+  dot(g, 0, 1, 23, INK); dot(g, 0, 1, 20, body);
+  // ağız
+  var deep = 20 + hot * 4 + (p.die > 0 ? 2 : 0);
+  function mouth() { g.beginPath(); g.moveTo(-16, 1); g.quadraticCurveTo(0, 5, 16, 1); g.bezierCurveTo(16, deep + 3, -16, deep + 3, -16, 1); g.closePath(); }
+  mouth(); g.fillStyle = INK; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke();
+  g.save(); mouth(); g.clip(); dot(g, 3, deep + 4, 10, '#FF7A8A'); g.restore();
+  for (var c = 0; c < CHARGES; c++) {
+    var x = (c - 1) * 9.6, y = c === 1 ? 3 : 2.3, h = c < p.col ? 10 : 2.5; // düşen dişin kökü kalır
+    g.fillStyle = c < p.col ? PAPER : 'rgba(255,248,236,.45)'; g.beginPath();
+    g.moveTo(x - 4.3, y); g.lineTo(x + 4.3, y); g.lineTo(x + 1.2, y + h); g.quadraticCurveTo(x, y + h + 1.2, x - 1.2, y + h); g.closePath(); g.fill();
+  }
+  // göz: başın üstünden taşar, kapağı model büyüdükçe çatılır
+  var ey = -11 - hot * 3, look = p.look ? Math.atan2(p.look.y - p.y, p.look.x - p.x) : Math.sin(clock * 0.9) * 2 + 1.6;
+  dot(g, 0, ey, 11.5, INK); dot(g, 0, ey, 9, PAPER);
+  var ix = Math.cos(look) * 3.2, iy = ey + 1.5 + Math.sin(look) * 2.5;
+  dot(g, ix, iy, 4.6 + hot * 1.5, INK); dot(g, ix - 1.5, iy - 1.7, 1.5, PAPER);
+  var slant = [0, 3, 4.5][model - 1], blink = (clock + p.x) % 3.7 < 0.12 ? 12 : 0;
+  g.save(); g.beginPath(); g.arc(0, ey, 9.2, 0, TAU); g.clip();
+  g.fillStyle = body; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath();
+  g.moveTo(-12, ey - 13); g.lineTo(12, ey - 13); g.lineTo(12, ey - 5 - slant + blink); g.lineTo(0, ey - 5 + blink); g.lineTo(-12, ey - 5 - slant + blink); g.closePath(); g.fill(); g.stroke();
+  g.restore(); g.restore();
 }
