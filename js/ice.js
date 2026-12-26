@@ -75,20 +75,27 @@ export function drawOrb(g, p, r, shadow, clock) {
   });
   g.restore();
 }
-// altıgen buz çerçevesi (buz kristalinin biçimi): içerik ortada net görünür, buz çevresini sarar
+// buz kabuğu: içeriğin kendi gövde ölçüsüne oturur (yol, gövde yarıçapı 24 kabul edilerek çizildi)
 export function drawShell(g, p, r, clock) {
   var age = clock - (p.iceAt || 0); if (age < 0) return;
-  var u = clamp(age / 0.32), o = over(u), R = r + 7 + 12 * (1 - o), inr = r - 3, i;
-  function v(rad, i) { var a = i * TAU / 6 - Math.PI / 2 + (1 - o) * 0.9; return [Math.cos(a) * rad, Math.sin(a) * rad]; }
-  function hex(rad) { var pts = []; for (var j = 0; j < 6; j++) pts.push(v(rad, j)); path(g, pts); }
-  g.save(); g.translate(p.x, p.y); g.lineJoin = g.lineCap = 'round'; g.globalAlpha *= u;
+  var u = clamp(age / 0.3), o = over(u), bomb = p.type === 'b', R = bomb ? r * 14 / 15 : r, s = R / 24 * (1.3 - 0.3 * o);
+  g.save(); g.translate(p.x, p.y + (bomb ? r * 2 / 15 : 0)); g.lineJoin = g.lineCap = 'round'; g.globalAlpha *= u;
   if (p.type === 'm') { // çoğaltıcının yüzü kapanmaz: başında kırağı takkesi
     g.beginPath(); g.arc(0, 0, r + 1, Math.PI * 1.15, Math.PI * 1.85); g.quadraticCurveTo(0, -r * 0.55, Math.cos(Math.PI * 1.15) * (r + 1), Math.sin(Math.PI * 1.15) * (r + 1));
     g.fillStyle = ICE; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke(); g.restore(); return;
   }
-  hex(inr); g.fillStyle = 'rgba(143,227,255,.22)'; g.fill();
-  var tone = [ICE, '#4FB4E8', '#2E8FD0', '#4FB4E8', ICE, '#E4F9FF']; // ışık sol üstten
-  for (i = 0; i < 6; i++) { path(g, [v(R, i), v(R, i + 1), v(inr, i + 1), v(inr, i)]); g.fillStyle = tone[i]; g.fill(); }
-  g.strokeStyle = INK; hex(R); g.lineWidth = 2.5; g.stroke(); hex(inr); g.lineWidth = 1.5; g.stroke();
+  g.scale(s, s);
+  function curve(c) { g.bezierCurveTo(c[0], c[1], c[2], c[3], c[4], c[5]); }
+  function quad(c) { g.quadraticCurveTo(c[0], c[1], c[2], c[3]); }
+  g.beginPath(); // dış çizgi: yuvarlak tepe, altta sarkıtlar
+  g.moveTo(-28, 0); g.arc(0, 0, 28, Math.PI, 0); quad([28, 14, 20, 20]);
+  [[15, 33], [10, 27], [5, 28], [0, 40], [-5, 28], [-10, 27], [-15, 33], [-20, 20]].forEach(function (q) { g.lineTo(q[0], q[1]); });
+  quad([-28, 14, -28, 0]); g.closePath();
+  g.moveTo(-22, 0); // iç pencere: içeriğin kenarına biner, arada boşluk kalmaz
+  quad([-22, 10, -14, 15]); quad([-7, 11, 0, 15]); quad([7, 19, 14, 14]); quad([22, 10, 22, 0]);
+  curve([22, -12, 14, -19, 7, -17]); quad([1, -15, -4, -18]); curve([-13, -21, -22, -12, -22, 0]); g.closePath();
+  g.fillStyle = '#BEEEFF'; g.fill('evenodd'); g.strokeStyle = INK; g.lineWidth = 2.6 / s; g.stroke();
+  g.strokeStyle = '#5FB8E8'; g.lineWidth = 3; g.beginPath(); g.moveTo(25, 3); quad([24, 13, 17, 19]); g.lineTo(14, 28); g.stroke();
+  g.strokeStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-21, -12); quad([-16, -22, -6, -24]); g.stroke();
   g.restore();
 }

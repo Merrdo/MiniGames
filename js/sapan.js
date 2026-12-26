@@ -820,7 +820,8 @@ export function createSapan(root, onExit, start, onHome) {
       g.strokeStyle = PAPER; g.lineCap = 'round'; g.lineWidth = 2.5 * k;
       g.beginPath(); g.arc(x, y, 8.5 * k, Math.PI * 1.05, Math.PI * 1.4); g.stroke();
       g.strokeStyle = INK; g.lineWidth = 9 * k; g.lineCap = 'butt';
-      g.beginPath(); g.moveTo(x + 6 * k, y - 10 * k); g.lineTo(x + 11 * k, y - 15 * k); g.stroke(); // tapa
+      g.beginPath(); g.moveTo(x + 6 * k, y - 10 * k); g.lineTo(x + (p.ice ? 9 : 11) * k, y - (p.ice ? 12 : 15) * k); g.stroke(); // tapa
+      if (p.ice) return; // donmuş bomba: fitil ve ateş sönük, buzdan taşmaz
       g.strokeStyle = '#D99A5B'; g.lineWidth = 2.5 * k; g.lineCap = 'round';
       g.beginPath(); g.moveTo(x + 11 * k, y - 15 * k); g.quadraticCurveTo(x + 13 * k, y - 20 * k, x + 17 * k, y - 18 * k); g.stroke(); // fitil
       flame(x + 17 * k, y - 18 * k, k, clock + p.x * 0.07);
