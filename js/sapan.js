@@ -1053,7 +1053,6 @@ export function createSapan(root, onExit, start, onHome) {
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
-    if (starScreen()) { if (stateT > 0.5) stateT = Math.max(stateT, finale.result().done); return; } // dokun: sonucu hemen göster
     if (intro.active()) { intro.tap(); return; }
     if (state === 'aim' && intro.pending()) return; // tanıtım açılmadan nişan alınmaz
     if (state === 'offer') { quickCancel(p); return; }
