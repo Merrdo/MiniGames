@@ -42,7 +42,7 @@ export function createSapan(root, onExit, start, onHome) {
   var ECON = { ball: 250, rate: [0.15, 0.2, 0.3], cap: 600, lose: 0.03, loseCap: 20, chain: { 5: 100, 10: 250, 15: 500 }, oldPart: 50, oldCap: 40, boss: 1000 };
   function isTarget(p) { return !p.dead && p.type === 'n'; } // sert engel, bomba ve bölücü şart değil
 
-  var drops = [], walletT = 0;
+  var drops = [], walletT = 0, walletA = 0, hintAt = 0;
   var boss = null, raid = null, escaped = false, pegs = [], balls = [], bits = [], rings = [], fuses = [];
   var level = 1, ammo = 6, score = 0, shown = 0, best = load('sapan-best') || 0;
   var coins = devOn() ? Infinity : load('sapan-coins') || 0, bought = 0; // cüzdan ve bu bölümde alınan top
@@ -454,6 +454,7 @@ export function createSapan(root, onExit, start, onHome) {
       }
     }
     if (!drops.length) walletT = Math.max(0, walletT - dt);
+    walletA = walletT > 0 ? Math.min(1, walletA + dt / 0.5) : 0;
   }
   var WALLET = { x: 20, y: 110 };
   function spinCoin(x, y, scale, spin) {
@@ -467,7 +468,7 @@ export function createSapan(root, onExit, start, onHome) {
     drops.forEach(function (q) { if (q.hit < 1.1) waiting += COIN_VALUE; });
     var label = devOn() ? '∞' : String(coins - waiting), w = g.measureText(label).width + 44;
     if (walletT > 0) {
-      var show = Math.min(1, walletT * 4), bump = drops.length ? 0 : Math.max(0, (walletT - 1.15) / 0.25);
+      var soft = walletA * walletA * (3 - 2 * walletA), show = soft * Math.min(1, walletT * 2.5), bump = drops.length ? 0 : Math.max(0, (walletT - 1.15) / 0.25);
       g.save(); g.globalAlpha = show; g.translate(wx + (1 - show) * 24, wy); g.scale(1 + bump * 0.1, 1 + bump * 0.1);
       g.fillStyle = INK; round(-w, -12, w, 30, 15); g.fill();
       g.fillStyle = PAPER; round(-w, -15, w, 30, 15); g.fill();
@@ -1073,7 +1074,14 @@ export function createSapan(root, onExit, start, onHome) {
       g.save(); g.translate(30, hy - 10); star(0, 0); g.restore(); text(String(stars), 46, hy - 9, 22, PAPER, 'left');
       var n = targets();
       if (boss) text(n + ' ' + (hunt.BOSSES[raid].unit || 'kafa'), 20, hy + 13, 12, PAPER, 'left', 600);
-      else if (n > 0) { clearedAt = null; leftNote = n <= 5 ? 'son ' + n + ' hedef' : ''; if (leftNote) text(leftNote, 20, hy + 13, 13, PAPER, 'left', 700); }
+      else if (n > 0) {
+        var had = leftNote; clearedAt = null; leftNote = n <= 5 ? 'son ' + n + ' hedef' : '';
+        if (leftNote) {
+          if (!had) hintAt = clock;
+          var h = Math.min(1, (clock - hintAt) / 0.6); h = h * h * (3 - 2 * h); // yumuşak belirme
+          g.save(); g.globalAlpha *= h; text(leftNote, 20 - (1 - h) * 10, hy + 13, 13, PAPER, 'left', 700); g.restore();
+        }
+      }
       else if (leftNote) {
         if (clearedAt === null) clearedAt = clock;
         var wipe = Math.max(0, Math.min(1, (clock - clearedAt - 0.15) / 0.45));
