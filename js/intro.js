@@ -70,6 +70,7 @@ var DEMO = {
   bomb: [function () { return [peg(0, -15, 'b'), peg(-52, -35), peg(0, -73, 'h'), peg(52, -35, 'n', 3), peg(-52, 20, 'n', 3), peg(52, 20), peg(-110, -15), peg(110, -15, 'n', 3)]; }, 1.05],
   split: [function () { return [peg(0, 20, 's'), peg(-60, -60), peg(-35, -75, 'n', 3), peg(0, -80), peg(0, -45, 'n', 3), peg(35, -75), peg(60, -60, 'n', 3)]; }, 1.05],
   hard: [function () { return [peg(0, 0, 'h')]; }, 1.5],
+  iron2: [function () { return []; }, 1],
   multi1: [function () { return [Object.assign(peg(0, 10, 'm'), { r: 23, hp: 1, col: 3 })]; }, 1.2],
   multi2: [function () { return [Object.assign(peg(0, 0, 'm'), { r: 23, hp: 2, col: 3 })]; }, 1.2],
   multi3: [function () { return [Object.assign(peg(0, 0, 'm'), { r: 23, hp: 3, col: 3 })]; }, 1.2]
@@ -257,22 +258,104 @@ var FEATURES = [
     };
   } },
 
-  { id: 'iron', find: function (w) {
+  // balyoz: önce normal top yalnızca çatlatır, sonra gülle takılıp lastiği gerer, iki sert engeli kırar, ağır düşer
+  { id: 'iron2', find: function (w) {
     if (!w.irons) return null;
-    var at = w.ironAt, peg = { x: at.x - 34, y: at.y - 120, r: 15, type: 'h', hp: RULES.hard.hp, pop: 1, col: 2 };
-    var one = RULES.iron.damage >= RULES.hard.hp, HIT = 0.8, scene_back = 2.3;
+    var N = 0.75, TAP = 1.25, PULL = 1.75, GO = 2.55, H1 = 2.9, STOP = 0.14, H2 = 3.5, LAND = 4.18, P = 5.9;
+    var SY = 318, FLOOR = 372, R = 13, BTN = { x: 294, y: 340 };
+    var L = { x: 108, y: 205 }, A = { x: 196, y: 196 }, B = { x: 250, y: 172 };
+    function hard(q, hp) { return { x: q.x, y: q.y, r: 15, type: 'h', hp: hp, col: 2 }; }
+    function quad(a, c, b, u) { var v = 1 - u; return { x: v * v * a[0] + 2 * v * u * c[0] + u * u * b[0], y: v * v * a[1] + 2 * v * u * c[1] + u * u * b[1] }; }
     return {
-      x: at.x - 22, y: at.y - 58, mark: [at.x, at.y, 36], hole: 98, zoom: 1.45, period: 3.2, cast: [],
+      x: 180, y: 250, ring: false, cast: [], period: P,
       title: 'Balyoz top',
-      text: (one ? 'Sert engeli tek vuruşta kırar.' : 'Sert engele daha güçlü vurur.') + ' Takmak için sağ alttaki düğmeye dokun.',
+      text: 'Gülle gibi ağır: sert engeli ' + (RULES.iron.damage >= RULES.hard.hp ? 'tek vuruşta kırar' : 'daha güçlü vurur') + '. Takmak için sağ alttaki düğmeye dokun.',
       chips: [['Elinde', String(w.irons)]],
-      sounds: [[HIT, 75, 0.4], [HIT + 0.02, 1500, 0.2, 'sawtooth']], impacts: [[HIT, 1.5]],
+      sounds: [[N, 160, 0.1, 'square'], [TAP, 520, 0.08], [PULL, 110, 0.25], [GO, 55, 0.3], [H1, 75, 0.4], [H1 + 0.02, 1500, 0.12, 'sawtooth'], [H2, 68, 0.4], [H2 + 0.02, 1300, 0.12, 'sawtooth'], [LAND, 45, 0.5]],
       draw: function (k, t) {
-        k.ironButton(at.x, at.y, w.irons);
-        if (t < HIT) { k.peg(peg); var u = t / HIT; k.ball(mix(at.x, peg.x, u), mix(at.y, peg.y + 20, u), 11.5 + Math.sin(u * Math.PI) * 4, true, u * 6); return; }
-        k.ring(peg.x, peg.y, (t - HIT) / 0.5, 70); k.spark(peg.x, peg.y, (t - HIT) / 0.45, GOLD);
-        if (one) { if (t < scene_back) k.shatter(peg, peg.x + 6, peg.y + 20, t - HIT); else k.regrow(peg, t); } else k.peg(peg, { hp: peg.hp - RULES.iron.damage });
-        var v = t - HIT; if (v < 0.9) k.ball(peg.x - v * 60, peg.y + 20 - v * 60 + v * v * 260, 11.5, true, v * 6);
+        var g = k.g, back2 = smooth((t - P + 0.45) / 0.4); // döngü sonu: sahne yeniden kurulur
+        function jolt(at, f) { var d = t - at; return d > 0 && d < 0.35 ? Math.sin(d * 75) * f * Math.pow(1 - d / 0.35, 2) : 0; }
+        g.save(); g.translate(jolt(H1, 3), jolt(H1 + STOP, 5) + jolt(H2, 5) + jolt(LAND, 9));
+        g.fillStyle = 'rgba(20,20,43,.35)'; g.fillRect(20, FLOOR, 320, 30);
+
+        // parçalar ağır ağır düşer, zeminde kalır
+        function rubble(q, at, side) {
+          var d = t - at; if (d < 0 || back2 >= 1) return;
+          g.save(); g.globalAlpha *= 1 - back2;
+          for (var i = 0; i < 6; i++) {
+            var a = i / 6 * TAU + 0.5, vx = Math.cos(a) * 62 + side * 34, vy = Math.sin(a) * 70 - 120, G = 760;
+            var y0 = q.y + Math.sin(a) * 7, fall = (-vy + Math.sqrt(vy * vy + 2 * G * (FLOOR - 4 - y0))) / G, u = Math.min(d, fall), sz = 7 + i % 3 * 2;
+            g.save(); g.translate(q.x + Math.cos(a) * 7 + vx * u, y0 + vy * u + G * u * u / 2); g.rotate(a + u * (i % 2 ? 7 : -6));
+            g.fillStyle = '#8D93AD'; g.strokeStyle = INK; g.lineWidth = 2; g.lineJoin = 'round';
+            g.beginPath(); g.moveTo(sz, 0); g.lineTo(-sz * 0.3, sz * 0.8); g.lineTo(-sz * 0.8, -sz * 0.2); g.lineTo(sz * 0.1, -sz * 0.7); g.closePath(); g.fill(); g.stroke();
+            g.restore();
+          }
+          g.restore();
+        }
+        function dust(x, y, at, n, far) {
+          var u = (t - at) / 0.6; if (u <= 0 || u >= 1) return;
+          var e = 1 - Math.pow(1 - u, 3);
+          for (var i = 0; i < n; i++) { var s = i % 2 ? 1 : -1, m = 1 + (i >> 1); k.disc(x + s * (8 + far * e * m / (n / 2)), y - e * (4 + m * 3), (9 - m) * (1 - u) + 1, 'rgba(214,205,190,' + 0.75 * (1 - u) + ')'); }
+        }
+        function target(q, at) { // vuruş anında ezilir, çatlar, sonra dağılır
+          if (t < at) k.peg(hard(q, 2));
+          else if (t < at + STOP) k.peg(hard(q, 1), { pop: 1.16, y: q.y - 4 });
+          else if (back2 > 0) k.peg(hard(q, 2), { pop: back(back2) });
+        }
+        k.peg(hard(L, t < N || back2 > 0.5 ? 2 : 1));
+        target(A, H1); target(B, H2);
+        rubble(A, H1 + STOP, -1); rubble(B, H2 + STOP * 0.5, 1);
+
+        // normal top: çarpar, seker, düşer
+        if (t < N) { var u0 = t / N; k.ball(mix(180, L.x + 12, u0), mix(SY, L.y + 21, u0), 10, false, u0 * 8); }
+        else if (t < N + 0.55) { var d0 = t - N; k.ball(L.x + 12 + d0 * 70, L.y + 21 + d0 * 60 + d0 * d0 * 420, 10, false, 8 + d0 * 8); }
+
+        // düğme: dokununca sararır
+        var press = t > TAP && t < TAP + 0.25 ? Math.sin((t - TAP) / 0.25 * Math.PI) : 0, on = t >= TAP && back2 < 0.5;
+        k.disc(BTN.x, BTN.y + 4, 27, INK); k.disc(BTN.x, BTN.y + press * 3, 27, on ? GOLD : PAPER);
+        if (!on) k.ball(BTN.x, BTN.y, 13, true);
+        k.disc(BTN.x + 20, BTN.y - 18, 11, INK); k.text(String(on ? w.irons - 1 : w.irons), BTN.x + 20, BTN.y - 18, 13, PAPER);
+        var tap = (t - TAP + 0.3) / 0.6; // parmak izi
+        if (tap > 0 && tap < 1) { g.strokeStyle = 'rgba(255,246,228,' + (1 - tap) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(BTN.x, BTN.y, 42 - 20 * smooth(tap * 2), 0, TAU); g.stroke(); }
+
+        // sapan: gülle oturunca sarkar, gerildikçe titrer, bırakınca salınır
+        var seat = smooth((t - TAP - 0.08) / 0.42), pull = smooth((t - PULL) / (GO - PULL - 0.1)), px = 180, py = SY, loaded = t >= TAP + 0.08 && t < GO;
+        if (loaded) { py += 10 * smooth((seat - 0.85) / 0.15) + 34 * pull; px += Math.sin(t * 55) * 1.4 * pull; }
+        else if (t >= GO) py += Math.sin((t - GO) * 34) * 24 * Math.pow(Math.max(0, 1 - (t - GO) / 0.6), 2);
+        g.strokeStyle = INK; g.lineWidth = loaded && seat === 1 ? 6 : 4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(156, SY);
+        if (loaded) { g.lineTo(px, py + R * 0.7 * seat); g.lineTo(204, SY); } else g.quadraticCurveTo(180, py, 204, SY);
+        g.stroke();
+        k.disc(156, SY, 7, PAPER); k.disc(204, SY, 7, PAPER);
+        if (loaded) k.ball(mix(BTN.x, px, seat), mix(BTN.y, py, seat) - Math.sin(seat * Math.PI) * 62, R, true, (seat - 1) * 5);
+
+        // gülle: vurur, bir an durur, kısa seker, ağır düşer
+        var at1 = [A.x - 7, A.y + 25], at2 = [B.x - 20, B.y + 19], end = [246, FLOOR - R];
+        function path(v) {
+          if (v < H1) { var u = clamp((v - GO) / (H1 - GO)); return { x: mix(180, at1[0], u), y: mix(SY + 34, at1[1], u) }; }
+          if (v < H1 + STOP) return { x: at1[0], y: at1[1] };
+          if (v < H2) return quad(at1, [at1[0] + 12, at1[1] - 34], at2, (v - H1 - STOP) / (H2 - H1 - STOP));
+          var w2 = clamp((v - H2) / (LAND - H2)); return quad(at2, [236, 190], end, w2 * w2 * 0.35 + w2 * 0.65 * w2);
+        }
+        if (t >= GO && back2 < 1) {
+          g.save(); g.globalAlpha *= 1 - back2;
+          var h = t - LAND, hop = h > 0 && h < 0.24 ? Math.sin(h / 0.24 * Math.PI) * 9 : 0, p = path(t);
+          if (t < LAND) for (var i = 4; i > 0; i--) { var q = path(t - i * 0.028); k.disc(q.x, q.y, R - i * 2, 'rgba(20,20,43,' + (0.3 - i * 0.05) + ')'); }
+          k.ball(h > 0 ? end[0] + 6 * smooth(h / 0.5) : p.x, h > 0 ? end[1] - hop : p.y, R, true, h > 0 ? 9 + smooth(h / 0.5) : t * 5);
+          g.restore();
+        }
+        if (t > LAND && back2 < 1) { // zeminde çatlak
+          g.save(); g.globalAlpha *= 1 - back2; g.strokeStyle = INK; g.lineWidth = 2.5; g.lineCap = 'round';
+          var grow = smooth((t - LAND) / 0.15);
+          [[-34, 7], [-18, 13], [2, 11], [22, 12], [36, 5]].forEach(function (c) { g.beginPath(); g.moveTo(end[0], FLOOR + 1); g.lineTo(end[0] + c[0] * 0.55 * grow, FLOOR + 1 + c[1] * 0.35 * grow); g.lineTo(end[0] + c[0] * grow, FLOOR + 1 + c[1] * grow); g.stroke(); });
+          g.restore();
+        }
+        dust(end[0], FLOOR, LAND, 8, 52);
+        dust(A.x, A.y, H1 + STOP, 4, 30); dust(B.x, B.y, H2 + STOP * 0.5, 4, 30);
+        g.restore();
+
+        var say = t < N ? '' : t < TAP - 0.2 ? 'Normal top yalnızca çatlatır' : t < GO ? 'Gülleyi tak' : t > H1 + STOP && back2 === 0 ? 'Gülle tek vuruşta kırar' : '';
+        if (say) k.text(say, 180, 135, 14, PAPER);
       }
     };
   } },
@@ -470,10 +553,6 @@ export function createIntro(env) {
         if (d < 0 || d > 0.8) return;
         var cy = y - Math.sin(Math.min(1, d / 0.8) * Math.PI) * 44;
         g.save(); g.translate(x, cy); g.scale(Math.max(0.18, Math.abs(Math.cos(d * 11))), 1); k.disc(0, 0, 12.5, INK); k.coin(0, 0); g.restore();
-      },
-      ironButton: function (x, y, n) {
-        k.disc(x, y + 4, 27, INK); k.disc(x, y, 27, PAPER); k.orb(x, y, 13, 0, true);
-        k.disc(x + 20, y - 18, 11, INK); k.text(String(n), x + 20, y - 18, 13, PAPER);
       },
       catcher: function (x, y) {
         g.fillStyle = INK; k.round(x - 36, y - 2, 72, 22, 11); g.fill();
