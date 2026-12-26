@@ -101,38 +101,49 @@ export function drawBurst(g, x, y, color, t) {
 }
 export function drawShards(g, shards) { shards.forEach(function (q) { drawBurst(g, q.x, q.y, q.c, q.t); }); }
 
-// hırçın yaratık: kocaman ağzındaki üç iri diş kalan hakkıdır, tek gözü topu izler. Boynuzu modelle büyür.
+// hırçın yaratık: üstte tek göz (topu izler), altta üç ayrık diş (kalan hak). Parçalar birbirine değmez.
+// Boynuz modeli anlatır: 1'de yok, 2'de küt, 3'te uzun ve kıvrık.
+function horn(g, side, model) {
+  g.save(); g.scale(side, 1); g.translate(14, -15); g.rotate(model === 3 ? 0.72 : 0.68);
+  var w = model === 3 ? 5.5 : 5, h = model === 3 ? 15 : 9, bend = model === 3 ? -4 : 0;
+  g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w * 0.7, -h * 0.75, bend, -h); g.quadraticCurveTo(w, -h * 0.5, w, 0); g.closePath();
+  g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke();
+  g.restore();
+}
 export function drawMachine(g, p, r, t, clock) {
   var k = r / MR, model = p.hp, hot = p.burst || 0, body = BODY[model - 1];
   var wob = Math.sin((1 - hot) * 16) * hot * hot * 0.25, breathe = Math.sin(clock * 3 + p.x) * 0.03;
   g.save(); g.translate(p.x + (p.die > 0 ? Math.sin(clock * 70) * 3 : 0), p.y); g.scale(k * (1 + wob + breathe), k * (1 - wob - breathe));
   g.lineCap = g.lineJoin = 'round';
-  dot(g, 3, 6, 22, t[1]);
-  if (model > 1) [-1, 1].forEach(function (side) { // boynuzlar
-    var big = model === 3 ? 1.35 : 0.85;
-    g.fillStyle = INK; g.beginPath(); g.moveTo(side * 8, -16);
-    g.quadraticCurveTo(side * (12 + 10 * big), -17, side * (13 + 8 * big), -19 - 12 * big);
-    g.quadraticCurveTo(side * (20 + 7 * big), -12, side * 20, -5); g.fill();
-  });
-  dot(g, 0, 1, 23, INK); dot(g, 0, 1, 20, body);
-  // ağız
-  var deep = 20 + hot * 4 + (p.die > 0 ? 2 : 0);
-  function mouth() { g.beginPath(); g.moveTo(-16, 1); g.quadraticCurveTo(0, 5, 16, 1); g.bezierCurveTo(16, deep + 3, -16, deep + 3, -16, 1); g.closePath(); }
-  mouth(); g.fillStyle = INK; g.strokeStyle = INK; g.lineWidth = 2.5; g.fill(); g.stroke();
-  g.save(); mouth(); g.clip(); dot(g, 3, deep + 4, 10, '#FF7A8A'); g.restore();
+  dot(g, 3, 5, 22.5, t[1]);
+  if (model > 1) { horn(g, -1, model); horn(g, 1, model); }
+  dot(g, 0, 0, 23, INK); dot(g, 0, 0, 20.5, body);
+  // hacim: altta gölge hilali, sol üstte ince ışık
+  g.save(); g.beginPath(); g.arc(0, 0, 20.5, 0, TAU); g.clip();
+  g.fillStyle = 'rgba(27,27,47,.2)'; g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.arc(-3, -5, 21, 0, TAU, true); g.fill('evenodd');
+  g.restore();
+  g.strokeStyle = 'rgba(255,248,236,.5)'; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, 16.5, Math.PI * 1.1, Math.PI * 1.3); g.stroke();
+  // ağız: gözden ayrı, alt yarıda
+  var deep = 17 + hot * 2 + (p.die > 0 ? 1 : 0);
+  function mouth() { g.beginPath(); g.moveTo(-14.5, 5.5); g.quadraticCurveTo(0, 7, 14.5, 5.5); g.bezierCurveTo(13, deep + 2, -13, deep + 2, -14.5, 5.5); g.closePath(); }
+  mouth(); g.fillStyle = INK; g.strokeStyle = INK; g.lineWidth = 2; g.fill(); g.stroke();
+  g.save(); mouth(); g.clip(); dot(g, 2, deep + 4, 7, '#FF7A8A'); g.restore();
   for (var c = 0; c < CHARGES; c++) {
-    var x = (c - 1) * 9.6, y = c === 1 ? 3 : 2.3, h = c < p.col ? 10 : 2.5; // düşen dişin kökü kalır
-    g.fillStyle = c < p.col ? PAPER : 'rgba(255,248,236,.45)'; g.beginPath();
-    g.moveTo(x - 4.3, y); g.lineTo(x + 4.3, y); g.lineTo(x + 1.2, y + h); g.quadraticCurveTo(x, y + h + 1.2, x - 1.2, y + h); g.closePath(); g.fill();
+    var x = (c - 1) * 8.6, y = c === 1 ? 6.4 : 6, full = c < p.col, h = full ? 7 : 1.6; // düşen dişin kökü kalır
+    g.fillStyle = full ? PAPER : 'rgba(255,248,236,.4)'; g.beginPath();
+    g.moveTo(x - 3.3, y); g.lineTo(x + 3.3, y); g.quadraticCurveTo(x + 2.2, y + h * 0.8, x, y + h); g.quadraticCurveTo(x - 2.2, y + h * 0.8, x - 3.3, y); g.fill();
   }
-  // göz: başın üstünden taşar, kapağı model büyüdükçe çatılır
-  var ey = -11 - hot * 3, look = p.look ? Math.atan2(p.look.y - p.y, p.look.x - p.x) : Math.sin(clock * 0.9) * 2 + 1.6;
-  dot(g, 0, ey, 11.5, INK); dot(g, 0, ey, 9, PAPER);
-  var ix = Math.cos(look) * 3.2, iy = ey + 1.5 + Math.sin(look) * 2.5;
-  dot(g, ix, iy, 4.6 + hot * 1.5, INK); dot(g, ix - 1.5, iy - 1.7, 1.5, PAPER);
-  var slant = [0, 3, 4.5][model - 1], blink = (clock + p.x) % 3.7 < 0.12 ? 12 : 0;
-  g.save(); g.beginPath(); g.arc(0, ey, 9.2, 0, TAU); g.clip();
-  g.fillStyle = body; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath();
-  g.moveTo(-12, ey - 13); g.lineTo(12, ey - 13); g.lineTo(12, ey - 5 - slant + blink); g.lineTo(0, ey - 5 + blink); g.lineTo(-12, ey - 5 - slant + blink); g.closePath(); g.fill(); g.stroke();
-  g.restore(); g.restore();
+  // göz: başın içinde, kapağı model büyüdükçe çatılır
+  var ey = -6.5 - hot * 1.5, look = p.look ? Math.atan2(p.look.y - p.y, p.look.x - p.x) : Math.sin(clock * 0.9) * 2 + 1.6;
+  dot(g, 0, ey, 9.5, INK); dot(g, 0, ey, 7.5, PAPER);
+  var ix = Math.cos(look) * 2.6, iy = ey + 0.8 + Math.sin(look) * 2;
+  dot(g, ix, iy, 3.6 + hot, INK); dot(g, ix - 1.2, iy - 1.3, 1.2, PAPER);
+  var slant = [0, 1.5, 3.5][model - 1], blink = (clock + p.x) % 3.7 < 0.12 ? 11 : 0;
+  if (model > 1 || blink) {
+    g.save(); g.beginPath(); g.arc(0, ey, 7.7, 0, TAU); g.clip();
+    g.fillStyle = body; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath();
+    g.moveTo(-10, ey - 11); g.lineTo(10, ey - 11); g.lineTo(10, ey - 4.5 - slant + blink); g.lineTo(0, ey - 4.5 + blink); g.lineTo(-10, ey - 4.5 - slant + blink); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+  g.restore();
 }
