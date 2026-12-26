@@ -277,7 +277,7 @@ var FEATURES = [
 
 /* env: { g(), world(), kit, tone(), W, WH(), FONT } — oyunun kendi çizim araçları */
 export function createIntro(env) {
-  var scene = null, t = 0, out = -1, from = null, count = 0, index = 0;
+  var goAt = null, scene = null, t = 0, out = -1, from = null, count = 0, index = 0;
 
   function next() { // görülmemiş ilk özellik
     var s = seen(), w = env.world();
@@ -478,6 +478,7 @@ export function createIntro(env) {
         k.text(c[1], cx + cw / 2, cy + 27, 13, INK);
       });
     });
+    goAt = { x: 178, y: y + h + 32 };
     if (out < 0) step(1.25, function () {
       var z = 1 + Math.sin(t * 4) * 0.03;
       g.translate(-2, h + 32); g.scale(z, z);
@@ -489,6 +490,8 @@ export function createIntro(env) {
 
   return {
     active: function () { return !!scene; },
+    // "Devam" düğmesinin merkezi (ekran koordinatı); görünmüyorsa null
+    button: function () { return scene && out < 0 && t >= 1.3 ? goAt : null; },
     pending: function () { return !scene && !!next(); },
     open: function () { if (scene) return true; var sc = next(); if (!sc) return false; index = 0; start(sc, home()); return true; },
     cancel: function () { scene = null; },

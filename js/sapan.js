@@ -1173,7 +1173,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (boss && boss.busy()) return; // ejderha gelmeden nişan alınamaz
     var p = pos(e);
     if (paused) return;
-    if (intro.active()) { intro.tap(); return; }
+    if (intro.active()) return; // tanıtım yalnızca "Devam" düğmesiyle geçilir
     if (state === 'aim' && intro.pending()) return; // tanıtım açılmadan nişan alınmaz
     if (state === 'offer') { quickCancel(p); return; }
     if (state !== 'aim' || pid !== null || clock - born < 1) return;
@@ -1210,6 +1210,13 @@ export function createSapan(root, onExit, start, onHome) {
   var hx = '<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
   pauseBtn.innerHTML = hx;
   menu.innerHTML = '<label data-a="wiki" class="wikitab">' + BOOK + '<span><b>Oyun Wikisi</b><small>Ne ne işe yarıyor?</small></span><em>›</em>' + hx + '</label><div><h2>Duraklatıldı</h2><label data-a="go"><span>Devam et</span>' + hx + '</label><div class="icons"><label data-a="shop" class="ic bag" aria-label="Dükkan">' + STALL + hx + '</label><label data-a="again" class="ic" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg>' + hx + '</label><label data-a="snd" class="snd ic" aria-label="Ses"><svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w1" d="M21 12q3 4 0 8"/><path class="w2" d="M24.5 8.5q6 7.5 0 15"/><path class="x" d="M5 5l22 22"/></svg>' + hx + '</label></div><label data-a="exit"><span>Bölümler</span>' + hx + '</label><label data-a="home"><span>Ana menü</span>' + hx + '</label>' + (devOn() ? '<label data-a="reset" class="devreset" aria-label="Tüm ilerlemeyi sıfırla">Sıfırla' + hx + '</label>' : '') + '</div>';
+  // tanıtımdaki "Devam": tuvaldeki çizimin üstünde görünmez düğme; anahtar iOS'ta, vibrate Android'de titretir
+  var introBtn = document.createElement('label');
+  introBtn.className = 'introgo'; introBtn.setAttribute('aria-label', 'Devam'); introBtn.innerHTML = hx;
+  introBtn.onchange = function () {
+    try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+    intro.tap();
+  };
   var retry = document.createElement('label');
   retry.className = 'retry'; retry.innerHTML = '<span>Yeniden oyna</span>' + hx;
   retry.onclick = function (e) {
@@ -1240,7 +1247,7 @@ export function createSapan(root, onExit, start, onHome) {
   againBtn.onclick = leaveWin(newGame);
   root.appendChild(nextBtn); root.appendChild(againBtn);
   root.appendChild(shopBtn); root.appendChild(homeBtn); root.appendChild(quickBtn);
-  root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
+  root.appendChild(introBtn); root.appendChild(retry); root.appendChild(pauseBtn); root.appendChild(menu);
   var snd = menu.querySelector('.snd'), resetBtn = menu.querySelector('.devreset'), sure = 0;
   function disarm() { clearTimeout(sure); sure = 0; if (resetBtn) { resetBtn.firstChild.nodeValue = 'Sıfırla'; resetBtn.classList.remove('sure'); } }
   function reset() { // yanlışlıkla silinmesin: iki dokunuş ister
@@ -1280,6 +1287,12 @@ export function createSapan(root, onExit, start, onHome) {
     nextBtn.style.display = winUi ? 'block' : 'none'; nextBtn.style.top = wy + 'px';
     againBtn.style.display = winUi && !hunt.due() ? 'block' : 'none'; againBtn.style.top = wy + (H < 700 ? 68 : 78) + 'px';
     retry.style.display = lostUi ? 'block' : 'none'; shopBtn.style.display = lostUi ? 'grid' : 'none';
+    var go = !paused && intro.button();
+    introBtn.style.display = go ? 'block' : 'none';
+    if (go) { // çizilen düğmeden biraz geniş
+      introBtn.style.left = (OX + (go.x - 82) * K) + 'px'; introBtn.style.top = (OY + (go.y - 26) * K) + 'px';
+      introBtn.style.width = 164 * K + 'px'; introBtn.style.height = 52 * K + 'px';
+    }
     var qp = quickPos();
     quickBtn.style.display = state === 'offer' && !paused && quick && !quick.out && quick.t > 0.45 ? 'block' : 'none';
     quickBtn.style.left = (OX + qp.x * K) + 'px'; quickBtn.style.top = (OY + qp.y * K) + 'px'; quickBtn.style.width = quickBtn.style.height = 76 * K + 'px';
