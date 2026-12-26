@@ -1,5 +1,5 @@
 // Dizi ve film replikleri. Oyun ve wiki aynı listeyi okur.
-// Her replik tek bir davranışa bağlıdır: o davranış olunca %50 ihtimalle replik, yoksa normal yazı çıkar.
+// Her replik tek bir davranışa bağlıdır: o davranış olunca nadiren replik, çoğunlukla normal yazı çıkar (oranlar aşağıda).
 // Birden fazla davranış uyarsa replikler tek havuzda toplanır, içinden rastgele çekilir.
 var q = function (side, line, source, when, scene, test) { return { side: side, line: line, source: source, when: when, scene: scene, test: test }; };
 export var QUOTES = [
@@ -32,12 +32,15 @@ export var WAITING = [
   ['Güç seninle olsun!', 'Star Wars', 'bölüm öncesi uğurlama gelince'], ['There is no spoon.', 'The Matrix', 'görünmez hedef gelirse'],
   ['It’s alive!', 'Frankenstein', 'yeniden canlanan hedef gelirse'], ['Gotham’ın yeni kralı', 'Gotham', 'boss zafer ekranı yenilenince']
 ];
-// uyan repliklerin hepsi havuza girer; en son çıkan, başka seçenek varken tekrar gelmez
-export function pickQuote(side, c) { // aynı replik, o taraftaki son 5 sonuç içinde bir daha çıkmaz
-  var key = 'sapan-quote-' + side + '-son', past = [];
-  try { past = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
-  var pool = QUOTES.filter(function (x) { return x.side === side && past.indexOf(x.line) < 0 && x.test(c); }).map(function (x) { return x.line; });
-  var line = pool.length && Math.random() < 0.5 ? pool[Math.floor(Math.random() * pool.length)] : null;
-  try { localStorage.setItem(key, JSON.stringify(past.concat(line).slice(-5))); } catch (e) {}
+// Replikler nadir çıkar ki dikkat çeksin. Bir replikten sonra, kazanma ve kayıp ortak sayılarak,
+// en az GAP sonuç boyunca yenisi çıkmaz; sonrasında da yalnızca CHANCE ihtimalle gelir. Son 8 replik tekrarlanmaz.
+var CHANCE = 0.12, GAP = 8;
+export function pickQuote(side, c) {
+  var key = 'sapan-quote-nadir', m = { wait: 0, past: [] };
+  try { m = JSON.parse(localStorage.getItem(key)) || m; } catch (e) {}
+  var pool = QUOTES.filter(function (x) { return x.side === side && m.past.indexOf(x.line) < 0 && x.test(c); }).map(function (x) { return x.line; });
+  var line = !m.wait && pool.length && Math.random() < CHANCE ? pool[Math.floor(Math.random() * pool.length)] : null;
+  if (line) { m.wait = GAP; m.past = m.past.concat(line).slice(-8); } else if (m.wait) m.wait--;
+  try { localStorage.setItem(key, JSON.stringify(m)); } catch (e) {}
   return line;
 }

@@ -206,7 +206,7 @@ export function openWiki(root, color, kit) {
         ['Engelciler', '1–2 yıldız ve sert engele en az 5 vuruş', 'duvar'], ['Uzun seri', '2–3 yıldız ve 15+ seri', 'seri'], ['Zorlu seri', '1 yıldız ve 15+ seri', 'serizor'],
         ['Bol kazanç', '350+ para kazanınca', 'kazanc'], ['Tam isabet', '3 yıldız ve hiç boş atış yok', 'isabet'], ['İnat', 'En az 2 kayıptan sonra geçince', 'inat'], ['Takviye', 'Top satın alıp geçince', 'para']]
         .map(function (w) { var list = typeof w[2] === 'string' ? SPECIAL_PRAISE[w[2]] : w[2]; return block(w[0], '', p(w[1] + '.') + table(['Yazılar'], list.map(function (l) { return [l]; }))); }).join('') +
-      block('Dizi ve film replikleri', 'Spoilersız', p('Her replik yalnızca kendi durumunda, yarı yarıya ihtimalle çıkar. Aynı anda birkaç durum uyarsa replik bunların arasından rastgele seçilir. Kazanma ve kaybetme replikleri ayrıdır.')) +
+      block('Dizi ve film replikleri', 'Spoilersız', p('Her replik yalnızca kendi durumunda, nadiren çıkar; bir replikten sonra bir süre yenisi gelmez. Aynı anda birkaç durum uyarsa replik bunların arasından rastgele seçilir. Kazanma ve kaybetme replikleri ayrıdır.')) +
       [['win', 'Kazanınca'], ['lose', 'Kaybedince']].map(function (s) { return block(s[1], '', table(['Replik', 'Ne zaman, hangi sahne'], QUOTES.filter(function (x) { return x.side === s[0]; }).map(function (x) {
         return [x.line + '<br><small>' + x.source + '</small>', '<b>' + x.when + '.</b> ' + x.scene]; }))); }).join('') +
       block('Beklemede', 'Oyunda yok', table(['Replik', 'Ne zaman gelecek'], WAITING.map(function (w) { return [w[0] + '<br><small>' + w[1] + '</small>', w[2]]; }))); }],

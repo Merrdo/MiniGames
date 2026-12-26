@@ -1,4 +1,4 @@
-import { ICE_RULES, burst, fly, frostNew, drawCrystals, drawOrb, drawShell } from './ice.js';
+import { ICE_RULES, burst, fly, frostNew, drawCrystals, drawOrb, drawShell, shatterIce } from './ice.js';
 import { MULTI, MR, addMachine, produce, drawMachine, drawShards, drawEject, loseCharge, shatter } from './multiplier.js';
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn, resetAll } from './dev.js';
@@ -31,6 +31,9 @@ export function createSapan(root, onExit, start, onHome) {
     ['#1E2A4A', '#121A31', '#FF5D73', '#59C3FF']
   ];
 
+  // 101+: her 20 bölümlük bölge kendi 4 rengiyle döner (buzul, orman, gün batımı, alacakaranlık, gece)
+  var ZONES = [['#0E5E8A','#08425F','#FFD45C','#FF6F91'],['#1B7A9E','#115670','#FFE08A','#FF7B54'],['#31558C','#213C66','#8CF0C8','#FF8A65'],['#245C6B','#17404B','#FFC857','#F76C9C'],['#1F6F43','#144D2E','#FFD23F','#FF7F50'],['#4E6B22','#354A15','#FFE066','#FF6B8B'],['#0F5C55','#093F3A','#F9C74F','#F9845B'],['#6B5B1E','#4A3E12','#7EE8D0','#FF7D66'],['#A34A16','#75330C','#FFE27A','#6FE7DD'],['#9C2F52','#6E1F39','#FFC15E','#7BDFF2'],['#8A3B2E','#61271E','#F6D860','#95E1A4'],['#7A2E6E','#561F4D','#FFD166','#64DFDF'],['#2D2466','#1D1747','#FFCB47','#FF5FA2'],['#44207A','#2E1456','#72F2B5','#FF9F45'],['#14345C','#0C223E','#F7E26B','#E66BFF'],['#3A2A57','#261B3B','#FFB84C','#4DD8E8'],['#23262F','#14161C','#FFD60A','#FF4D6D'],['#2B1B24','#190F15','#FF9E2C','#46D9FF'],['#102B2A','#081A19','#C6F25C','#FF6392'],['#1A1038','#0F0922','#4DF0FF','#FF4FB8']];
+  var DEEP_HARD = ['#4A1030','#5C1F0A','#3F0D4F','#58101F','#2A0A0A'];
   var HARD = ['#6E121C', '#4C0A12', '#FFC247', '#F4533F']; // zor bölüm: koyu bordo
 
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -183,7 +186,7 @@ export function createSapan(root, onExit, start, onHome) {
     var y0 = shapeTop();
     return points.map(function (q) {
       var paint = { y: 2, r: 3, k: 4 }[q[2]];
-      return { x: q[0], y: y0 + q[1], r: q[2] === 'q' ? 11 : 15, type: paint ? 'n' : q[2], hp: 1, col: paint || 2, pop: 0, cool: 0 };
+      return { x: q[0], y: y0 + q[1], r: q[2] === 'q' ? 11 : 15, type: paint ? 'n' : q[2], hp: q[2] === 'h' ? RULES.hard.hp : 1, col: paint || 2, pop: 0, cool: 0 };
     });
   }
   function field() { return { top: 138, bottom: launchY() - 130 }; }
@@ -260,7 +263,9 @@ export function createSapan(root, onExit, start, onHome) {
     shape[1].forEach(function (o) { if (count - placed >= 2) { mark(-o[0], o[1]); mark(o[0], o[1]); } });
     if (placed < count) mark(shape[0][0], shape[0][1]);
   }
-  function themeFor(n) { if (SPECIAL[n]) return SPECIAL[n].theme; return plan(n).hard ? HARD : THEMES[(n - 1) % THEMES.length]; }
+  function themeFor(n) { if (SPECIAL[n]) return SPECIAL[n].theme; var z = n > 100 ? Math.min(4, (n - 101) / 20 | 0) : -1;
+    if (plan(n).hard) return z < 0 ? HARD : [DEEP_HARD[z], '#1F0710', '#FFC247', '#F4533F'];
+    return z < 0 ? THEMES[(n - 1) % THEMES.length] : ZONES[z * 4 + (n - 1) % 4]; }
   function theme() { return raid === null ? themeFor(level) : hunt.BOSSES[raid].theme || BOSS_THEME; }
   function paintTheme() {
     var c = theme()[0];
@@ -416,7 +421,7 @@ export function createSapan(root, onExit, start, onHome) {
     if (p.dead) return;
     p.cool = 0.12;
     if (p.ice) { // önce buz kırılır
-      p.ice = 0; p.pop = 1.3; hooks.spark(p.x, p.y, '#8FE3FF', 10); hooks.ring(p.x, p.y, '#8FE3FF', 34);
+      p.ice = 0; p.pop = 1.3; shatterIce(p, clock); hooks.spark(p.x, p.y, '#8FE3FF', 10); hooks.ring(p.x, p.y, '#8FE3FF', 34);
       tone(1500, 0.07, 0.06, 'square'); tone(2100, 0.12, 0.04, 'sine', 0.03); return;
     }
     if (--p.hp > 0) { walls++; p.pop = 0.5; tone(160, 0.09, 0.08, 'square'); return; }
@@ -1029,7 +1034,7 @@ export function createSapan(root, onExit, start, onHome) {
     }
     pegs.forEach(function (p) { if (!p.dead && !intro.hides(p)) loose(p.x, p.y, function () { if (p.wait > 0) drawFlying(p); else drawPeg(p); }); });
     drawZaps();
-    drawCrystals(g, crystals);
+    drawCrystals(g, crystals, clock);
     drawShards(g, shards);
     rings.forEach(function (q) {
       var k = Math.min(1, q.t / 0.35), r = 10 + (q.to - 10) * (1 - Math.pow(1 - k, 3));
