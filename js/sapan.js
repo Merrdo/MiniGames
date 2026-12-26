@@ -1,4 +1,4 @@
-import { ICE_RULES, burst, fly, frostNew, drawCrystals, drawOrb, drawShell, shatterIce, meltDrips } from './ice.js';
+import { ICE_RULES, burst, fly, frostNew, drawCrystals, drawOrb, drawShell, shatterIce } from './ice.js';
 import { MULTI, MR, addMachine, produce, drawMachine, drawShards, drawEject, loseCharge, shatter } from './multiplier.js';
 import { sfx, tone as playTone, ctx, gameScene } from './audio.js';
 import { devOn, resetAll } from './dev.js';
@@ -1035,7 +1035,6 @@ export function createSapan(root, onExit, start, onHome) {
     }
     pegs.forEach(function (p) { if (!p.dead && !intro.hides(p)) loose(p.x, p.y, function () { if (p.wait > 0) drawFlying(p); else drawPeg(p); }); });
     drawZaps();
-    meltDrips(g, pegs, clock);
     drawCrystals(g, crystals, clock);
     drawShards(g, shards);
     rings.forEach(function (q) {
